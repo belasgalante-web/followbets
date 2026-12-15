@@ -1,0 +1,54 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[functions."arbitros-scan"]
+  schedule = "0 9 * * *"
+
+[functions."arbitros-backfill"]
+  schedule = "*/3 * * * *"
+
+[functions."partidos-scan"]
+  schedule = "10 9 * * *"
+
+[functions."predictor-log-diario"]
+  schedule = "30 9 * * *"
+
+[functions."predictor-calibracion-snapshot"]
+  schedule = "0 10 * * 0"
+
+[functions."partidos-backfill"]
+  schedule = "*/3 * * * *"
+
+[functions."nfl-backfill"]
+  schedule = "*/3 * * * *"
+
+[functions."nfl-cola-revision-avanzar"]
+  schedule = "*/5 * * * *"
+
+[functions."nfl-ratings-avanzar"]
+  schedule = "*/3 * * * *"
+
+[functions."partidos-reindex"]
+  schedule = "*/2 * * * *"
+
+[functions."predictor-backtest-resultado-avanzar"]
+  schedule = "*/2 * * * *"
+
+[functions."predictor-backtest-goles-avanzar"]
+  schedule = "*/2 * * * *"
+
+[functions."predictor-log-historico-avanzar"]
+  schedule = "*/1 * * * *"
+
+[functions."nfl-roster-scan"]
+  schedule = "0 15 * * 2"
+
+[functions."partidos-dia-cache"]
+  schedule = "* * * * *"
+
+[functions."partidos-futuros-cache"]
+  schedule = "0 */5 * * *"

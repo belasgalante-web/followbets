@@ -1,0 +1,65 @@
+# FollowBets — notas para trabajar en este repo
+
+## Regla obligatoria: diagnósticos
+
+Antes de crear una función `diagnostico-*.js` nueva, **revisar primero la lista de abajo**
+(o correr `ls netlify/functions/diagnostico-*.js` y leer el comentario de cabecera de cada
+una) para ver si ya existe una que cubra la necesidad, aunque sea parcialmente. Casi siempre
+conviene **extender una existente** (agregarle un endpoint, un parámetro opcional) en vez de
+crear una nueva con superposición. Esto ya se pasó por alto más de una vez en esta misma
+sesión — no repetirlo.
+
+Cuando de verdad haga falta una nueva, mantenerla en el mismo estilo: comentario de cabecera
+explicando qué prueba y por qué, uso documentado con query params de ejemplo, sin tocar el
+comportamiento de producción.
+
+## Inventario de diagnósticos (netlify/functions/diagnostico-*.js)
+
+- **diagnostico-buscar-copas.js** — busca IDs de copas (`type:"Cup"`) por nombre de país. `?q=Brazil,France,...`
+- **diagnostico-buscar-ligas.js** — busca IDs exactos de ligas por nombre. `?q=Brasil,Ligue 1,...`
+- **diagnostico-buscar-partido.js** — busca un equipo puntual entre todos los partidos de un día. `?date=&equipo=`
+- **diagnostico-busqueda-jugador.js** — JSON crudo de `/players?search=`. `?q=Messi`
+- **diagnostico-contar-resultado.js** — cuenta claves `log:resultado:` en Blobs, paginando bien.
+- **diagnostico-cuotas-historicas.js** — confirma si la API todavía tiene cuotas pre-partido de un partido ya terminado. `?equipo1=&equipo2=&fecha=`
+- **diagnostico-cuotas-lineas.js** — catálogo de mercados de cuotas (Predictor de Líneas) para un partido no iniciado. `?equipo1=&equipo2=`
+- **diagnostico-elo.js** — ranking Elo de todos los equipos de una liga en un momento puntual.
+- **diagnostico-equipo-id.js** — crudo de `/teams?id=X`. `?id=`
+- **diagnostico-jugador-no-jugo.js** — para UN jugador puntual: compara si está en `/fixtures/lineups` (Formaciones) vs si tiene estadísticas en `/fixtures?ids=` (lo que usa la ficha del jugador). Confirma huecos de datos de la API a nivel jugador. `?equipo1=&equipo2=&jugador=&fecha=`
+- **diagnostico-jugador-pases.js** — dato crudo de pases de un jugador en un partido puntual. `?fecha=&equipo1=&equipo2=&jugador=`
+- **diagnostico-llaves.js** — crudo de cómo la API arma llaves de un torneo de eliminación directa. `?league=&season=&round=`
+- **diagnostico-nfl-buscar-equipos.js** — confirma que `/teams?search=` (americano) encuentra equipos NFL/NCAA. `?q=`
+- **diagnostico-nfl-campos-jugador.js** — lee partidos YA guardados en Blobs y lista qué estadísticas de jugador tenemos guardadas (sin gastar requests). `?gameId=` o `?todos=1`
+- **diagnostico-nfl-crudo.js** — crudo de `/games` (americano) sin procesamiento. `?fecha=&league=`
+- **diagnostico-nfl-datos-crudos.js** — crudo de `/games` para un día de temporada vieja. `?fecha=&season=&liga=`
+- **diagnostico-nfl-eventos-jugador.js** — confirma si a un evento de touchdown le falta el jugador en la API. `?equipo1=&equipo2=&fecha=`
+- **diagnostico-nfl-fecha.js** — confirma si `/games` acepta pedido solo por fecha o necesita league+season.
+- **diagnostico-nfl-h2h-resultados.js** — confirma si `&last=`/`&h2h=` funcionan en la API americana. `?team1=&team2=`
+- **diagnostico-nfl-historico-estado.js** — estado del backfill NFL: cursor, cantidad de claves por tipo, muestra de cada tipo guardado en el store `nfl-historico`.
+- **diagnostico-nfl-key.js** — confirma que la API_FOOTBALL_KEY autentica también contra la API americana.
+- **diagnostico-nfl-partido.js** — forma real de un partido americano (eventos, stats equipo/jugador). `?id=` o `?equipo1=&equipo2=`
+- **diagnostico-nfl-posiciones-ncaa.js** — qué campos de conferencia/división trae cada equipo NCAA. `?season=`
+- **diagnostico-nfl-posiciones.js** — por qué la tabla de posiciones de un partido americano puede salir vacía (coverage, temporada vigente vs anterior). `?season=`
+- **diagnostico-nfl-roster.js** — por qué el Roster de un equipo NFL devuelve 0 jugadores. `?team=`
+- **diagnostico-nfl-todos-los-endpoints.js** — pega contra TODOS los endpoints relevantes de la API americana para un partido puntual. `?fecha=&season=&liga=`
+- **diagnostico-outliers-goles.js** — lista completa de outliers de un backtest de Goles ya guardado. `?leagueId=&n=`
+- **diagnostico-partido-crudo-hoy.js** — igual que diagnostico-partido-crudo.js pero para un partido de HOY que todavía no arrancó. `?equipo1=&equipo2=`
+- **diagnostico-partido-crudo.js** — JSON crudo de varios endpoints de un partido puntual (fixture, statistics, **players** ← agregado 2026-09-30, events, lineups, predictions). `?fixtureId=` o `?equipo1=&equipo2=` (busca en vivo)
+- **diagnostico-partido-por-id.js** — compara un partido pedido por su propio ID contra el pedido masivo del día (detecta datos más viejos/cacheados en el masivo). `?id=`
+- **diagnostico-pick-pendiente.js** — para un pick de Tipster pendiente: compara `/fixtures?ids=` (bulk, 1 solo id), `/fixtures?ids=` con un id inválido al lado (ve si rompe el lote entero), `/fixtures?id=` (singular) y `/fixtures/statistics` (dedicado) — mismo espíritu que diagnostico-jugador-no-jugo.js pero a nivel PARTIDO/equipo en vez de jugador. Desde 07/11 también muestra, por fuente y por equipo, los valores de las estadísticas pedidas (por defecto amarillas y rojas) y las tarjetas de los eventos con su comentario. Desde 14/12, `&half=1` agrega la respuesta cruda de `/fixtures/statistics?...&half=true` (estadísticas por tiempo). `?date=&home=&away=&stats=&half=`
+- **diagnostico-predictor-un-partido.js** — corre `calcularPrediccion` para un mercado puntual y devuelve el error completo con stack trace. `?market=&fixtureId=` o `?market=&equipo1=&equipo2=` (busca el partido en vivo, sin tener el ID)
+- **diagnostico-standings-crudo.js** — crudo de `/standings` de una liga, sin el filtrado de leyenda que hace football.js. `?league=`
+- **diagnostico-stats-rankings.js** — prueba endpoints candidatos para una futura pestaña de rankings (jugadores/árbitros/equipos). `?league=&season=`
+- **diagnostico-stats-vivo.js** — compara el estado de un partido (NS/1H/2H/FT) contra sus estadísticas crudas, para ver si solo el estado está desactualizado o también los datos. `?id=`
+
+## Otras notas del proyecto
+
+- Backend: Netlify Functions + Netlify Blobs. Frontend: `index.html` (single file).
+- El usuario (Daniel) trabaja solo desde el celular — no tiene computadora. Los links van
+  siempre en texto plano, completos (con el dominio `https://followbets.netlify.app/` ya
+  puesto, nunca un placeholder), y los pasos que requieren acción suya van numerados.
+- Antes de cada deploy: `node --check` sobre cada archivo backend tocado y sobre el `<script>`
+  inline de `index.html` (extraído a un archivo temporal), después zip y `SendUserFile`.
+- El zip de deploy SIEMPRE se llama `followbets-netlify.zip` — sin excepción. Daniel lo sube
+  manualmente a Netlify (arrastrando el zip).
+- Cuando se agrega, borra o cambia un diagnóstico, actualizar el inventario de este archivo
+  (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
