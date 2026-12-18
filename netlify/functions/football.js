@@ -405,6 +405,21 @@ exports.handler = async function (event) {
         };
       });
 
+      // 18/12: &half=id1-id2 → además, estadísticas por tiempo (/fixtures/statistics?half=true,
+      // un pedido por partido) para apuestas de 1er/2do tiempo. statistics_2h NO incluye el
+      // alargue (confirmado con River–Rosario Central del 12/12, que fue a penales).
+      const idsMitad = (params.half || "").split("-").filter(id => id && resultados[id]).slice(0, 10);
+      await Promise.all(idsMitad.map(async id => {
+        try {
+          const r = await fetch(`${BASE_URL}/fixtures/statistics?fixture=${encodeURIComponent(id)}&half=true`, { headers });
+          const d = await r.json();
+          if (extraerErrores(d).length) return;
+          const eq = d.response || [];
+          resultados[id].statistics1h = eq.map(e => ({ team: e.team, statistics: e.statistics_1h || [] }));
+          resultados[id].statistics2h = eq.map(e => ({ team: e.team, statistics: e.statistics_2h || [] }));
+        } catch (e) { /* sin estadísticas por tiempo esta vez */ }
+      }));
+
       return respond(200, { resultados });
     }
 

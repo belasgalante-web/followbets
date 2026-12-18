@@ -4243,7 +4243,8 @@
         let meta=parseDecimal(document.getElementById("inputLineaForm").value);
         { let errLinea=validarLineaWizard(meta, direccion); if(errLinea){ err.textContent=errLinea; return null; } }
         let periodoSel=(document.getElementById("selectPeriodo")||{}).value||'partido';
-        if(periodoSel!=='partido' && tipo!=='Goals' && tipo!=='Points'){ err.textContent=`Por ahora, por ${p._deporte==='americano'?'cuarto o mitad':'tiempo'} solo se pueden seguir los ${p._deporte==='americano'?'puntos':'goles'}.`; return null; }
+        if(periodoSel!=='partido' && p._deporte==='americano' && tipo!=='Points'){ err.textContent="Por cuarto o mitad solo se pueden seguir los puntos."; return null; }
+        if(periodoSel!=='partido' && TIPOS_SIN_DATO_POR_TIEMPO.includes(tipo)){ err.textContent=`La API no separa "${tipoLabel}" por tiempo: elegí Partido completo, u otra estadística.`; return null; }
         Object.assign(leg, {alcance, tipo, label:tipoLabel+(periodoSel!=='partido'?' '+ETIQ_PERIODO[periodoSel]:''), direccion, meta});
         if(periodoSel!=='partido') leg.periodo=periodoSel;
       } else if(categoria==='jugador'){
@@ -4882,9 +4883,32 @@
       if(nulo(h)||nulo(a)) return [null,null];
       return [h-p.golesHomeHT, a-p.golesAwayHT];
     }
+    // 18/12: estadísticas por tiempo en fútbol (statistics_1h / _2h de la API; el 2T sin
+    // alargue). Faltas NO: la API las manda vacías por tiempo.
+    const TIPOS_SIN_DATO_POR_TIEMPO=['Fouls','Goal Kicks','Throwins'];
+    function usaStatsPorTiempo(m){
+      return tienePeriodo(m) && (m.periodo==='1T'||m.periodo==='2T') && m.tipo!=='Goals' && (!m.categoria||m.categoria==='linea');
+    }
     function valorLineaLeg(m,p){
       let g=golesPeriodo(m,p);
-      return calcularValorLinea(m.tipo, m.alcance, p.stats, g[0], g[1], p.homeId, p.awayId);
+      let stats=p.stats;
+      if(usaStatsPorTiempo(m)){
+        if(!periodoArrancado(m,p)) return 0;
+        stats = m.periodo==='1T' ? p.stats1h : p.stats2h;
+      }
+      return calcularValorLinea(m.tipo, m.alcance, stats, g[0], g[1], p.homeId, p.awayId);
+    }
+    // Partidos (de una lista) que necesitan estadísticas por tiempo: se piden como mucho cada 2'.
+    function idsParaStatsPorTiempo(ids){
+      return ids.filter(fid=>{
+        let p=partidosSeguidos[fid];
+        if(!p) return false;
+        if(p.statsPorTiempoEn && Date.now()-p.statsPorTiempoEn<120000) return false;
+        let necesita=mercados.some(m=>String(m.fixtureId)===String(fid) && usaStatsPorTiempo(m) && !m.estadoManual)
+          || historialApuestas.some(h=>h.resultado==='pendiente' && [h.pendienteForma, ...(h.pendienteFormas||[])].some(f=>f && String(f.fixtureId)===String(fid) && usaStatsPorTiempo(f)));
+        if(necesita) p.statsPorTiempoEn=Date.now();
+        return necesita;
+      });
     }
     // El partido "visto" por una selección de período: marcador del período y, si el período
     // ya terminó, como terminado (para resolver 1X2 / ganador del período).
@@ -5478,6 +5502,8 @@
       // stats-multi (fútbol) ya traía "players" (bulk, por fixture) pero se descartaba —
       // lo necesitan los mercados de categoria==='jugador' (ver calcularValorLineaJugador).
       p.players=resultado.players||[];
+      if(resultado.statistics1h && resultado.statistics1h.length) p.stats1h=resultado.statistics1h;
+      if(resultado.statistics2h && resultado.statistics2h.length) p.stats2h=resultado.statistics2h;
       let fx=resultado.fixture;
       if(fx && fx.fixture){
         // 12/12: la API dio vuelta local/visitante (River vs Rosario Central figuraba al revés):
@@ -5644,7 +5670,8 @@
         return;
       }
       try{
-        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${fixtureId}&_=${Date.now()}`, {cache:"no-store"});
+        let mitad=idsParaStatsPorTiempo([fixtureId]);
+        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${fixtureId}${mitad.length?`&half=${mitad.join('-')}`:''}&_=${Date.now()}`, {cache:"no-store"});
         let data=await resp.json();
         if(data.erroresAPI && data.erroresAPI.length){
           p.errorStats=data.erroresAPI.join(" · ");
@@ -5731,7 +5758,8 @@
       for(let i=0;i<elegiblesFutbol.length;i+=20){
         let lote=elegiblesFutbol.slice(i,i+20);
         try{
-          let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${lote.join('-')}&_=${Date.now()}`, {cache:"no-store"});
+          let mitad=idsParaStatsPorTiempo(lote);
+          let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${lote.join('-')}${mitad.length?`&half=${mitad.join('-')}`:''}&_=${Date.now()}`, {cache:"no-store"});
           let data=await resp.json();
           if(data.erroresAPI && data.erroresAPI.length){
             let msg=data.erroresAPI.join(" · ");
@@ -17712,7 +17740,7 @@
         // statsDescartadas: marca que las estadísticas SÍ existieron y se sacaron solo para
         // ahorrar espacio — así, al reabrir la app, Bets no confunde este partido con uno que
         // nunca tuvo datos (ver derivarVeredicto, "sin_seguimiento").
-        liviano[fid]= (finalizado && p.stats && p.stats.length) ? {...p, stats:[], statsDescartadas:true} : p;
+        liviano[fid]= (finalizado && p.stats && p.stats.length) ? {...p, stats:[], stats1h:undefined, stats2h:undefined, statsDescartadas:true} : p;
       });
       return liviano;
     }
