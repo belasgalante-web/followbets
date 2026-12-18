@@ -57,9 +57,11 @@ comportamiento de producción.
 - El usuario (Daniel) trabaja solo desde el celular — no tiene computadora. Los links van
   siempre en texto plano, completos (con el dominio `https://followbets.netlify.app/` ya
   puesto, nunca un placeholder), y los pasos que requieren acción suya van numerados.
-- Antes de cada deploy: `node --check` sobre cada archivo backend tocado y sobre el `<script>`
-  inline de `index.html` (extraído a un archivo temporal), después zip y `SendUserFile`.
-- El zip de deploy SIEMPRE se llama `followbets-netlify.zip` — sin excepción. Daniel lo sube
-  manualmente a Netlify (arrastrando el zip).
+- Deploy (desde 18/12/2026): el código vive en GitHub, `belasgalante-web/followbets`, rama
+  `main`, y Netlify despliega solo con cada push. Claude hace commit + push; Daniel ya no sube
+  zips. Antes de cada push: `node --check` sobre cada archivo backend tocado y sobre el
+  `<script>` inline de `index.html` (extraído a un archivo temporal). Cada push = un deploy =
+  créditos de Netlify: agrupar los cambios en tandas y pushear una vez por tanda.
+- Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Cuando se agrega, borra o cambia un diagnóstico, actualizar el inventario de este archivo
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
