@@ -9863,8 +9863,9 @@
 
         function fila(tag, texto, jugador, conMarcador, marcadorHtml){
           let placa=`<span class="dp-evento-placa"><span class="dp-icono-ev dp-icono-texto">${tag}</span>${conMarcador?(marcadorHtml!==undefined?marcadorHtml:marc):""}</span>`;
+          // 18/12 (pedido de Daniel): sin paréntesis cuando la placa ya dice qué fue (XP, FG).
           let cuerpo=jugador
-            ? `<span class="dp-evento-jugador gol">${jugador}</span> <span class="dp-evento-asistencia">(${texto})</span>`
+            ? `<span class="dp-evento-jugador gol">${jugador}</span>${texto?` <span class="dp-evento-asistencia">(${texto})</span>`:''}`
             : `<span class="dp-evento-jugador">${texto}</span>`;
           return `
             <div class="dp-evento-fila ${esLocal?"local":"visita"}">
@@ -9876,10 +9877,17 @@
             </div>`;
         }
 
-        if(tipo==='td'){
-          let esPase=/pass to/i.test(c);
-          let mJugador = esPase ? c.match(/pass to (.+?) for \d+ yds/i) : c.match(/^(.+?) run for \d+ yds/i);
+        // NCAA manda también "REC"/"RUSH" con otro formato de comentario: "Julian Allen 22 Yd
+        // pass from Kalieb Osborne (Mike Baker Kick)" / "K. Christian 5 Yd Run (... Kick)".
+        let esTD = tipo==='td' || ['rec','rush','pass','receiving','rushing'].includes(tipo)
+          || /\d+\s*yds?\s+(pass|run)\b/i.test(c);
+        if(esTD){
+          let esPase=/pass (to|from)/i.test(c) || ['rec','pass','receiving'].includes(tipo);
+          let mJugador = esPase
+            ? (c.match(/pass to (.+?) for \d+ yds/i) || c.match(/^(.+?)\s+\d+\s*yds?\s+pass from/i))
+            : (c.match(/^(.+?) run for \d+ yds/i) || c.match(/^(.+?)\s+\d+\s*yds?\s+run/i));
           let jugadorTD = mJugador ? mJugador[1].trim() : (ev.player && ev.player.name ? dpNombreInicialApellido(ev.player.name) : null);
+          if(jugadorTD && !jugadorTD.includes('.')) jugadorTD=dpNombreInicialApellido(jugadorTD);
           let mKicker=c.match(/\(([^()]+?)\s+KICK\)/i);
           let kicker=mKicker ? mKicker[1].trim() : null;
           // El evento de la API trae el marcador DESPUÉS del punto extra (ej. 0-7), pero la
@@ -9893,14 +9901,14 @@
             let h=ev.score.home-(esLocal?1:0), a=ev.score.away-(esLocal?0:1);
             marcadorTD=spanMarcador(h,a);
           }
-          let filaTD=fila('TD', esPase?'Touchdown · Pase':'Touchdown · Carrera', jugadorTD, true, marcadorTD);
-          let filaXP=kicker ? fila('XP','Punto extra', kicker, true) : "";
+          let filaTD=fila('TD', esPase?'Pase':'Carrera', jugadorTD, true, marcadorTD);
+          let filaXP=kicker ? fila('XP','', kicker, true) : "";
           return filaTD+filaXP;
         }
         if(tipo==='fg'){
           let mFG=c.match(/^(.+?)\s+\d+\s*Yd/i);
           let jugadorFG=mFG ? mFG[1].trim() : (ev.player && ev.player.name ? dpNombreInicialApellido(ev.player.name) : null);
-          return fila('FG','Gol de campo', jugadorFG, true);
+          return fila('FG','', jugadorFG, true);
         }
         // Resto de eventos (safety, intercepción, fumble...): mismo criterio general de antes.
         let et=nflEtiquetaEvento(ev);
