@@ -3119,6 +3119,47 @@
     .liga-barra-pais{ font-family:'Inter',sans-serif; font-size:12px; font-weight:500; color:var(--text-faint); letter-spacing:0; }
     .liga-barra-deporte{ opacity:0.55; }
     .popup-filtros-segmento span.active{ background:var(--navy); color:#fff; }
+
+    /* 19/12 (pedido de Daniel): ligas demarcadas con una franja gris de borde a borde y
+       todo más apretado, para ver 8-9 partidos sin scrollear. */
+    .liga-barra{
+      margin:10px -0.7em 0; padding:6px 0.9em; min-height:0;
+      background:var(--bg-elev1); border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+      font-size:14px;
+    }
+    .liga-barra-texto{ flex-direction:row; align-items:baseline; gap:6px; min-width:0; }
+    .liga-barra-pais{ font-size:12px; flex-shrink:0; }
+    .liga-barra-pais::before{ content:'· '; }
+    .liga-bandera, .liga-bandera-icono{ width:18px; height:18px; margin-right:8px; }
+    .liga-barra-deporte svg{ width:14px; height:14px; }
+    .fila-wrap{ padding:0; gap:6px; }
+    .fila-wrap:last-child{ border-bottom:none; }
+    .fila-partido{ min-height:0; padding:5px 2px 5px 0; row-gap:1px; grid-template-columns:24px 1fr auto auto; }
+    .fp-fav-estrella{ font-size:18px; }
+    .fp-nombre{ font-size:14px; line-height:20px; }
+    .escudo-equipo{ width:18px; height:18px; }
+    .fp-marcador{ font-size:16px; line-height:20px; }
+    .fp-hora-ns{ font-size:14px; }
+    .fp-minuto{ font-size:11.5px; }
+    .fp-accion-mas, .fp-accion-ft{ width:30px; height:30px; }
+    .fp-accion-ft{ font-size:9px; }
+    /* bloque azul y pastillas, un poco más bajos */
+    .controles-compactos{ gap:10px; padding:0 14px 12px; }
+    .deporte-btn{ padding:0.45em 0 0.38em; }
+    .deporte-btn svg{ width:22px; height:22px; }
+    .dia-tab{ gap:3px; }
+    .dia-tab-num{ width:32px; height:32px; font-size:16px; }
+    .nav-inferior{ padding:8px 12px 2px; }
+    .nav-inferior-btn{ height:30px; font-size:12.5px; padding:0 11px; }
+    #btnAbrirFiltros, #navInferiorPartidos > button:last-child{ width:32px; height:32px; }
+    main{ padding-top:0.4em; }
+    .fila-partido{ padding:3px 2px 3px 0; }
+    .fp-nombre{ line-height:19px; }
+    .fp-marcador{ line-height:19px; }
+    header{ padding:0.55em 1em 0.6em; }
+    .header-perfil-btn{ width:36px; height:36px; }
+    .logo-fb-txt{ font-size:20px; }
+    .logo-fb-f{ width:28px; height:28px; font-size:18px; }
     .popup-filtros-cerrar button{ color:var(--text); }
   </style>
 </head>
