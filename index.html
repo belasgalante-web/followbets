@@ -3381,37 +3381,65 @@
 
     /* Pantallas completas (equipo, liga, jugador, calendario…): "← Volver" como pastilla */
     .equipo-volver{ display:inline-flex; height:34px; padding:0 14px 0 10px; border-radius:999px; background:var(--bg-elev2); color:var(--text); font-size:14px; font-weight:600; }
-    /* Calendario de equipos favoritos */
-    .calfav-header{ background:var(--navy); border-bottom:none; border-radius:0 0 26px 26px; padding:14px 16px 18px; }
-    .calfav-header .equipo-volver{ background:var(--navy-chip); color:#fff; }
-    .calfav-titulo{ color:#fff; font-size:24px; font-weight:800; letter-spacing:-0.01em; margin:6px 0 14px; }
-    .calfav-chips{ gap:10px; }
-    .calfav-chip{ width:52px; height:52px; padding:7px; background:#fff; border:none; box-shadow:0 0 0 2px var(--navy-chip); }
-    .calfav-chip.activo{ box-shadow:0 0 0 3px var(--menta); }
-    .calfav-chip-add{ width:52px; height:52px; background:var(--navy-chip); border:1.5px dashed rgba(255,255,255,0.35); color:#fff; font-size:22px; }
-    .calfav-mesnav{ padding:18px 16px 10px; }
-    .calfav-mesnav-titulo{ font-size:20px; font-weight:800; text-transform:none; letter-spacing:-0.01em; }
-    .calfav-mesnav-titulo::first-letter{ text-transform:uppercase; }
-    .calfav-flecha{ width:36px; height:36px; border-radius:50%; background:var(--bg-elev2); border:none; color:var(--text); font-size:18px; }
-    .calfav-semana span{ font-size:11px; }
-    .calfav-grid{ gap:4px; padding:0 12px 10px; }
-    .calfav-dia{ border-radius:14px; padding:5px 0 4px; aspect-ratio:auto; min-height:62px; }
-    .calfav-dia.pasado{ background:none; }
-    .calfav-dia.pasado .calfav-dia-num{ color:var(--text-faint); }
-    .calfav-dia-num{ width:34px; height:34px; font-size:15px; font-family:var(--font-display); font-weight:700; }
-    .calfav-dia:has(.calfav-dia-escudos img){ background:var(--bg-elev1); }
-    .calfav-dia.hoy .calfav-dia-num{ border:2px solid var(--navy); }
-    .calfav-dia.seleccionado .calfav-dia-num{ background:var(--navy); color:#fff; border-color:var(--navy); }
-    .calfav-dia.seleccionado.pasado{ background:var(--bg-elev1); }
-    .calfav-dia.seleccionado.pasado .calfav-dia-num{ color:#fff; }
-    .calfav-dia-escudos img{ width:20px; height:20px; }
-    .calfav-dia-extra{ color:var(--text-dim); }
-    .calfav-detalle{ padding:6px 16px 28px; }
-    .calfav-detalle-titulo{ font-family:var(--font-display); font-size:18px; font-weight:800; letter-spacing:-0.01em; text-transform:none; color:var(--text); margin:4px 2px 4px; }
-    .calfav-partido{ background:var(--bg-elev1); border:none; border-radius:16px; padding:12px 14px; }
-    .calfav-partido-titulo{ font-family:var(--font-display); font-size:16px; font-weight:700; }
-    .calfav-partido-hora{ color:var(--text); font-size:16px; }
-    .calfav-dia-vacio{ margin:2px 2px 0; font-size:14px; color:var(--text-faint); }
+    /* Calendario de equipos favoritos — "Noche de estadio" (opción M2, 19/12) */
+    .calfav-noche{ background:radial-gradient(ellipse at 50% -10%, #1C3554 0, #0A1422 60%) #0A1422; color:#fff; }
+    .calfav-noche .calfav-header{ background:none; border-bottom:none; padding:14px 16px 4px; }
+    .calfav-noche .equipo-volver{ background:rgba(255,255,255,0.09); color:#fff; }
+    .calfav-titulo-fila{ display:flex; align-items:center; justify-content:space-between; margin:12px 0 14px; }
+    .calfav-noche .calfav-titulo{ color:#fff; font-size:28px; font-weight:800; letter-spacing:-0.01em; margin:0; }
+    .calfav-flechas{ display:flex; gap:8px; }
+    .calfav-noche .calfav-flecha{ width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.09); border:none; color:#fff; font-size:18px; }
+    /* fila de escudos: con aire arriba y abajo para que el aro nunca quede cortado */
+    .calfav-noche .calfav-chips{ gap:12px; padding:5px 4px 8px; margin:-5px -4px 0; }
+    .calfav-noche .calfav-chip{ width:46px; height:46px; padding:7px; background:#fff; border:none; box-shadow:0 0 0 2px rgba(255,255,255,0.12); opacity:0.45; }
+    .calfav-noche .calfav-chip.activo{ opacity:1; box-shadow:0 0 0 2px rgba(255,255,255,0.25); }
+    .calfav-noche .calfav-chip-add{ width:46px; height:46px; background:transparent; border:1.5px dashed rgba(255,255,255,0.35); color:#fff; font-size:22px; }
+    .calfav-noche .calfav-semana{ padding:10px 14px 6px; }
+    .calfav-noche .calfav-semana span{ color:#4E6380; font-size:11px; }
+    .calfav-noche .calfav-grid{ gap:5px; padding:0 14px 6px; }
+    .calfav-noche .calfav-dia{ position:relative; aspect-ratio:auto; min-height:64px; border-radius:14px; padding:6px 0 4px; gap:2px; background:rgba(255,255,255,0.03); }
+    .calfav-noche .calfav-dia.atenuado{ opacity:0.35; background:none; }
+    .calfav-noche .calfav-dia.pasado{ background:repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0 4px, transparent 4px 8px); }
+    .calfav-noche .calfav-dia-num{ width:auto; height:auto; border:none; background:none; font-family:var(--font-display); font-size:14px; font-weight:700; color:#E7EEF7; }
+    .calfav-noche .calfav-dia.pasado .calfav-dia-num{ color:#3E506A; }
+    .calfav-noche .calfav-dia.con-partido .calfav-dia-num{ position:absolute; top:4px; left:7px; font-size:11px; }
+    .calfav-noche .calfav-dia.con-partido:not(.pasado){
+      background:radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--eq, #00D49A) 70%, transparent) 0, transparent 70%), rgba(255,255,255,0.05);
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);
+    }
+    .calfav-dia-escudo{ position:relative; margin-top:13px; width:28px; height:28px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px rgba(255,255,255,0.25); }
+    .calfav-dia-escudo img{ width:21px; height:21px; object-fit:contain; }
+    .calfav-dia.pasado .calfav-dia-escudo{ opacity:0.45; box-shadow:none; }
+    .calfav-dia-mas{ position:absolute; right:-9px; top:-5px; min-width:16px; height:16px; border-radius:8px; background:var(--menta); color:#05261B; font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 3px; }
+    .calfav-dia-hora{ font-size:9.5px; font-weight:800; color:#fff; }
+    .calfav-dia-res{ font-family:var(--font-display); font-size:10px; font-weight:800; }
+    .calfav-dia-res.g{ color:#3EE0A8; } .calfav-dia-res.e{ color:#9DB0C7; } .calfav-dia-res.p{ color:#FF7088; }
+    .calfav-noche .calfav-dia.hoy{ background:#fff; }
+    .calfav-noche .calfav-dia.hoy .calfav-dia-num{ color:var(--navy); font-weight:800; border:none; width:auto; height:auto; }
+    .calfav-dia-hoy{ font-size:8.5px; font-weight:800; letter-spacing:0.08em; color:var(--green); }
+    .calfav-noche .calfav-dia.hoy.con-partido .calfav-dia-hoy{ display:none; }
+    .calfav-noche .calfav-dia.seleccionado{ box-shadow:0 0 0 2px var(--menta), 0 0 22px rgba(0,212,154,0.4); }
+    .calfav-noche .calfav-dia.seleccionado .calfav-dia-num{ background:none; color:#fff; border:none; }
+    .calfav-noche .calfav-dia.hoy.seleccionado .calfav-dia-num{ color:var(--navy); }
+    .calfav-noche .calfav-detalle{ padding:12px 14px 30px; gap:10px; }
+    .calfav-noche .calfav-detalle-titulo{ font-family:'Inter',sans-serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#6F86A3; margin:0 2px; }
+    .calfav-noche .calfav-dia-vacio{ margin:0 2px; font-size:14px; color:#6F86A3; }
+    .calfav-entrada{ position:relative; display:flex; border-radius:18px; background:#F4EFE3; color:var(--navy); cursor:pointer; overflow:hidden; }
+    .calfav-entrada::before, .calfav-entrada::after{ content:''; position:absolute; right:80px; width:18px; height:18px; border-radius:50%; background:#0A1422; }
+    .calfav-entrada::before{ top:-9px; } .calfav-entrada::after{ bottom:-9px; }
+    .calfav-entrada-cuerpo{ flex:1; min-width:0; padding:12px 14px; }
+    .calfav-entrada-sup{ font-size:10px; font-weight:800; letter-spacing:0.14em; color:#8A7F66; }
+    .calfav-entrada-equipos{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .calfav-entrada-eq{ display:flex; align-items:center; gap:6px; min-width:0; }
+    .calfav-entrada-eq img{ width:26px; height:26px; object-fit:contain; flex-shrink:0; }
+    .calfav-entrada-eq b{ font-family:var(--font-display); font-size:17px; font-weight:800; white-space:nowrap; }
+    .calfav-entrada-vs{ font-size:13px; color:#8A7F66; }
+    .calfav-entrada-sub{ font-size:10.5px; letter-spacing:0.04em; color:#8A7F66; margin-top:6px; }
+    .calfav-entrada-talon{ width:89px; flex:none; border-left:2px dashed #CFC5AE; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+    .calfav-entrada-talon b{ font-family:var(--font-display); font-size:22px; font-weight:800; }
+    .calfav-entrada-talon span{ font-size:10px; font-weight:800; letter-spacing:0.1em; color:#8A7F66; }
+    .calfav-entrada-res.g{ color:#0E9F6E; } .calfav-entrada-res.p{ color:#E02D4F; } .calfav-entrada-res.vivo{ color:#E02D4F; }
+    .calfav-noche .calfav-vacio{ color:#9DB0C7; }
 
     /* ===== Tanda 2: Bank ===== */
     body[data-tab="bank"] header{ border-radius:0; }
@@ -3648,7 +3676,7 @@
     <div class="modal" id="instalarAppContenido" style="padding:1.4em 1.3em 1.3em;"></div>
   </div>
 
-  <div id="overlayCalendarioFavoritos" class="overlay-full-flex" style="display:none; z-index:71;">
+  <div id="overlayCalendarioFavoritos" class="overlay-full-flex calfav-noche" style="display:none; z-index:71;">
     <div id="calFavHeaderContenido"></div>
     <div id="calFavContenido" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
   </div>
@@ -14578,19 +14606,57 @@
     // Escudos para la celda de un día — hasta 2; si juegan más favoritos ese día, se corta en
     // 1 escudo + un "+N" con el total (N incluye ese primer escudo, así el número nunca da la
     // sensación de estar "de más" respecto a lo que se ve).
-    function calFavEscudosDelDia(mapaDia, key){
-      let entradas=mapaDia.get(key);
-      if(!entradas || !entradas.length) return "";
+    // 19/12 rediseño "Noche de estadio" (opción M2 elegida por Daniel): cada día con partido se
+    // ilumina desde abajo con el color del escudo del favorito. El color se saca del propio
+    // escudo (promedio de sus píxeles más saturados) y se guarda en el teléfono; si el navegador
+    // no deja leer la imagen, queda el menta de la app.
+    let calFavColores=(()=>{ try{ return JSON.parse(localStorage.getItem('calFavColores')||'{}'); }catch(e){ return {}; } })();
+    function calFavColorEscudo(url){
+      if(!url) return null;
+      if(calFavColores[url]!==undefined) return calFavColores[url];
+      calFavColores[url]=null; // en curso
+      let img=new Image(); img.crossOrigin="anonymous";
+      img.onload=()=>{
+        try{
+          let c=document.createElement('canvas'); c.width=c.height=24;
+          let x=c.getContext('2d'); x.drawImage(img,0,0,24,24);
+          let d=x.getImageData(0,0,24,24).data, r=0,g=0,b=0,n=0;
+          for(let k=0;k<d.length;k+=4){
+            if(d[k+3]<200) continue;
+            let mx=Math.max(d[k],d[k+1],d[k+2]), mn=Math.min(d[k],d[k+1],d[k+2]);
+            if(mx-mn<45 || mx<40) continue; // saltea blancos, grises y negros
+            r+=d[k]; g+=d[k+1]; b+=d[k+2]; n++;
+          }
+          let col = n>8 ? `rgb(${Math.round(r/n)},${Math.round(g/n)},${Math.round(b/n)})` : "";
+          calFavColores[url]=col;
+          try{ localStorage.setItem('calFavColores', JSON.stringify(calFavColores)); }catch(e){}
+          if(col) document.querySelectorAll(`[data-escudo-url="${CSS.escape(url)}"]`).forEach(el=>el.style.setProperty('--eq', col));
+        }catch(e){ calFavColores[url]=""; }
+      };
+      img.onerror=()=>{ calFavColores[url]=""; };
+      img.src=url;
+      return null;
+    }
+
+    // Contenido de un día con partido: escudo del favorito + hora (si falta) o resultado (si ya
+    // se jugó, en verde/gris/rojo según ganó/empató/perdió). Si ese día juegan varios favoritos
+    // se muestra el primero y un "+N".
+    function calFavCeldaPartido(entradas, esPasado){
       let unicos=[], vistos=new Set();
-      entradas.forEach(e=>{
-        if(vistos.has(String(e.favId))) return;
-        vistos.add(String(e.favId));
-        unicos.push(e);
-      });
-      if(unicos.length<=2){
-        return `<div class="calfav-dia-escudos">${unicos.map(e=>e.escudo?`<img src="${e.escudo}" alt="">`:"").join("")}</div>`;
+      entradas.forEach(e=>{ if(vistos.has(String(e.favId))) return; vistos.add(String(e.favId)); unicos.push(e); });
+      let e=unicos[0], f=e.f;
+      let esLocal=String(f.teams.home.id)===String(e.favId);
+      let mi=esLocal?f.goals.home:f.goals.away, ri=esLocal?f.goals.away:f.goals.home;
+      let hayGoles=!(mi===null||mi===undefined||ri===null||ri===undefined);
+      let estado=f.fixture.status.short;
+      let pie;
+      if(estado!=='NS' && hayGoles){
+        let res=mi>ri?"g":(mi<ri?"p":"e");
+        pie=`<span class="calfav-dia-res ${res}">${f.goals.home}-${f.goals.away}</span>`;
+      } else {
+        pie=`<span class="calfav-dia-hora">${new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span>`;
       }
-      return `<div class="calfav-dia-escudos">${unicos[0].escudo?`<img src="${unicos[0].escudo}" alt="">`:""}<span class="calfav-dia-extra">+${unicos.length-1}</span></div>`;
+      return `<span class="calfav-dia-escudo">${e.escudo?`<img src="${e.escudo}" alt="">`:""}${unicos.length>1?`<b class="calfav-dia-mas">+${unicos.length-1}</b>`:""}</span>${pie}`;
     }
 
     function renderCalendarioFavoritos(){
@@ -14607,10 +14673,18 @@
           return `<button class="calfav-chip${activo?" activo":""}" onclick="calFavElegirEquipo('${id}')" aria-label="${nombreAlt}" title="${nombreAlt}">${info.escudo?`<img src="${info.escudo}" alt="">`:nombreAlt}</button>`;
         }).join("");
       }
+      let tituloMesH=new Date(hoy.getFullYear(), hoy.getMonth()+calFav.mesOffset, 1).toLocaleDateString('es-AR',{month:'long'});
+      tituloMesH=tituloMesH.charAt(0).toUpperCase()+tituloMesH.slice(1);
       document.getElementById("calFavHeaderContenido").innerHTML=`
         <div class="calfav-header">
           <div class="equipo-volver" onclick="cerrarCalendarioFavoritos()">← Volver</div>
-          <div class="calfav-titulo">Equipos favoritos</div>
+          <div class="calfav-titulo-fila">
+            <div class="calfav-titulo">${idsPreferidos.length?tituloMesH:"Equipos favoritos"}</div>
+            ${idsPreferidos.length?`<div class="calfav-flechas">
+              <button class="calfav-flecha${calFav.mesOffset<=0?" disabled":""}" onclick="calFavCambiarMes(-1)" aria-label="Mes anterior">‹</button>
+              <button class="calfav-flecha${calFav.mesOffset>=2?" disabled":""}" onclick="calFavCambiarMes(1)" aria-label="Mes siguiente">›</button>
+            </div>`:""}
+          </div>
           <div class="calfav-chips">
             ${chipsHtml}
             <button class="calfav-chip-add" onclick="calFavAbrirAgregar()" aria-label="Agregar equipo favorito">+</button>
@@ -14633,11 +14707,6 @@
       let tituloMes=mesBase.toLocaleDateString('es-AR',{month:'long',year:'numeric'});
       tituloMes=tituloMes.charAt(0).toUpperCase()+tituloMes.slice(1);
       let html=`
-        <div class="calfav-mesnav">
-          <button class="calfav-flecha${calFav.mesOffset<=0?" disabled":""}" onclick="calFavCambiarMes(-1)" aria-label="Mes anterior">‹</button>
-          <div class="calfav-mesnav-titulo">${tituloMes}</div>
-          <button class="calfav-flecha${calFav.mesOffset>=2?" disabled":""}" onclick="calFavCambiarMes(1)" aria-label="Mes siguiente">›</button>
-        </div>
         <div class="calfav-semana"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>`;
 
       let partidosVista=calFavPartidosFiltrados();
@@ -14645,7 +14714,7 @@
       partidosVista.forEach(({f,favId})=>{
         let key=diaKeyLocal(new Date(f.fixture.date));
         if(!mapaDia.has(key)) mapaDia.set(key, []);
-        mapaDia.get(key).push({favId, escudo:(equiposPreferidosInfo[favId]||{}).escudo});
+        mapaDia.get(key).push({f, favId, escudo:(equiposPreferidosInfo[favId]||{}).escudo});
       });
 
       // Rango total permitido (3 meses: el actual + los 2 siguientes) — decide si a un día "de
@@ -14666,16 +14735,20 @@
         let dentroDeRango=fechaCelda>=inicioRango && fechaCelda<=finRango;
         let esHoy=fechaCelda.getTime()===hoy.getTime();
         let esSeleccionado=calFav.fecha && fechaCelda.getTime()===calFav.fecha.getTime();
-        let escudosHtml = dentroDeRango ? calFavEscudosDelDia(mapaDia, diaKeyLocal(fechaCelda)) : "";
+        let entradasDia = dentroDeRango ? (mapaDia.get(diaKeyLocal(fechaCelda))||[]) : [];
         let esPasado = dentroDelMes && fechaCelda<hoy;
+        let escudosHtml = entradasDia.length ? calFavCeldaPartido(entradasDia, esPasado) : "";
+        let urlEsc = entradasDia.length ? entradasDia[0].escudo : null;
+        let colEsc = urlEsc ? calFavColorEscudo(urlEsc) : null;
         let clases=["calfav-dia"];
+        if(entradasDia.length) clases.push("con-partido");
         if(!dentroDelMes) clases.push("atenuado");
         if(esHoy) clases.push("hoy");
         if(esSeleccionado) clases.push("seleccionado");
         if(esPasado) clases.push("pasado");
         let onclick = dentroDelMes ? ` onclick="calFavSeleccionarDia(${fechaCelda.getFullYear()},${fechaCelda.getMonth()},${fechaCelda.getDate()})"` : "";
-        html+=`<div class="${clases.join(" ")}"${onclick}>
-          <div class="calfav-dia-num">${fechaCelda.getDate()}</div>
+        html+=`<div class="${clases.join(" ")}"${onclick}${urlEsc?` data-escudo-url="${urlEsc}"`:""}${colEsc?` style="--eq:${colEsc}"`:""}>
+          <div class="calfav-dia-num">${fechaCelda.getDate()}</div>${esHoy?`<span class="calfav-dia-hoy">HOY</span>`:""}
           ${escudosHtml}
         </div>`;
       }
@@ -14694,11 +14767,41 @@
         fechaSelTxt=fechaSelTxt.charAt(0).toUpperCase()+fechaSelTxt.slice(1);
         html+=`<div class="calfav-detalle">
           <div class="calfav-detalle-titulo">${fechaSelTxt}</div>
-          ${partidosDelDia.length?partidosDelDia.map(({f,favId})=>calFavFilaPartido(f,favId)).join(""):`<p class="calfav-dia-vacio">Ninguno de tus favoritos juega este día.</p>`}
+          ${partidosDelDia.length?partidosDelDia.map(({f,favId})=>calFavEntrada(f,favId)).join(""):`<p class="calfav-dia-vacio">Ninguno de tus favoritos juega este día.</p>`}
         </div>`;
       }
 
       document.getElementById("calFavContenido").innerHTML=html;
+    }
+
+    // El partido del día tocado, como una ENTRADA de cancha (papel crema, talón cortado con la
+    // hora o el resultado). Tocarla abre la ficha del partido, igual que antes.
+    function calFavEntrada(f, favId){
+      let esLocal=String(f.teams.home.id)===String(favId);
+      let estado=f.fixture.status.short;
+      let finalizado=['FT','AET','PEN'].includes(estado);
+      let mi=esLocal?f.goals.home:f.goals.away, ri=esLocal?f.goals.away:f.goals.home;
+      let hayGoles=!(mi===null||mi===undefined||ri===null||ri===undefined);
+      let jornadaTxt = f._deporte==='americano' ? (f._semana||null) : formatearJornada(f.league.round);
+      let fechaTxt=new Date(f.fixture.date).toLocaleDateString('es-AR',{weekday:'long', day:'numeric'}).toUpperCase();
+      let talon;
+      if(estado!=='NS' && hayGoles){
+        let res=mi>ri?"g":(mi<ri?"p":"e");
+        let txt=finalizado?({g:"GANÓ",e:"EMPATÓ",p:"PERDIÓ"}[res]):(f._deporte==='americano'?(f._estadoTxt||estado):(f.fixture.status.elapsed?f.fixture.status.elapsed+"'":estado));
+        talon=`<b>${f.goals.home}-${f.goals.away}</b><span class="calfav-entrada-res ${finalizado?res:"vivo"}">${txt}</span>`;
+      } else {
+        talon=`<b>${new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</b><span>HS</span>`;
+      }
+      let eq=t=>`<span class="calfav-entrada-eq">${t.logo?`<img src="${t.logo}" alt="">`:""}<b>${nombreEquipoCalFav(t, f)}</b></span>`;
+      return `
+        <div class="calfav-entrada" onclick="calFavAbrirPartido('${f.fixture.id}')">
+          <div class="calfav-entrada-cuerpo">
+            <div class="calfav-entrada-sup">ENTRADA · ${fechaTxt}</div>
+            <div class="calfav-entrada-equipos">${eq(f.teams.home)}<span class="calfav-entrada-vs">vs</span>${eq(f.teams.away)}</div>
+            <div class="calfav-entrada-sub">${[f.league.name, jornadaTxt].filter(Boolean).join(" · ").toUpperCase()}</div>
+          </div>
+          <div class="calfav-entrada-talon">${talon}</div>
+        </div>`;
     }
 
     function calFavFilaPartido(f, favId){
