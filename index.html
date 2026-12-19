@@ -233,7 +233,7 @@
     .bets-boletos::-webkit-scrollbar{ display:none; }
     /* Tarjeta de boleto (23/10, 2ª vuelta): entran 2 sin scrollear; jerarquía de tamaños:
        cobro potencial (lo más importante) > apostado > nombre y cuota > puntitos. */
-    .bets-boleto{ flex:0 0 calc(50% - 0.35em); min-width:0; display:flex; flex-direction:column; text-align:left; padding:0; background:var(--bg-elev2); border:1px solid var(--border); border-radius:16px; overflow:hidden; cursor:pointer; font-family:'Inter',sans-serif; color:var(--text); }
+    .bets-boleto{ flex:0 0 calc(72% - 0.35em); min-width:0; display:flex; flex-direction:column; text-align:left; padding:0; background:var(--bg-elev2); border:1px solid var(--border); border-radius:16px; overflow:hidden; cursor:pointer; font-family:'Inter',sans-serif; color:var(--text); }
     .bets-boleto.activo{ border-color:var(--boleto); box-shadow:0 0 0 1px var(--boleto) inset; }
     .bets-boleto.cerrada{ opacity:0.8; }
     .bets-boleto-barra{ height:5px; background:var(--boleto); }
@@ -254,12 +254,13 @@
     .bets-boleto-estado.ok{ color:var(--green); }
     .bets-boleto-estado.apretada{ color:var(--amber); }
     .bets-boleto-estado.riesgo{ color:var(--red); }
-    .bets-boleto-montos{ display:flex; flex-direction:column; gap:0.55em; margin-top:auto; padding-top:0.7em; border-top:1px solid var(--border); }
+    .bets-boleto-montos{ display:flex; flex-direction:row; justify-content:space-between; align-items:flex-end; gap:0.8em; margin-top:auto; padding-top:0.7em; border-top:1px solid var(--border); }
     .bets-boleto-monto{ display:flex; flex-direction:column; gap:2px; min-width:0; }
     .bets-boleto-monto small{ font-size:0.66em; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-dim); }
     .bets-boleto-monto b{ font-family:var(--font-display); font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .bets-boleto-monto.apostado b{ font-size:0.98em; }
-    .bets-boleto-monto.cobro b{ font-size:1.35em; line-height:1.1; color:var(--green); }
+    .bets-boleto-monto.cobro{ align-items:flex-end; text-align:right; }
+    .bets-boleto-monto.cobro b{ font-size:1.3em; line-height:1.1; color:var(--green); }
     .bets-boleto-monto.tachado b{ color:var(--text-dim); text-decoration:line-through; }
     .bets-boleto-pie{ font-size:0.7em; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .bets-boleto-icono{ flex-shrink:0; vertical-align:-2px; }
@@ -3717,6 +3718,78 @@
     .ln-hoja-ayuda{ font-size:12px; color:var(--text-dim); margin:-4px 0 6px; }
     .ln-hoja-ayuda b{ color:var(--text); }
     .ln-hoja-ok{ min-height:52px; border-radius:16px; border:none; background:var(--menta); color:#05261B; font-family:var(--font-display); font-size:16px; font-weight:800; margin-top:6px; cursor:pointer; }
+
+    /* ---- Bets (rediseño 19/12): segmentos del boleto, tarjeta por partido, ticket y botón + ---- */
+    .bets-boleto-segs{ display:flex; gap:4px; }
+    .bets-seg{ flex:1; height:6px; border-radius:3px; background:#3A4B66; }
+    .bets-seg.v-cobrada, .bets-seg.v-ritmo{ background:var(--menta); }
+    .bets-seg.v-apretada{ background:var(--amber); }
+    .bets-seg.v-riesgo, .bets-seg.v-perdida{ background:var(--red); }
+    .bets-seg.v-push{ background:var(--blue); }
+    .bets-boleto .bets-boleto-estado{ font-size:12px; margin-top:-4px; }
+    .bets-partido{ background:var(--bg-elev1); border-radius:18px; overflow:hidden; }
+    .bets-partido-cab{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 14px; background:var(--navy); cursor:pointer; }
+    .bets-partido-eqs{ display:flex; align-items:center; gap:6px; min-width:0; font-size:14px; font-weight:700; }
+    .bets-pt-nom{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .bets-pt-res{ font-family:var(--font-display); font-size:16px; font-weight:800; padding:0 2px; flex:none; }
+    .bets-pt-chip{ flex:none; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--bg-elev2); color:#C5D0DF; white-space:nowrap; }
+    .bets-pt-chip.vivo{ background:#3A1E28; color:#FF8A9C; }
+    .bets-fila.bets-fila-enpartido{ background:transparent; border-left:none; border-radius:0; padding:12px 14px; border-top:1px solid var(--border); }
+    .bets-partido-cab + .bets-fila-enpartido{ border-top:none; }
+    .bets-fp-cab{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .bets-fp-cab .bets-fila-titulo{ font-size:15px; font-weight:700; min-width:0; }
+    .bets-fila-enpartido .riel{ height:8px; border-radius:99px; }
+    .bets-fila-enpartido .riel-progreso{ border-radius:99px; }
+    .bets-fp-pie{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; }
+    .bets-fp-pie .bets-boleto-tag{ max-width:none; font-size:12px; color:#C5D0DF; }
+    .bets-ticket{ position:relative; background:var(--bg-elev1); border-radius:22px; overflow:hidden; margin-bottom:14px; }
+    .bets-tk-barra{ height:6px; background:var(--boleto); }
+    .bets-tk-cuerpo{ padding:14px 16px 4px; }
+    .bets-tk-cab{ display:flex; align-items:center; gap:8px; }
+    .bets-tk-cab b{ font-family:var(--font-display); font-size:19px; font-weight:800; }
+    .bets-tk-cuota{ margin-left:auto; font-family:var(--font-display); font-weight:800; color:var(--gold); }
+    .bets-tk-resumen{ display:flex; align-items:center; gap:14px; margin:14px 0 6px; }
+    .bets-tk-aro{ position:relative; width:62px; height:62px; border-radius:50%; flex:none; }
+    .bets-tk-aro div{ position:absolute; inset:7px; border-radius:50%; background:var(--bg-elev1); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .bets-tk-aro b{ font-family:var(--font-display); font-size:16px; font-weight:800; line-height:1; }
+    .bets-tk-aro small{ font-size:9px; color:var(--text-dim); margin-top:2px; }
+    .bets-tk-resumen p{ margin:0; font-size:13px; line-height:1.45; color:#C5D0DF; }
+    .bets-tk-resumen p b{ color:#fff; } .bets-tk-resumen p b.ok{ color:var(--menta-ink); }
+    .bets-tk-pata{ display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--border); cursor:pointer; }
+    .bets-tk-ic{ width:28px; height:28px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; background:var(--bg-elev3); color:var(--text-dim); }
+    .bets-tk-ic.ok{ background:rgba(0,212,154,0.16); color:var(--menta-ink); }
+    .bets-tk-ic.mal{ background:rgba(255,92,116,0.16); color:#FF8A9C; }
+    .bets-tk-ic.meh{ background:rgba(242,176,30,0.16); color:var(--gold); }
+    .bets-tk-ic.push{ background:var(--blue-soft); color:var(--blue); }
+    .bets-tk-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+    .bets-tk-txt b{ font-size:14.5px; } .bets-tk-txt span{ font-size:12px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bets-tk-der{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex:none; }
+    .bets-tk-der small{ font-family:var(--font-display); font-size:13px; font-weight:700; color:var(--text); }
+    .bets-tk-detalle{ padding:0 0 10px; }
+    .bets-tk-corte{ position:relative; height:18px; }
+    .bets-tk-corte::before, .bets-tk-corte::after{ content:''; position:absolute; top:0; width:18px; height:18px; border-radius:50%; background:var(--bg); }
+    .bets-tk-corte::before{ left:-9px; } .bets-tk-corte::after{ right:-9px; }
+    .bets-tk-corte i{ position:absolute; left:16px; right:16px; top:8px; border-top:2px dashed var(--border); }
+    .bets-tk-montos{ display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding:4px 16px 16px; }
+    .bets-tk-montos small{ display:block; font-size:10.5px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim); }
+    .bets-tk-montos b{ font-family:var(--font-display); font-size:18px; font-weight:800; }
+    .bets-tk-montos .der{ text-align:right; }
+    .bets-tk-montos b.ok{ font-size:26px; color:var(--green); }
+    .bets-tk-montos .der span{ display:block; font-size:12px; color:var(--menta-ink); font-weight:700; }
+    .bets-fab{ position:fixed; right:18px; bottom:calc(96px + env(safe-area-inset-bottom, 0)); z-index:63; width:58px; height:58px; border-radius:50%;
+      border:none; background:var(--menta); color:#05261B; font-family:var(--font-display); font-size:30px; font-weight:800; line-height:1;
+      box-shadow:0 8px 24px rgba(0,212,154,0.35); cursor:pointer; }
+    body:not([data-tab="mercados"]) .bets-fab{ display:none; }
+    #mercados{ padding-bottom:80px; }
+    .bets-ag-op{ display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:var(--bg-elev1); border:1px solid var(--border);
+      border-radius:18px; padding:14px; color:var(--text); font-family:'Inter',sans-serif; cursor:pointer; margin-bottom:4px; }
+    .bets-ag-ic{ width:44px; height:44px; border-radius:14px; flex:none; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:800; }
+    .bets-ag-ic.vivo{ background:rgba(255,92,116,0.16); color:#FF8A9C; }
+    .bets-ag-ic.ok{ background:rgba(0,212,154,0.14); color:var(--menta-ink); }
+    .bets-ag-ic.oro{ background:rgba(242,176,30,0.16); color:var(--gold); }
+    .bets-ag-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+    .bets-ag-txt b{ font-size:16px; } .bets-ag-txt small{ font-size:12.5px; color:var(--text-dim); line-height:1.35; }
+    .bets-ag-chev{ color:var(--text-faint); font-size:20px; }
   </style>
 </head>
 <body>
@@ -4366,6 +4439,7 @@
 
     function cambiarTab(tab){
       trackearEvento('tab', tab);
+      if(typeof betsAgregarAbierto!=='undefined' && betsAgregarAbierto) betsAbrirAgregar(false);
       document.body.dataset.tab=tab;
       if(typeof ajustarAlturaHeader==='function') ajustarAlturaHeader();
       let overlayDetalle=document.getElementById("overlayDetallePartido");
@@ -16014,7 +16088,8 @@
               <span class="bets-boleto-nombre">${b.nombre}</span>
               ${b.cuota?`<span class="bets-boleto-cuota">@${Number(b.cuota).toFixed(2).replace('.',',')}</span>`:''}
             </span>
-            <span class="bets-boleto-puntos">${b.legs.map(l=>`<span class="${betsPuntoBoleto(l.estado)}"></span>`).join('')}</span>
+            <span class="bets-boleto-segs">${b.legs.map(l=>`<span class="${betsPuntoBoleto(l.estado).replace('bets-punto','bets-seg')}"></span>`).join('')}</span>
+            <span class="bets-boleto-estado ${e.clase}">${e.txt}</span>
             ${(b.importe||cobroNum)?`<span class="bets-boleto-montos">
               <span class="bets-boleto-monto apostado"><small>Apostado</small><b>${b.importe?formatoMoneda(b.importe):'—'}</b></span>
               <span class="bets-boleto-monto cobro${e.cerrada&&e.clase==='riesgo'?' tachado':''}"><small>${e.cerrada&&e.clase==='ok'?'Cobrado':'Cobrás'}</small><b>${cobroNum?formatoMoneda(cobroNum):'—'}</b></span>
@@ -16050,6 +16125,18 @@
         ? `<button class="bets-btn-eliminar-mini" onclick="event.stopPropagation(); if(confirm('¿Eliminar esta ${item.comboId?'combinada':'apuesta'}?')) eliminarMercado(${item.i})" aria-label="Eliminar apuesta">🗑</button>`
         : "";
 
+      if(opts.enPartido){
+        return `
+        <div class="bets-fila bets-fila-enpartido ${info.clase}${esResuelto?" bets-fila-resuelta":""}"${esResuelto?"":` onclick="toggleFilaBets('${clave}')"`}>
+          <div class="bets-fp-cab">
+            <span class="bets-fila-titulo">${titulo}</span>
+            <span class="bets-chip ${info.clase}">${info.texto}</span>
+          </div>
+          ${(conRiel || numeroDerecha) ? `<div class="bets-fila-pie">${conRiel?rielHtml(m,p,ver,false):`<div class="riel riel-oculto"></div>`}${numeroDerecha?`<span class="bets-fila-numero">${numeroDerecha}</span>`:""}</div>` : ""}
+          ${(boletoHtml||eliminarMiniHtml)?`<div class="bets-fp-pie">${boletoHtml}${eliminarMiniHtml}</div>`:""}
+          ${expandido?detalleBetsHtml(item, opts.boletos):""}
+        </div>`;
+      }
       return `
         <div class="bets-fila ${info.clase}${esResuelto?" bets-fila-resuelta":""}"${esResuelto?"":` onclick="toggleFilaBets('${clave}')"`}>
           <div class="bets-fila-grid">
@@ -16072,15 +16159,115 @@
         </div>`;
     }
 
+    // ---------- Bets (rediseño 19/12): tarjeta por partido, ticket por boleto y botón + ----------
+    const BETS_FAB_HTML=`<button class="bets-fab" onclick="betsAbrirAgregar(true)" aria-label="Agregar apuesta">+</button>`;
+
+    function betsEstadoPartidoChip(p){
+      if(!p) return "";
+      if(betsEsVivo(p)){
+        let t = p.status==='HT' ? 'ET' : ((p.elapsed!==null && p.elapsed!==undefined) ? `${p.elapsed}'` : 'Vivo');
+        return `<span class="bets-pt-chip vivo">● ${t}</span>`;
+      }
+      if(betsEsFinal(p)) return `<span class="bets-pt-chip">Final</span>`;
+      let h=betsHoraFila(p,false);
+      return `<span class="bets-pt-chip">${h.hora}</span>`;
+    }
+
+    function tarjetaPartidoBetsHtml(lista, opts){
+      let p=lista[0].p;
+      let conMarcador = p.status!=='NS' && p.golesHome!==null && p.golesHome!==undefined && p.golesAway!==null && p.golesAway!==undefined;
+      return `<div class="bets-partido">
+        <div class="bets-partido-cab" onclick="abrirDetallePartido('${lista[0].m.fixtureId}')">
+          <span class="bets-partido-eqs">
+            ${escudoBetsHtml(p.homeLogo,'bets-scoreboard-escudo',p.homeName)}<span class="bets-pt-nom">${nombreCortoAny(p.homeName,p.homeId)}</span>
+            <b class="bets-pt-res">${conMarcador?`${p.golesHome}-${p.golesAway}`:'vs'}</b>
+            <span class="bets-pt-nom">${nombreCortoAny(p.awayName,p.awayId)}</span>${escudoBetsHtml(p.awayLogo,'bets-scoreboard-escudo',p.awayName)}
+          </span>
+          ${betsEstadoPartidoChip(p)}
+        </div>
+        ${lista.map(it=>filaBetsHtml(it,{...opts, enPartido:true})).join("")}
+      </div>`;
+    }
+
+    function ticketBoletoHtml(b, opts){
+      let e=betsEstadoBoleto(b);
+      let total=b.legs.length;
+      let bien=b.legs.filter(l=>['cobrada','en_ritmo'].includes(l.estado)).length;
+      let pct=Math.round(bien/total*100);
+      let cobroNum=(b.cuota && b.importe) ? b.cuota*b.importe : null;
+      let vivo=b.legs.some(l=>betsEsVivo(l.p));
+      let pendientes=b.legs.filter(l=>!['cobrada','perdida','push'].includes(l.estado));
+      let frase;
+      if(e.clase==='ok' && !e.cerrada && cobroNum){
+        frase=`Si todo termina como va ahora, <b class="ok">cobrás ${formatoMoneda(cobroNum)}</b>.`;
+        if(pendientes.length) frase+=` Falta que se ${pendientes.length===1?'defina':'definan'} <b>${pendientes.map(l=>pickCorto(l.m,l.p)).join(', ')}</b>.`;
+      } else frase=e.txt;
+      let icono=est=>{
+        if(est==='cobrada') return ['✓','ok'];
+        if(est==='en_ritmo') return ['✓','ok'];
+        if(est==='perdida') return ['✕','mal'];
+        if(est==='no_cubre'||est==='fuera') return ['!','mal'];
+        if(est==='apretada'||est==='sin_dato_final') return ['~','meh'];
+        if(est==='push') return ['=','push'];
+        return ['·',''];
+      };
+      let patas=b.legs.map(l=>{
+        let [ic,cl]=icono(l.estado);
+        let info=VEREDICTO_INFO[l.estado]||{texto:'',clase:''};
+        let pp=l.p;
+        let sub = l.m.categoria==='futuro' ? 'Apuesta a futuro'
+          : pp ? `${nombreCortoAny(pp.homeName,pp.homeId)} ${pp.status!=='NS'&&pp.golesHome!==null&&pp.golesHome!==undefined?`${pp.golesHome}-${pp.golesAway}`:'vs'} ${nombreCortoAny(pp.awayName,pp.awayId)} · ${betsHoraFila(pp,true).dia?betsHoraFila(pp,true).dia+' ':''}${betsHoraFila(pp,true).hora}` : '';
+        let num = (pp && pp.status!=='NS') ? numeroUtilTexto(l.m,pp,l.ver) : '';
+        let clave='m'+l.i, abierto=apuestasFilaExpandida===clave && !['cobrada','perdida','push'].includes(l.estado);
+        return `<div class="bets-tk-pata" onclick="toggleFilaBets('${clave}')">
+          <span class="bets-tk-ic ${cl}">${ic}</span>
+          <div class="bets-tk-txt"><b>${pickCorto(l.m,l.p)}</b><span>${sub}</span></div>
+          <div class="bets-tk-der"><span class="bets-chip ${info.clase}">${info.texto}</span>${num?`<small>${num}</small>`:''}</div>
+        </div>${abierto?`<div class="bets-tk-detalle">${detalleBetsHtml(l, opts.boletos)}</div>`:''}`;
+      }).join("");
+      return `<div class="bets-ticket" style="--boleto:${b.color}">
+        <div class="bets-tk-barra"></div>
+        <div class="bets-tk-cuerpo">
+          <div class="bets-tk-cab"><b>${b.nombre}</b>${vivo?`<span class="bets-pt-chip vivo">● En juego</span>`:''}${b.cuota?`<span class="bets-tk-cuota">@${Number(b.cuota).toFixed(2).replace('.',',')}</span>`:''}</div>
+          <div class="bets-tk-resumen">
+            <div class="bets-tk-aro" style="background:conic-gradient(var(--menta) 0 ${pct}%, var(--bg-elev3) ${pct}% 100%);"><div><b>${bien}/${total}</b><small>van bien</small></div></div>
+            <p>${frase}</p>
+          </div>
+          ${patas}
+        </div>
+        <div class="bets-tk-corte"><i></i></div>
+        <div class="bets-tk-montos">
+          <div><small>Apostado</small><b>${b.importe?formatoMoneda(b.importe):'—'}</b></div>
+          <div class="der"><small>Cobrás</small><b class="ok">${cobroNum?formatoMoneda(cobroNum):'—'}</b>${(cobroNum&&b.importe)?`<span>ganancia +${formatoMoneda(cobroNum-b.importe)}</span>`:''}</div>
+        </div>
+      </div>`;
+    }
+
+    let betsAgregarAbierto=false;
+    function betsAbrirAgregar(abrir){
+      betsAgregarAbierto=!!abrir;
+      let raiz=document.getElementById("lnHojaRaiz");
+      if(!raiz){ raiz=document.createElement("div"); raiz.id="lnHojaRaiz"; document.body.appendChild(raiz); }
+      if(!betsAgregarAbierto){ raiz.innerHTML=""; return; }
+      let op=(ico,cls,t,sub,fn)=>`<button class="bets-ag-op" onclick="betsAbrirAgregar(false); ${fn}"><span class="bets-ag-ic ${cls}">${ico}</span><span class="bets-ag-txt"><b>${t}</b><small>${sub}</small></span><span class="bets-ag-chev">›</span></button>`;
+      raiz.innerHTML=`<div class="ln-hoja-fondo" onclick="betsAbrirAgregar(false)"></div>
+      <div class="ln-hoja" role="dialog" aria-label="Agregar apuesta">
+        <div class="ln-hoja-asa"></div>
+        <div class="ln-hoja-head"><b>Agregar apuesta</b><small>¿qué querés cargar?</small></div>
+        ${op('●','vivo','De hoy o próxima','Elegí el partido en Games y tocá el + de esa fila; la seguimos en vivo',"cambiarTab('partidos')")}
+        ${op('✓','ok','Ya jugada','Buscás el partido entre los últimos resultados y la cargás decidida','abrirBuscadorApuestaManual()')}
+        ${op('★','oro','A futuro','Campeón, goleador, ascenso… se resuelve más adelante','abrirApuestaFuturo()')}
+      </div>`;
+    }
+
     function renderMercados(){
       let cont=document.getElementById("mercados");
 
       if(!mercados.length){
         cont.innerHTML=`
           <div class="bets-header"><div class="bets-header-n">Bets</div></div>
-          <div class="escalera-empty"><p>No tenés apuestas cargadas.<br>Andá a la pestaña "Partidos" y elegí un partido, o cargá una ya decidida.</p></div>
-          <button class="bets-link-agregar" onclick="abrirBuscadorApuestaManual()">+ Agregar una apuesta ya decidida</button>
-          <button class="bets-link-agregar" onclick="abrirApuestaFuturo()">+ Agregar una apuesta a futuro</button>`;
+          <div class="escalera-empty"><p>No tenés apuestas cargadas.<br>Tocá el <b>+</b> para agregar la primera.</p></div>
+          ${BETS_FAB_HTML}`;
         guardarEstado();
         return;
       }
@@ -16126,10 +16313,10 @@
         let pa=a.legs.find(l=>l.p && l.p.status==='NS'), pb=b.legs.find(l=>l.p && l.p.status==='NS');
         return new Date(pa?pa.p.kickoffISO:8e15)-new Date(pb?pb.p.kickoffISO:8e15);
       });
-      if(listaBoletos.length){
+      if(listaBoletos.length && betsVista!=='boleto'){
         html+=`<div class="bets-boletos">${listaBoletos.map(tarjetaBoletoHtml).join("")}</div>`;
       }
-      if(betsFiltroBoleto){
+      if(betsFiltroBoleto && betsVista!=='boleto'){
         let b=boletos[betsFiltroBoleto];
         html+=`<button class="bets-filtro-activo" style="--boleto:${b.color}" onclick="betsFiltrarBoleto(null)">${ICONO_BOLETO(b.color)}Mostrando ${b.nombre} <span aria-hidden="true">✕</span></button>`;
       }
@@ -16144,15 +16331,14 @@
       };
 
       if(betsVista==='boleto'){
-        // Una sección por boleto (en el orden del carrusel) y al final las simples.
-        let secciones=listaBoletos.filter(b=>!b.simple).map(b=>({titulo:b.nombre, color:b.color, cuota:b.cuota, items:visibles.filter(it=>it.comboId===b.id)}));
-        secciones.push({titulo:'Simples', color:null, items:visibles.filter(it=>!it.comboId)});
-        secciones.filter(s=>s.items.length).forEach(s=>{
-          html+=`<div class="bets-grupo-titulo">${s.color?ICONO_BOLETO(s.color):''}<span>${s.titulo.toUpperCase()}</span>${s.cuota?`<span class="bets-grupo-cuota">@${Number(s.cuota).toFixed(2).replace('.',',')}</span>`:''}<i></i></div>`;
-          html+=`<div class="bets-lista">${s.items.sort(ordenar).map(it=>filaBetsHtml(it,{...opts, conDia:true, sinBoleto:true})).join("")}</div>`;
-        });
+        // Bets 3 (19/12): cada boleto como un ticket, con todas sus selecciones (también las ya
+        // resueltas), el aro de cuántas van bien y los montos abajo del corte.
+        let conActivas=listaBoletos.filter(b=>b.legs.some(l=>!['cobrada','perdida','push'].includes(l.estado)));
+        html+=conActivas.map(b=>ticketBoletoHtml(b, opts)).join("");
+        if(!conActivas.length) html+=`<p class="bets-vacio">No quedan boletos en juego.</p>`;
       } else {
-        // Por día del partido; lo que está en vivo va siempre en "Hoy" (aunque haya arrancado ayer).
+        // Bets 1 (19/12): por día, y dentro de cada día una tarjeta por partido con sus apuestas
+        // (el resultado y el minuto una sola vez). Lo en vivo va siempre en "Hoy".
         let grupos=new Map();
         visibles.slice().sort(ordenar).forEach(it=>{
           let info = it.m.categoria==='futuro' ? {clave:'zzz_futuro', titulo:'A FUTURO', hoy:false}
@@ -16164,13 +16350,23 @@
         [...grupos.keys()].sort().forEach(k=>{
           let g=grupos.get(k);
           html+=`<div class="bets-grupo-titulo${g.info.hoy?' hoy':''}"><span>${g.info.titulo}</span><i></i></div>`;
-          html+=`<div class="bets-lista">${g.items.map(it=>filaBetsHtml(it,{...opts, sinBoleto:!!betsFiltroBoleto})).join("")}</div>`;
+          let porPartido=new Map(), sueltos=[];
+          g.items.forEach(it=>{
+            if(it.p && it.m.categoria!=='futuro'){
+              let key=String(it.m.fixtureId);
+              if(!porPartido.has(key)) porPartido.set(key,[]);
+              porPartido.get(key).push(it);
+            } else sueltos.push(it);
+          });
+          html+=`<div class="bets-lista">`;
+          porPartido.forEach(lista=>{ html+=tarjetaPartidoBetsHtml(lista, {...opts, sinBoleto:!!betsFiltroBoleto}); });
+          sueltos.forEach(it=>{ html+=filaBetsHtml(it,{...opts, sinBoleto:!!betsFiltroBoleto}); });
+          html+=`</div>`;
         });
       }
-      if(!visibles.length) html+=`<p class="bets-vacio">No quedan selecciones por seguir${betsFiltroBoleto?' en este boleto':''}.</p>`;
+      if(!visibles.length && betsVista!=='boleto') html+=`<p class="bets-vacio">No quedan selecciones por seguir${betsFiltroBoleto?' en este boleto':''}.</p>`;
 
-      html+=`<button class="bets-link-agregar" onclick="abrirBuscadorApuestaManual()">+ Agregar una apuesta ya decidida</button>`;
-      html+=`<button class="bets-link-agregar" onclick="abrirApuestaFuturo()">+ Agregar una apuesta a futuro</button>`;
+      html+=BETS_FAB_HTML;
 
       if(resueltos.length){
         html+=`
