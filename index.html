@@ -3644,6 +3644,79 @@
     .pz-banco-nom{ min-width:0; font-size:13px; font-weight:600; color:#DCE3EC; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .dp-wrap{ padding-bottom:calc(110px + env(safe-area-inset-bottom, 0)); }
     .pz-banco-pos{ display:block; font-size:10px; font-weight:700; letter-spacing:0.06em; color:var(--text-faint); }
+
+    /* ---- Líneas y H2H: barras contra la línea (diseño "Líneas A" + "Filtros 1") ---- */
+    .ln-top{ display:flex; align-items:center; gap:10px; margin:6px 0 4px; }
+    .ln-eq-switch{ display:flex; background:var(--bg-elev1); border-radius:999px; padding:3px; flex:none; }
+    .ln-eq-btn{ width:42px; height:36px; border-radius:999px; border:none; background:transparent; display:flex; align-items:center; justify-content:center;
+      opacity:0.5; cursor:pointer; color:var(--text); font-size:10px; font-weight:800; padding:0; }
+    .ln-eq-btn img{ width:22px; height:22px; object-fit:contain; }
+    .ln-eq-btn.activo{ background:#fff; opacity:1; color:var(--navy); }
+    .ln-mercado-btn{ flex:1; min-width:0; display:flex; align-items:center; gap:6px; background:none; border:none; padding:0; color:var(--text);
+      font-family:var(--font-display); font-size:21px; font-weight:800; letter-spacing:-0.01em; cursor:pointer; text-align:left; }
+    .ln-mercado-btn span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ln-mercado-btn svg{ color:var(--text-dim); flex:none; }
+    .ln-filtros-btn{ flex:none; display:flex; align-items:center; gap:7px; height:38px; padding:0 12px; border-radius:999px; border:1px solid var(--border);
+      background:var(--bg-elev1); color:var(--text); font-family:'Inter',sans-serif; font-size:13.5px; font-weight:700; cursor:pointer; }
+    .ln-badge{ min-width:19px; height:19px; border-radius:10px; background:var(--menta); color:#05261B; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 4px; }
+    .ln-resumen-txt{ font-size:12.5px; color:var(--text-dim); margin:0 2px 12px; }
+    .ln-resumen-txt b{ color:var(--text); }
+    .ln-card{ background:var(--bg-elev1); border-radius:20px; padding:14px; margin-bottom:12px; }
+    .ln-cabecera{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
+    .ln-stepper{ display:flex; align-items:center; gap:10px; text-align:center; }
+    .ln-stepper button{ width:40px; height:40px; border-radius:50%; border:none; background:var(--bg-elev3); color:#fff; font-size:20px; font-weight:700; cursor:pointer; }
+    .ln-lbl{ font-size:10.5px; font-weight:800; letter-spacing:0.08em; color:var(--text-dim); }
+    .ln-linea-val{ font-family:var(--font-display); font-size:23px; font-weight:800; color:var(--gold); line-height:1.1; min-width:58px; }
+    .ln-acierto{ text-align:right; }
+    .ln-acierto div{ font-family:var(--font-display); font-size:28px; font-weight:800; line-height:1; }
+    .ln-acierto div span{ font-size:18px; color:var(--text-faint); }
+    .ln-acierto small{ display:block; margin-top:4px; font-size:12px; color:var(--text-dim); }
+    .ln-grafico{ position:relative; margin-right:44px; padding-top:20px; }
+    .ln-barras{ display:flex; align-items:flex-end; gap:4px; position:relative; z-index:1; }
+    .ln-barra{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end; height:100%; cursor:pointer; }
+    .ln-barra b{ align-self:center; text-align:center; font-size:11px; font-weight:800; margin-bottom:3px; padding:0 3px; border-radius:4px; background:var(--bg-elev1); position:relative; z-index:2; }
+    .ln-barra i{ display:block; }
+    .ln-linea{ position:absolute; left:0; right:-44px; border-top:2px dashed var(--gold); z-index:0; margin-top:20px; }
+    .ln-linea span{ position:absolute; right:0; top:-11px; background:var(--gold); color:#2A1C00; font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:6px; }
+    .ln-eje{ display:flex; gap:4px; margin:7px 44px 0 0; }
+    .ln-eje span{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; }
+    .ln-eje small{ font-size:9px; color:var(--text-faint); font-weight:600; white-space:nowrap; }
+    .ln-eje-escudo{ width:15px; height:15px; object-fit:contain; }
+    .ln-eje em{ width:12px; height:12px; border-radius:50%; background:var(--bg-elev3); display:block; }
+    .ln-stats{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; text-align:center; border-top:1px solid var(--border); margin-top:12px; padding-top:11px; }
+    .ln-stats b{ display:block; margin-top:3px; font-family:var(--font-display); font-size:16px; font-weight:800; }
+    .ln-leyenda{ display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:center; margin-top:10px; font-size:11px; color:var(--text-dim); }
+    .ln-leyenda span{ display:flex; align-items:center; gap:5px; }
+    .ln-leyenda i{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+    .ln-escalera{ padding:12px 8px; }
+    .ln-esc-titulo{ display:flex; justify-content:space-between; align-items:baseline; padding:0 6px 6px; }
+    .ln-esc-titulo b{ font-size:14.5px; } .ln-esc-titulo small{ font-size:11px; color:var(--text-faint); }
+    .ln-esc-fila{ width:100%; display:grid; grid-template-columns:50px 1fr 44px; align-items:center; gap:10px; padding:8px; border:none; border-radius:12px;
+      background:transparent; color:var(--text); font-family:'Inter',sans-serif; cursor:pointer; text-align:left; }
+    .ln-esc-fila.sel{ background:var(--bg-elev3); }
+    .ln-esc-linea{ font-weight:800; font-size:14px; }
+    .ln-esc-fila.sel .ln-esc-linea{ color:var(--gold); }
+    .ln-esc-riel{ height:8px; border-radius:99px; background:var(--navy); overflow:hidden; }
+    .ln-esc-riel span{ display:block; height:100%; border-radius:99px; }
+    .ln-esc-pct{ text-align:right; font-weight:800; font-size:14px; }
+    .ln-nota{ text-align:center; font-size:11px; color:var(--text-faint); margin:0 0 4px; }
+    .ln-hoja-fondo{ position:fixed; inset:0; z-index:95; background:rgba(3,8,16,0.72); }
+    .ln-hoja{ position:fixed; left:0; right:0; bottom:0; z-index:96; max-width:520px; margin:0 auto; max-height:88vh; overflow-y:auto;
+      background:var(--navy); border-radius:28px 28px 0 0; padding:10px 18px calc(20px + env(safe-area-inset-bottom, 0));
+      display:flex; flex-direction:column; gap:9px; box-shadow:0 -10px 40px rgba(0,0,0,0.5); }
+    .ln-hoja-asa{ width:40px; height:5px; border-radius:3px; background:var(--border); margin:0 auto 4px; }
+    .ln-hoja-head{ display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+    .ln-hoja-head b{ font-family:var(--font-display); font-size:22px; font-weight:800; }
+    .ln-hoja-head small{ font-size:12px; color:var(--text-dim); margin-right:auto; }
+    .ln-hoja-head button{ background:none; border:none; color:var(--menta-ink); font-family:'Inter',sans-serif; font-size:14px; font-weight:700; cursor:pointer; }
+    .ln-ops{ display:flex; gap:6px; margin-bottom:6px; }
+    .ln-ops-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .ln-op{ flex:1; min-width:0; min-height:42px; padding:0 6px; border-radius:12px; border:1px solid var(--border); background:var(--bg-elev1); color:#C5D0DF;
+      font-family:'Inter',sans-serif; font-size:13px; font-weight:600; cursor:pointer; }
+    .ln-op.activo{ background:#fff; border-color:#fff; color:var(--navy); font-weight:700; }
+    .ln-hoja-ayuda{ font-size:12px; color:var(--text-dim); margin:-4px 0 6px; }
+    .ln-hoja-ayuda b{ color:var(--text); }
+    .ln-hoja-ok{ min-height:52px; border-radius:16px; border:none; background:var(--menta); color:#05261B; font-family:var(--font-display); font-size:16px; font-weight:800; margin-top:6px; cursor:pointer; }
   </style>
 </head>
 <body>
@@ -7150,7 +7223,7 @@
 
     async function abrirDetallePartido(fixtureId, apilar){
       if(apilar && dpDatos) dpPila.push(dpDatos.fixture.fixture.id);
-      dpLineas2Equipo="home"; dpLineas2Mercado="Corner Kicks"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null};
+      dpLineas2Equipo="home"; dpLineas2Mercado="Corner Kicks"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null}; dpLnLinea=null; dpLnHoja=false; dpH2HLinea=null; if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
       dpArbitroDatos=null; dpArbitroFiltroUltimos10=false; dpArbitroFiltroEstaLiga=false;
       dpPredictorEstado="inicial"; dpPredictorDatos=null; dpPredictorExplicaAbierta=false; dpMercadoActivo="resultado";
       nflPredictorEstado="inicial"; nflPredictorDatos=null; nflPredictorExplicaAbierta=false; nflMercadoActivo="ganador";
@@ -7290,6 +7363,7 @@
     }
 
     function cerrarDetallePartido(){
+      if(typeof dpLnHoja!=="undefined" && dpLnHoja){ dpLnHoja=false; lnPintarHoja(""); }
       if(dpPila.length){
         let anterior=dpPila.pop();
         abrirDetallePartido(anterior, false);
@@ -7309,6 +7383,7 @@
 
     function dpIrATab(tab){
       trackearEvento('partido-tab', tab);
+      if(dpLnHoja){ dpLnHoja=false; if(typeof lnPintarHoja==='function') lnPintarHoja(""); }
       dpTabActual=tab;
       if(esPartidoAmericano()){ dpDatos._nfl.fallo={}; dpDatos._nfl.posFallo=false; }
       renderDetallePartido();
@@ -8621,8 +8696,11 @@
       dpH2HFiltroUlt5=!dpH2HFiltroUlt5;
       document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H();
     }
+    let dpH2HLinea=null;
+    function dpH2HPaso(d){ if(dpH2HLinea===null) return; dpH2HLinea=Math.max(0.5,dpH2HLinea+d); document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H(); }
+    function dpH2HElegirLinea(l){ dpH2HLinea=Number(l); document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H(); }
     function dpCambiarH2HMercado(tipo){
-      dpH2HMercado=tipo;
+      dpH2HMercado=tipo; dpH2HLinea=null;
       document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H();
       dpScrollMercadoActivo();
     }
@@ -8690,7 +8768,7 @@
         let vLocal=dpH2HValor(f, fx.teams.home.id, mercado);
         let vVisit=dpH2HValor(f, fx.teams.away.id, mercado);
         if(vLocal===null || vVisit===null || vLocal===undefined || vVisit===undefined) return;
-        salida.push({fecha:f.fixture.date, local:vLocal, visitante:vVisit, total:vLocal+vVisit});
+        salida.push({fecha:f.fixture.date, local:vLocal, visitante:vVisit, total:vLocal+vVisit, f});
       });
       return salida;
     }
@@ -8767,13 +8845,38 @@
 
         let serie=dpH2HSerieMercado(partidos, fx, dpH2HMercado);
         if(serie.length){
-          let locales=serie.map(s=>s.local), visitantes=serie.map(s=>s.visitante), totales=serie.map(s=>s.total);
-          let promL=dpPromedio(locales), promV=dpPromedio(visitantes), promT=dpPromedio(totales);
-          html+=`<div class="resumen-caja-eq"><div class="resumen-fila-eq">
-            <div class="resumen-item-eq"><div class="resumen-label-eq">Prom. Local</div><div class="resumen-valor-eq h2h-local">${promL!==null?promL.toFixed(1):"-"}</div><div class="resumen-minmax-mini-eq">Máx <b>${Math.max(...locales)}</b> · Mín <b>${Math.min(...locales)}</b></div></div>
-            <div class="resumen-item-eq"><div class="resumen-label-eq">Prom. Visitante</div><div class="resumen-valor-eq h2h-visitante">${promV!==null?promV.toFixed(1):"-"}</div><div class="resumen-minmax-mini-eq">Máx <b>${Math.max(...visitantes)}</b> · Mín <b>${Math.min(...visitantes)}</b></div></div>
-            <div class="resumen-item-eq"><div class="resumen-label-eq">Prom. general</div><div class="resumen-valor-eq">${promT!==null?promT.toFixed(1):"-"}</div><div class="resumen-minmax-mini-eq">Máx <b>${Math.max(...totales)}</b> · Mín <b>${Math.min(...totales)}</b></div></div>
-          </div></div>`;
+          // Barras apiladas (Tema Noche): cada cruce partido en dos colores (local de hoy en
+          // dorado, visitante de hoy en azul) contra una línea del total; el escudo de abajo
+          // marca quién fue local en ESE cruce.
+          let totales=serie.map(x=>x.total);
+          if(dpH2HLinea===null) dpH2HLinea=lnLineaAuto(totales);
+          let linea=dpH2HLinea;
+          let arriba=totales.filter(v=>v>linea).length;
+          let pct=Math.round(arriba/totales.length*100);
+          let promL=dpPromedio(serie.map(x=>x.local)), promV=dpPromedio(serie.map(x=>x.visitante)), promT=dpPromedio(totales);
+          let items=serie.map(x=>({valor:x.total, partes:[{v:x.local,color:"var(--gold)"},{v:x.visitante,color:"var(--blue)"}],
+            logo:x.f.teams.home.logo, fecha:String(new Date(x.fecha).getMonth()+1).padStart(2,'0')+"/"+String(new Date(x.fecha).getFullYear()).slice(2), onclick:`abrirDetallePartido('${x.f.fixture.id}', true)`}));
+          html+=`<div class="ln-card">
+            <div class="ln-cabecera">
+              <div class="ln-stepper">
+                <button onclick="dpH2HPaso(-1)" aria-label="Bajar línea">−</button>
+                <div><div class="ln-lbl">LÍNEA</div><div class="ln-linea-val">+${lnFmt(linea)}</div></div>
+                <button onclick="dpH2HPaso(1)" aria-label="Subir línea">+</button>
+              </div>
+              <div class="ln-acierto"><div><b style="color:${pct>=50?"var(--menta-ink)":"#FF8A9C"};">${arriba}</b><span> / ${totales.length}</span></div><small>cruces por encima · <b style="color:#fff;">${pct}%</b></small></div>
+            </div>
+            ${lnBarrasHtml(items, linea)}
+            <div class="ln-leyenda"><span><i style="background:var(--gold);"></i>${nombreCorto(fx.teams.home.name,fx.teams.home.id)}</span><span><i style="background:var(--blue);"></i>${nombreCorto(fx.teams.away.name,fx.teams.away.id)}</span><span>Escudo = quién fue local</span></div>
+            <div class="ln-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+              <div><div class="ln-lbl">${nombreCorto(fx.teams.home.name,fx.teams.home.id).toUpperCase()}</div><b style="color:var(--gold);">${promL!==null?promL.toFixed(1):"-"}</b></div>
+              <div><div class="ln-lbl">${nombreCorto(fx.teams.away.name,fx.teams.away.id).toUpperCase()}</div><b style="color:var(--blue);">${promV!==null?promV.toFixed(1):"-"}</b></div>
+              <div><div class="ln-lbl">TOTAL</div><b>${promT!==null?promT.toFixed(1):"-"}</b></div>
+            </div>
+          </div>
+          <div class="ln-card ln-escalera">
+            <div class="ln-esc-titulo"><b>Todas las líneas (total)</b><small>tocá una para verla arriba</small></div>
+            ${lnEscaleraHtml(totales, linea, 'dpH2HElegirLinea')}
+          </div>`;
         }
       }
 
@@ -9031,49 +9134,182 @@
     }
 
     function dpCambiarLineasEquipo(lado){
-      dpLineas2Equipo=lado;
+      dpLineas2Equipo=lado; dpLnLinea=null;
       document.getElementById("dpPanelDinamico").innerHTML=dpRenderLineas();
       if(!(dpLineas2Datos[lado] && dpLineas2Datos[lado].cargado)) dpCargarLineas2(lado);
     }
     function dpCambiarLineasMercado2(tipo){ dpLineas2Mercado=tipo; document.getElementById("dpPanelDinamico").innerHTML=dpRenderLineas(); dpScrollMercadoActivo(); }
     function dpCambiarLineasLado2(lado){ dpLineas2Lado=lado; document.getElementById("dpPanelDinamico").innerHTML=dpRenderLineas(); }
 
+    // ---------- LÍNEAS (Tema Noche, 19/12): barras contra la línea ----------
+    // Una barra por partido (verde si pasó la línea, roja si no), la línea se mueve con −/+,
+    // y "Todas las líneas" debajo. Los filtros viven en una hoja (botón Filtros) y valen
+    // para los dos equipos: el selector de escudos cambia de equipo sin tocar nada más.
+    let dpLnContar="favor";      // favor | contra | total
+    let dpLnCondicion="todos";   // todos | misma (local de hoy → sus partidos de local; visitante → de visitante)
+    let dpLnCantidad=10;         // 5 | 10 | 20
+    let dpLnLinea=null;          // null = automática según el promedio
+    let dpLnHoja=false;
+
+    function dpLnRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=dpRenderLineas(); }
+    function dpLnSet(clave, valor){
+      if(clave==='contar'){ dpLnContar=valor; dpLnLinea=null; }
+      else if(clave==='condicion') dpLnCondicion=valor;
+      else if(clave==='cantidad') dpLnCantidad=Number(valor);
+      else if(clave==='mercado'){ dpLineas2Mercado=valor; dpLnLinea=null; }
+      dpLnRepintar();
+    }
+    function dpLnAbrirHoja(abrir){ dpLnHoja=!!abrir; dpLnRepintar(); }
+    function dpLnPaso(delta){ if(dpLnLinea===null) return; dpLnLinea=Math.max(0.5, dpLnLinea+delta); dpLnRepintar(); }
+    function dpLnElegirLinea(l){ dpLnLinea=Number(l); dpLnRepintar(); }
+    function dpLnRestablecer(){ dpLnContar="favor"; dpLnCondicion="todos"; dpLnCantidad=10; dpLnLinea=null; dpLnRepintar(); }
+
+    // Línea automática: el .5 más cercano al promedio (para que de entrada se vea partido).
+    function lnLineaAuto(valores){
+      let prom=valores.reduce((x,y)=>x+y,0)/valores.length;
+      return Math.max(0.5, Math.floor(prom)+0.5);
+    }
+    function lnFmt(n){ return Number.isInteger(n)?String(n):n.toFixed(1); }
+    function lnFechaCorta(d){ let x=new Date(d); return `${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}`; }
+
+    // Gráfico de barras compartido (Líneas y H2H). items: [{valor, partes:[{v,color}]?, logo, fecha, marca?}]
+    function lnBarrasHtml(items, linea, opciones){
+      opciones=opciones||{};
+      let maxV=Math.max(...items.map(i=>i.valor), linea, 1)*1.12;
+      let alto=170;
+      let pocos=items.length<=12;
+      let yLinea=alto-(linea/maxV)*alto;
+      let barras=items.map(i=>{
+        let paso=i.valor>linea;
+        let colorNum=paso?"var(--menta-ink)":"#FF8A9C";
+        let cuerpo;
+        if(i.partes){
+          cuerpo=i.partes.slice().reverse().map((pt,k,arr)=>`<i style="height:${Math.max(0,(pt.v/maxV)*alto).toFixed(1)}px;background:${pt.color};border-radius:${k===0?"6px 6px 0 0":"0"}${k===arr.length-1?";border-bottom-left-radius:3px;border-bottom-right-radius:3px":""};"></i>`).join("");
+        } else {
+          cuerpo=`<i style="height:${Math.max(3,(i.valor/maxV)*alto).toFixed(1)}px;background:${paso?"var(--menta)":"var(--red)"};border-radius:6px 6px 3px 3px;"></i>`;
+        }
+        return `<div class="ln-barra"${i.onclick?` onclick="${i.onclick}"`:""}>${pocos?`<b style="color:${i.partes?colorNum:"var(--text)"}">${lnFmt(i.valor)}</b>`:""}${cuerpo}</div>`;
+      }).join("");
+      let eje=items.map(i=>`<span>${i.logo?`<img src="${i.logo}" alt="" class="ln-eje-escudo${i.marca?" "+i.marca:""}">`:`<em></em>`}${pocos?`<small>${i.fecha}</small>`:""}</span>`).join("");
+      return `<div class="ln-grafico">
+        <div class="ln-linea" style="top:${yLinea.toFixed(1)}px;"><span>+${lnFmt(linea)}</span></div>
+        <div class="ln-barras" style="height:${alto}px;">${barras}</div>
+      </div>
+      <div class="ln-eje">${eje}</div>`;
+    }
+
+    function lnEscaleraHtml(valores, linea, fnElegir){
+      let lineas=[];
+      for(let l=linea-3; l<=linea+3.001; l+=1) if(l>=0.5) lineas.push(l);
+      return lineas.map(l=>{
+        let pct=Math.round(valores.filter(v=>v>l).length/valores.length*100);
+        let sel=Math.abs(l-linea)<0.001;
+        return `<button class="ln-esc-fila${sel?" sel":""}" onclick="${fnElegir}(${l})">
+          <span class="ln-esc-linea">+${lnFmt(l)}</span>
+          <span class="ln-esc-riel"><span style="width:${pct}%;background:${pct>=50?"var(--menta)":"var(--red)"};"></span></span>
+          <span class="ln-esc-pct" style="color:${pct>=50?"var(--menta-ink)":"#FF8A9C"};">${pct}%</span>
+        </button>`;
+      }).join("");
+    }
+
+    function lnRachaHtml(valores, linea){
+      if(!valores.length) return "—";
+      let ultimo=valores[valores.length-1]>linea, k=0;
+      for(let i=valores.length-1;i>=0 && (valores[i]>linea)===ultimo;i--) k++;
+      return `<span style="color:${ultimo?"var(--menta-ink)":"#FF8A9C"};">${k} ${ultimo?"▲":"▼"}</span>`;
+    }
+
     function dpRenderLineas(){
       let fx=dpDatos.fixture;
-      let datos=dpLineas2Datos[dpLineas2Equipo];
+      let lado=dpLineas2Equipo;
+      let datos=dpLineas2Datos[lado];
+      let equipoPropio=lado==='home' ? fx.teams.home : fx.teams.away;
+      let condLado = dpLnCondicion==='misma' ? (lado==='home'?'local':'visitante') : 'todos';
+      let txtCond = dpLnCondicion==='misma' ? (lado==='home'?"Solo de local":"Solo de visitante") : "Todos los partidos";
+      let txtContar = {favor:"A favor", contra:"En contra", total:"Total del partido"}[dpLnContar];
+      let nFiltros=(dpLnContar!=='favor'?1:0)+(dpLnCondicion!=='todos'?1:0)+(dpLnCantidad!==10?1:0);
+      let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+      let SLID=`<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>`;
 
-      let selectorEquipos=`
-        <div class="equipo-picker">
-          <button class="${dpLineas2Equipo==='home'?"activo home":""}" onclick="dpCambiarLineasEquipo('home')">${fx.teams.home.logo?`<img src="${fx.teams.home.logo}" class="equipo-picker-escudo" alt="${nombreCorto(fx.teams.home.name, fx.teams.home.id)}">`:nombreCorto(fx.teams.home.name, fx.teams.home.id)}</button>
-          <button class="${dpLineas2Equipo==='away'?"activo away":""}" onclick="dpCambiarLineasEquipo('away')">${fx.teams.away.logo?`<img src="${fx.teams.away.logo}" class="equipo-picker-escudo" alt="${nombreCorto(fx.teams.away.name, fx.teams.away.id)}">`:nombreCorto(fx.teams.away.name, fx.teams.away.id)}</button>
-        </div>`;
+      let mercadosDisp=(datos&&datos.cargado&&!datos.error&&datos.pasados.length)
+        ? mercadosConDatosGenerico(datos.teamId, datos.pasados, datos.statsPorFixture, condLado, STAT_TYPES_EQUIPO) : [];
+      if(mercadosDisp.length && !mercadosDisp.some(m=>m.tipo===dpLineas2Mercado)) dpLineas2Mercado=mercadosDisp[0].tipo;
+      let mercadoLabel=(STAT_TYPES_EQUIPO.find(m=>m.tipo===dpLineas2Mercado)||{label:dpLineas2Mercado}).label;
 
-      if(!datos || !datos.cargado){
-        return selectorEquipos+`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
-      }
-      if(datos.error){
-        return selectorEquipos+`<p class="escalera-error">No se pudo conectar con el servicio de estadísticas.</p>`;
-      }
-      if(!datos.pasados.length){
-        return selectorEquipos+`<p class="partido-liga">No hay partidos anteriores disponibles para calcular estadísticas.</p>`;
-      }
+      let escudoBtn=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="dpCambiarLineasEquipo('${l}')">${t.logo?`<img src="${t.logo}" alt="">`:nombreCorto(t.name,t.id).slice(0,3)}</button>`;
+      let html=`<div class="ln-top">
+          <div class="ln-eq-switch" role="group" aria-label="Cambiar de equipo">${escudoBtn('home',fx.teams.home)}${escudoBtn('away',fx.teams.away)}</div>
+          <button class="ln-mercado-btn" onclick="dpLnAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}</button>
+          <button class="ln-filtros-btn" onclick="dpLnAbrirHoja(true)">${SLID}Filtros${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>
+        </div>
+        <div class="ln-resumen-txt"><b>${nombreCorto(equipoPropio.name,equipoPropio.id)}</b> · ${txtContar} · <span${dpLnCondicion==='misma'?' style="color:var(--menta-ink);font-weight:700;"':""}>${txtCond}</span> · Últimos ${dpLnCantidad}</div>`;
 
-      let mercadosDisp=mercadosConDatosGenerico(datos.teamId, datos.pasados, datos.statsPorFixture, dpLineas2Lado, STAT_TYPES_EQUIPO);
-      if(!mercadosDisp.length){
-        return selectorEquipos+`<p class="partido-liga">No hay mercados con datos disponibles para este equipo.</p>`;
-      }
-      if(!mercadosDisp.some(s=>s.tipo===dpLineas2Mercado)) dpLineas2Mercado=mercadosDisp[0].tipo;
+      if(!datos || !datos.cargado) return html+`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
+      if(datos.error) return html+`<p class="escalera-error">No se pudo conectar con el servicio de estadísticas.</p>`;
+      if(!datos.pasados.length) return html+`<p class="partido-liga">No hay partidos anteriores disponibles para calcular estadísticas.</p>`;
 
-      let serie=calcularSerieEstadisticasGenerico(datos.teamId, datos.pasados, datos.statsPorFixture, dpLineas2Mercado, dpLineas2Lado);
-      let equipoPropio=dpLineas2Equipo==='home' ? fx.teams.home : fx.teams.away;
+      let serie=calcularSerieEstadisticasGenerico(datos.teamId, datos.pasados, datos.statsPorFixture, dpLineas2Mercado, condLado).slice(-dpLnCantidad);
+      let hoja=""; setTimeout(()=>lnPintarHoja(dpLnHojaHtml(mercadosDisp, serie.length)),0);
+      if(!serie.length) return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay datos con estos filtros.</p>`+hoja;
 
-      let cuerpo=renderPanelEstadisticasHTML({
-        serie, mercadosDisponibles:mercadosDisp, mercadoActual:dpLineas2Mercado, ladoActual:dpLineas2Lado,
-        fnMercado:'dpCambiarLineasMercado2', fnLado:'dpCambiarLineasLado2', totalPartidos:datos.pasados.length,
-        equipoPropio
-      });
+      let valores=serie.map(x=>dpLnContar==='favor'?x.favor:(dpLnContar==='contra'?x.contra:x.favor+x.contra));
+      if(dpLnLinea===null) dpLnLinea=lnLineaAuto(valores);
+      let linea=dpLnLinea;
+      let arriba=valores.filter(v=>v>linea).length;
+      let pct=Math.round(arriba/valores.length*100);
+      let prom=valores.reduce((x,y)=>x+y,0)/valores.length;
+      let items=serie.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.fecha), onclick:`abrirDetallePartido('${x.fixtureId}', true)`}));
 
-      return selectorEquipos+cuerpo;
+      html+=`<div class="ln-card">
+        <div class="ln-cabecera">
+          <div class="ln-stepper">
+            <button onclick="dpLnPaso(-1)" aria-label="Bajar línea">−</button>
+            <div><div class="ln-lbl">LÍNEA</div><div class="ln-linea-val">+${lnFmt(linea)}</div></div>
+            <button onclick="dpLnPaso(1)" aria-label="Subir línea">+</button>
+          </div>
+          <div class="ln-acierto"><div><b style="color:${pct>=50?"var(--menta-ink)":"#FF8A9C"};">${arriba}</b><span> / ${valores.length}</span></div><small>por encima · <b style="color:${pct>=50?"var(--menta-ink)":"#FF8A9C"};">${pct}%</b></small></div>
+        </div>
+        ${lnBarrasHtml(items, linea)}
+        <div class="ln-stats">
+          <div><div class="ln-lbl">PROM.</div><b>${prom.toFixed(1)}</b></div>
+          <div><div class="ln-lbl">MÁX</div><b>${lnFmt(Math.max(...valores))}</b></div>
+          <div><div class="ln-lbl">MÍN</div><b>${lnFmt(Math.min(...valores))}</b></div>
+          <div><div class="ln-lbl">RACHA</div><b>${lnRachaHtml(valores, linea)}</b></div>
+        </div>
+      </div>
+      <div class="ln-card ln-escalera">
+        <div class="ln-esc-titulo"><b>Todas las líneas</b><small>tocá una para verla arriba</small></div>
+        ${lnEscaleraHtml(valores, linea, 'dpLnElegirLinea')}
+      </div>
+      <p class="ln-nota">Más viejo a la izquierda · último partido a la derecha · tocá una barra para abrir el partido</p>`;
+
+      html+=`<p class="partidos-lista-titulo-eq" style="margin-top:16px;">Partidos considerados</p>`;
+      html+=`<div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, equipoPropio, nombreCorto)).join("")}</div>`;
+      return html+hoja;
+    }
+
+    // La hoja va colgada del <body> (no dentro de la ficha), así queda por encima de la barra de abajo.
+    function lnPintarHoja(html){
+      let raiz=document.getElementById("lnHojaRaiz");
+      if(!raiz){ raiz=document.createElement("div"); raiz.id="lnHojaRaiz"; document.body.appendChild(raiz); }
+      raiz.innerHTML=(dpLnHoja && dpTabActual==='lineas')?html:"";
+    }
+    function dpLnHojaHtml(mercadosDisp, cantidad){
+      if(!dpLnHoja) return "";
+      let fx=dpDatos.fixture;
+      let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="dpLnSet('${clave}','${valor}')">${txt}</button>`;
+      let mercados=(mercadosDisp.length?mercadosDisp:STAT_TYPES_EQUIPO).map(m=>op('mercado',m.tipo,m.label,m.tipo===dpLineas2Mercado)).join("");
+      return `<div class="ln-hoja-fondo" onclick="dpLnAbrirHoja(false)"></div>
+      <div class="ln-hoja" role="dialog" aria-label="Filtros">
+        <div class="ln-hoja-asa"></div>
+        <div class="ln-hoja-head"><b>Filtros</b><small>valen para los dos equipos</small><button onclick="dpLnRestablecer()">Restablecer</button></div>
+        <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
+        <div class="ln-lbl">QUÉ CONTAR</div><div class="ln-ops">${op('contar','favor','A favor',dpLnContar==='favor')}${op('contar','contra','En contra',dpLnContar==='contra')}${op('contar','total','Total',dpLnContar==='total')}</div>
+        <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}${op('condicion','misma','Misma condición',dpLnCondicion==='misma')}</div>
+        <div class="ln-hoja-ayuda">${nombreCorto(fx.teams.home.name,fx.teams.home.id)}: solo sus partidos de <b>local</b> · ${nombreCorto(fx.teams.away.name,fx.teams.away.id)}: solo de <b>visitante</b></div>
+        <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',dpLnCantidad===5)}${op('cantidad',10,'Últimos 10',dpLnCantidad===10)}${op('cantidad',20,'Últimos 20',dpLnCantidad===20)}</div>
+        <button class="ln-hoja-ok" onclick="dpLnAbrirHoja(false)">Ver ${cantidad} partido${cantidad===1?"":"s"}</button>
+      </div>`;
     }
 
     // ---------- SOLAPA POSICIONES ----------
