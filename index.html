@@ -3049,6 +3049,11 @@
     .tab-ico{ width:46px; height:28px; border-radius:999px; display:flex; align-items:center; justify-content:center; }
     .tab-ico svg{ width:21px; height:21px; }
     .nav-tabs .tab-link.active .tab-ico{ background:var(--menta-soft); }
+    /* 19/12 (pedido de Daniel): la barra de abajo toma la paleta del bloque de arriba */
+    .nav-tabs{ background:var(--navy); border-top:none; border-radius:26px 26px 0 0; box-shadow:0 -6px 20px rgba(14,27,44,0.18); }
+    .nav-tabs .tab-link{ color:var(--navy-dim); }
+    .nav-tabs .tab-link.active{ color:#fff; }
+    .nav-tabs .tab-link.active .tab-ico{ background:var(--navy-chip); color:var(--menta); }
     body{ padding-bottom:calc(84px + env(safe-area-inset-bottom, 0)); }
 
     /* Games: deportes y días dentro del bloque azul */
