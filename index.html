@@ -3209,6 +3209,174 @@
     .segmento-btn.active{ background:#fff; color:var(--text); box-shadow:0 1px 2px rgba(14,27,44,0.12); }
     .bank-stats-row .stat{ background:none; border:none; }
 
+    /* ===== Tanda 3: Ranks rediseño ===== */
+    body[data-tab="stats"] header{ border-radius:0; }
+    body[data-tab="stats"] header::after{ background:var(--navy); }
+    body[data-tab="stats"] .stats-pais-sticky{
+      background:var(--navy); border:none; box-shadow:none; border-radius:0 0 26px 26px;
+      padding:6px 14px 14px; margin:-0.4em -0.7em 0;
+    }
+    .stats-pais-sticky .pais-btn{ background:var(--navy-chip); border:none; border-radius:14px; color:#fff; }
+    .stats-pais-sticky .pais-btn-nombre{ color:#fff; }
+    .stats-pais-sticky .pais-btn-liga{ color:var(--navy-dim); }
+    .stats-pais-sticky .pais-btn-chevron{ color:var(--navy-dim); }
+    .stats-seccion-head{ display:flex; align-items:baseline; justify-content:space-between; margin:22px 0 10px; }
+    .stats-seccion-head span{ font-family:var(--font-display); font-size:20px; font-weight:800; letter-spacing:-0.01em; }
+    .stats-seccion-head small{ font-size:12px; color:var(--text-faint); font-weight:600; }
+    #statsContenido > .stats-seccion-head:first-child{ margin-top:14px; }
+    .stats-podio{ display:flex; align-items:flex-end; gap:6px; background:linear-gradient(180deg,var(--menta-soft),#fff); border-radius:20px; padding:16px 8px 14px; }
+    .stats-podio-col{ flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; min-width:0; }
+    .stats-podio-col.grande{ flex:1.25; }
+    .stats-podio-foto-wrap{ position:relative; }
+    .stats-podio-foto{ display:block; width:52px; height:52px; border-radius:50%; object-fit:cover; background:#DDE3EA; }
+    .stats-podio-col.grande .stats-podio-foto{ width:72px; height:72px; }
+    .stats-podio-medalla{ position:absolute; right:-3px; bottom:-3px; width:22px; height:22px; border-radius:50%; background:var(--navy); color:#fff; border:2px solid #fff; font-family:var(--font-display); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; }
+    .stats-podio-medalla.oro{ background:#E8A800; }
+    .stats-podio-nombre{ font-size:12px; font-weight:700; line-height:1.15; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .stats-podio-col.grande .stats-podio-nombre{ font-size:14px; }
+    .stats-podio-equipo{ display:flex; align-items:center; gap:4px; font-size:11px; color:var(--text-faint); max-width:100%; overflow:hidden; white-space:nowrap; }
+    .stats-podio-equipo img{ width:13px; height:13px; object-fit:contain; }
+    .stats-podio-valor{ font-family:var(--font-display); font-weight:800; font-size:22px; line-height:1; }
+    .stats-podio-col.grande .stats-podio-valor{ font-size:30px; }
+    .stats-podio-unidad{ display:none; }
+    .stats-chips{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 -0.7em 10px; padding:0 0.7em; }
+    .stats-chips::-webkit-scrollbar{ display:none; }
+    .stats-chip{ flex:none; height:32px; padding:0 13px; border-radius:999px; border:1px solid var(--border); background:#fff; color:var(--text-dim); font-family:'Inter',sans-serif; font-size:13px; font-weight:600; white-space:nowrap; }
+    .stats-chip.activo{ background:var(--navy); border-color:var(--navy); color:#fff; font-weight:700; }
+    .stats-carrusel-track{ gap:10px; margin:0 -0.7em; padding:0 0.7em; scroll-padding:0 0.7em; }
+    .stats-carrusel-pagina{ flex:0 0 88%; }
+    .stats-carrusel-pagina:only-child{ flex-basis:100%; }
+    .stats-rank-card{ background:var(--bg-elev1); border-radius:18px; padding:12px 14px; }
+    .stats-rank-titulo{ font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-faint); margin-bottom:2px; }
+    .stats-rank-fila{ display:grid; grid-template-columns:16px 20px minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px 0; }
+    .stats-rank-pos{ font-family:var(--font-display); font-weight:800; font-size:14px; color:var(--text-faint); }
+    .stats-rank-pos.primero{ color:#E8A800; }
+    .stats-rank-fila .stats-mini-escudo{ width:20px; height:20px; }
+    .stats-rank-centro{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+    .stats-rank-nombre{ font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .stats-rank-fila:nth-child(2) .stats-rank-nombre{ font-weight:700; }
+    .stats-rank-riel{ height:5px; border-radius:3px; background:var(--border); overflow:hidden; }
+    .stats-rank-riel span{ display:block; height:100%; border-radius:3px; background:var(--green); }
+    #statsChips_equipos ~ .stats-carrusel-track .stats-rank-riel span, #statsChips_nfl-equipos ~ .stats-carrusel-track .stats-rank-riel span{ background:var(--blue); }
+    .stats-rank-valor{ font-family:var(--font-display); font-size:17px; font-weight:700; text-align:right; }
+    .stats-ganador-barra{ display:flex; height:48px; gap:2px; border-radius:14px; overflow:hidden; }
+    .stats-ganador-tramo{ display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.1; min-width:28px; }
+    .stats-ganador-tramo b{ font-family:var(--font-display); font-size:16px; }
+    .stats-ganador-tramo span{ font-size:10px; font-weight:700; letter-spacing:0.04em; opacity:0.85; }
+    .stats-ganador-tramo.local{ background:var(--blue); color:#fff; }
+    .stats-ganador-tramo.empate{ background:#C9D1DA; color:var(--text); }
+    .stats-ganador-tramo.visita{ background:var(--green); color:#05261B; }
+    .stats-sub-titulo{ font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-faint); margin:16px 0 8px; }
+    .stats-tira{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 -0.7em; padding:0 0.7em; }
+    .stats-tira::-webkit-scrollbar{ display:none; }
+    .stats-tira-item{ flex:none; width:72px; border-radius:16px; background:var(--bg-elev1); padding:12px 0; display:flex; flex-direction:column; align-items:center; gap:2px; }
+    .stats-tira-item b{ font-family:var(--font-display); font-size:22px; font-weight:800; }
+    .stats-tira-item span{ font-size:12px; font-weight:600; color:var(--text-dim); }
+    .stats-tira-item.primero{ background:var(--navy); color:#fff; }
+    .stats-tira-item.primero span{ color:var(--navy-dim); }
+    .stats-arb-fila{ display:flex; gap:10px; overflow-x:auto; scrollbar-width:none; margin:0 -0.7em 12px; padding:0 0.7em; }
+    .stats-arb-fila::-webkit-scrollbar{ display:none; }
+    .stats-arb-card{ flex:0 0 250px; border-radius:18px; background:var(--navy); color:#fff; padding:14px 16px; display:flex; align-items:center; gap:14px; }
+    .stats-arb-tarjeta{ width:40px; height:54px; border-radius:7px; transform:rotate(8deg); flex:none; box-shadow:0 4px 10px rgba(0,0,0,0.25); }
+    .stats-arb-info{ min-width:0; }
+    .stats-arb-label{ font-size:11px; font-weight:700; letter-spacing:0.06em; color:var(--navy-dim); }
+    .stats-arb-valor{ font-family:var(--font-display); font-size:30px; font-weight:800; line-height:1.05; }
+    .stats-arb-valor small{ font-family:'Inter',sans-serif; font-size:12px; font-weight:600; color:var(--navy-dim); }
+    .stats-arb-sub{ font-size:12px; color:var(--navy-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    /* ===== Tanda 3: detalle de partido ===== */
+    .dp-sticky-sub{
+      top:calc(var(--header-h) - 34px); padding:42px 16px 14px; max-width:none;
+      background:var(--navy); color:#fff; border-radius:0 0 26px 26px;
+      display:flex; flex-wrap:wrap; align-items:center; column-gap:10px;
+    }
+    .dp-sticky-sub > *{ width:100%; }
+    .dp-sticky-sub > .dp-volver{ width:auto; flex:none; }
+    .dp-sticky-sub > .dp-liga-barra{ width:auto; flex:1; min-width:0; justify-content:flex-end; }
+    .dp-volver{ height:34px; padding:0 14px 0 10px; border-radius:999px; background:var(--navy-chip); color:#fff; font-size:14px; font-weight:600; }
+    .dp-liga-barra{ background:none; border-left:none; color:var(--navy-dim); font-family:'Inter',sans-serif; font-size:11.5px; font-weight:700; letter-spacing:0.06em; padding:8px 0; margin:0; white-space:nowrap; overflow:hidden; }
+    .dp-bandera{ width:18px; height:18px; border-radius:50%; }
+    .dp-header-card{ padding:12px 0 6px; }
+    .dp-escudo{ width:56px; height:56px; padding:7px; background:#fff; border-radius:50%; box-sizing:border-box; }
+    .dp-nombre-eq{ color:#fff; font-family:var(--font-display); font-size:15px; }
+    .dp-nombre-eq.ganador{ color:#fff; }
+    .dp-marcador{ color:#fff; font-size:40px; font-weight:800; letter-spacing:-0.02em; }
+    .dp-marcador .ganador{ color:#fff; }
+    .dp-header-centro{ gap:6px; }
+    .dp-estado-vivo{ height:24px; padding:0 10px; border-radius:999px; background:rgba(255,59,92,0.18); color:#FF7088; font-size:13px; }
+    .dp-estado-ns{ color:#fff; font-size:15px; }
+    .dp-estado-ft{ color:var(--navy-dim); font-size:12px; }
+    .dp-arbitro{ border-top:none; padding-top:2px; color:var(--navy-dim); font-size:12px; }
+    .dp-tabs{ border-bottom:none; gap:6px; overflow-x:auto; scrollbar-width:none; margin-top:12px; }
+    .dp-tabs::-webkit-scrollbar{ display:none; }
+    .dp-tab-btn{ flex:none; height:34px; padding:0 14px; border-radius:999px; border:none; background:var(--navy-chip); color:var(--navy-dim); font-family:'Inter',sans-serif; font-size:13px; font-weight:600; letter-spacing:0; text-transform:none; }
+    .dp-tab-btn.activo{ background:#fff; color:var(--navy); font-weight:700; }
+    .dp-evento-placa{ border:none; background:var(--bg-elev2); border-radius:999px; padding:4px 8px; }
+    .dp-evento-placa .dp-evento-marcador{ color:var(--green); }
+    .dp-evento-bloque{ font-size:13.5px; }
+    .dp-evento-fila{ margin-bottom:9px; }
+    .dp-stat-card{ background:var(--bg-elev1); border:none; border-radius:16px; }
+    .dp-stat-nombre{ text-transform:none; font-size:13px; letter-spacing:0; }
+    .dp-stat-valor{ font-size:16px; }
+    .dp-stat-valor.izq{ color:var(--text); } .dp-stat-valor.der{ color:var(--text); }
+    .dp-stat-barra{ gap:4px; background:none; height:6px; }
+    .dp-stat-barra-a{ background:var(--navy); border-radius:3px; } .dp-stat-barra-b{ background:var(--menta); border-radius:3px; }
+
+    /* ===== Tanda 3: hojas (ticket, agregar apuesta y demás ventanas) ===== */
+    .overlay{ z-index:75; align-items:flex-end; padding:0; background:rgba(14,27,44,0.55); }
+    .modal{
+      max-width:520px; max-height:92vh; background:#fff; border:none; border-radius:28px 28px 0 0;
+      padding:0.6em 1.25em 0; box-shadow:0 -10px 40px rgba(14,27,44,0.25); position:relative;
+    }
+    .modal::before{ content:''; display:block; width:40px; height:5px; border-radius:3px; background:var(--border); margin:0 auto 12px; }
+    .modal h2{ font-size:22px; font-weight:800; letter-spacing:-0.01em; text-transform:none; color:var(--text); margin:0 2.2em 0.6em 0; }
+    .modal label, .campo-mini label{ font-size:11px; font-weight:700; letter-spacing:0.06em; color:var(--text-faint); }
+    .modal input, .campo-mini select, .campo-mini input{
+      background:#fff; border:1.5px solid var(--border); border-radius:14px; min-height:46px;
+      font-size:16px; font-weight:600; color:var(--text);
+    }
+    .campo-mini select, .campo-mini input:not(:placeholder-shown){ color:var(--text); }
+    #inputCuotaTicket, #inputCuotaForm, #inputCuotaFuturo, #inputCuotaTipster{ color:var(--gold); font-family:var(--font-display); font-weight:800; }
+    .modal input:focus, .campo-mini select:focus, .campo-mini input:focus{ border-color:var(--navy); }
+    .modal-botones{ background:#fff; padding:0.8em 0 calc(1.2em + env(safe-area-inset-bottom, 0)); gap:10px; }
+    .modal-botones button{ min-height:52px; border-radius:16px; font-family:var(--font-display); font-size:16px; }
+    .modal-cancelar{ background:#fff; color:var(--text-dim); border:1.5px solid var(--border) !important; }
+    .modal-cancelar:hover{ background:var(--bg-elev1); }
+    .modal-confirmar{ background:var(--navy); color:#fff; flex:2 !important; }
+    .modal-cerrar-x{ top:14px; right:14px; width:36px; height:36px; border-radius:50%; background:var(--border); color:var(--text-dim); font-size:15px; display:flex; align-items:center; justify-content:center; }
+    .resultado-equipo{ border-radius:14px; }
+    /* Ticket de Bank */
+    .ticket-casa-fila{ background:var(--bg-elev1); border-bottom:none; border-radius:14px; padding:10px 14px; margin:4px 0 6px; }
+    .ticket-casa-label{ font-size:11px; font-weight:700; letter-spacing:0.06em; color:var(--text-faint); }
+    .ticket-leg{ padding:12px 0; }
+    .ticket-leg-evento{ font-size:12px; font-weight:600; color:var(--text-faint); }
+    .ticket-leg-mercado{ font-family:var(--font-display); font-size:16px; font-weight:700; }
+    .pastilla-select-wrap{ background:var(--border); color:var(--text-dim); font-size:13px; padding:0.45em 0.8em 0.45em 0.9em; }
+    .ticket-casa-fila .pastilla-select-wrap{ background:#fff; color:var(--text); box-shadow:0 1px 2px rgba(14,27,44,0.12); }
+    .pastilla-select-wrap[data-v="ganada"]{ background:rgba(0,184,132,0.14); color:var(--green); }
+    .pastilla-select-wrap[data-v="perdida"]{ background:rgba(255,59,92,0.13); color:var(--red); }
+    .pastilla-select-wrap[data-v="anulada"]{ background:var(--blue-soft); color:var(--blue); }
+    .pastilla-select-wrap[data-v] .pastilla-select-chevron{ color:inherit; opacity:0.7; }
+    .wiz-cats{ display:flex; flex-wrap:wrap; gap:6px; margin-top:2px; }
+    .wiz-cat{ height:34px; padding:0 13px; border-radius:999px; border:1px solid var(--border); background:#fff; color:var(--text-dim); font-family:'Inter',sans-serif; font-size:13px; font-weight:600; }
+    .wiz-cat.activo{ background:var(--navy); border-color:var(--navy); color:#fff; font-weight:700; }
+    /* Perfil: hoja desde abajo (el menú vive fuera del header para poder fijarse abajo) */
+    .menu-perfil-fondo{ position:fixed; inset:0; z-index:88; background:rgba(14,27,44,0.55); }
+    .menu-perfil{
+      position:fixed; top:auto; left:0; right:0; bottom:0; z-index:90; width:auto; max-width:520px; margin:0 auto;
+      background:#fff; border:none; border-radius:28px 28px 0 0; box-shadow:0 -10px 40px rgba(14,27,44,0.25);
+      padding:10px 20px calc(18px + env(safe-area-inset-bottom, 0));
+    }
+    .menu-perfil::before{ content:''; display:block; width:40px; height:5px; border-radius:3px; background:var(--border); margin:0 auto 12px; }
+    .menu-perfil-cabecera{ padding:0 0 10px; gap:12px; }
+    .menu-perfil-avatar{ width:52px; height:52px; }
+    .menu-perfil-nombre{ font-size:22px; font-weight:800; }
+    .menu-perfil-divisor{ display:none; }
+    .menu-perfil-item{ gap:14px; padding:12px 0; border-bottom:1px solid var(--border); font-size:15px; font-weight:700; }
+    .menu-perfil-item svg{ box-sizing:content-box; padding:10px; border-radius:12px; background:var(--bg-elev2); color:var(--text); }
+    .menu-perfil-item.peligro{ color:var(--red); border-bottom:none; }
+    .menu-perfil-item.peligro svg{ background:rgba(255,59,92,0.1); color:var(--red); }
+
     /* ===== Tanda 2: Bank ===== */
     body[data-tab="bank"] header{ border-radius:0; }
     body[data-tab="bank"] header::after{ background:var(--navy); }
@@ -3274,43 +3442,6 @@
         </button>
         <button class="header-perfil-btn" onclick="toggleMenuPerfil()" aria-label="Perfil y más opciones" aria-haspopup="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>
-        </button>
-      </div>
-      <div id="menuPerfil" class="menu-perfil" style="display:none;" onclick="event.stopPropagation()">
-        <div class="menu-perfil-cabecera">
-          <div class="menu-perfil-avatar">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>
-          </div>
-          <span class="menu-perfil-nombre">Mi perfil</span>
-        </div>
-        <div class="menu-perfil-divisor"></div>
-        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); abrirSelectorLigas();">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 2 4M17 6h3a2 2 0 0 1-2 4"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
-          Ligas principales
-        </button>
-        <div class="menu-perfil-divisor"></div>
-        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); abrirPredictorInfo();">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18"/><path d="M3 20c2-9 5-13 7-13s3 6 4 6 3-9 7-9"/><circle cx="10" cy="7" r="1" fill="currentColor" stroke="none"/></svg>
-          Predictor de Líneas
-        </button>
-        <div class="menu-perfil-divisor"></div>
-        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); abrirPantallaBorrarDatos();">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-          Borrar datos
-        </button>
-        <div class="menu-perfil-divisor"></div>
-        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); abrirInfoApp();">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.5" r="0.25" fill="currentColor" stroke-width="1.6"/></svg>
-          Cómo funciona la app
-        </button>
-        <div class="menu-perfil-divisor"></div>
-        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); desbloquearAdminTipster();">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          Modo administrador
-        </button>
-        <button class="menu-perfil-item" id="btnEstadisticasUso" style="display:none;" onclick="cerrarMenuPerfil(); abrirEstadisticasUso();">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="20" y2="20"/><rect x="6" y="13" width="3" height="7"/><rect x="11" y="9" width="3" height="11"/><rect x="16" y="5" width="3" height="15"/></svg>
-          Estadísticas de uso
         </button>
       </div>
     </div>
@@ -3390,6 +3521,45 @@
     <button class="tab-link" id="tabBtnBank" onclick="cambiarTab('bank')"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>Bank</button>
     <button class="tab-link" id="tabBtnStats" onclick="cambiarTab('stats')"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg></span>Ranks</button>
   </nav>
+
+  <div id="menuPerfilFondo" class="menu-perfil-fondo" style="display:none;" onclick="cerrarMenuPerfil()"></div>
+  <div id="menuPerfil" class="menu-perfil" style="display:none;" onclick="event.stopPropagation()">
+        <div class="menu-perfil-cabecera">
+          <div class="menu-perfil-avatar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>
+          </div>
+          <span class="menu-perfil-nombre">Mi perfil</span>
+        </div>
+        <div class="menu-perfil-divisor"></div>
+        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); abrirSelectorLigas();">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 2 4M17 6h3a2 2 0 0 1-2 4"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
+          Ligas principales
+        </button>
+        <div class="menu-perfil-divisor"></div>
+        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); abrirPredictorInfo();">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18"/><path d="M3 20c2-9 5-13 7-13s3 6 4 6 3-9 7-9"/><circle cx="10" cy="7" r="1" fill="currentColor" stroke="none"/></svg>
+          Predictor de Líneas
+        </button>
+        <div class="menu-perfil-divisor"></div>
+        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); abrirInfoApp();">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.5" r="0.25" fill="currentColor" stroke-width="1.6"/></svg>
+          Cómo funciona la app
+        </button>
+        <div class="menu-perfil-divisor"></div>
+        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); desbloquearAdminTipster();">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Modo administrador
+        </button>
+        <button class="menu-perfil-item" id="btnEstadisticasUso" style="display:none;" onclick="cerrarMenuPerfil(); abrirEstadisticasUso();">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="20" y2="20"/><rect x="6" y="13" width="3" height="7"/><rect x="11" y="9" width="3" height="11"/><rect x="16" y="5" width="3" height="15"/></svg>
+          Estadísticas de uso
+        </button>
+        <div class="menu-perfil-divisor"></div>
+        <button class="menu-perfil-item peligro" onclick="cerrarMenuPerfil(); abrirPantallaBorrarDatos();">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          Borrar datos
+        </button>
+      </div>
 
   <main>
     <section id="seccionMercados">
@@ -4174,6 +4344,31 @@
       document.querySelectorAll('.seleccion-btn').forEach(btn=>{
         btn.classList.toggle('active', btn.dataset.valor===valor);
       });
+    }
+
+    // 19/12 rediseño: el tipo de apuesta se elige con pastillas a la vista en vez del
+    // desplegable. El <select> sigue existiendo (oculto) y es el que manda: las pastillas
+    // solo le cambian el valor y llaman a cambiarCategoriaForm, igual que antes.
+    function wizardChipsCategoria(){
+      let sel=document.getElementById("selectCategoria");
+      if(!sel || sel.dataset.chips) return;
+      sel.dataset.chips="1";
+      sel.style.display="none";
+      let cont=document.createElement("div");
+      cont.className="wiz-cats";
+      [...sel.options].forEach(o=>{
+        let b=document.createElement("button");
+        b.type="button";
+        b.className="wiz-cat"+(o.value===sel.value?" activo":"");
+        b.textContent=o.textContent;
+        b.onclick=()=>{
+          sel.value=o.value;
+          [...cont.children].forEach(x=>x.classList.toggle("activo",x===b));
+          cambiarCategoriaForm(o.value);
+        };
+        cont.appendChild(b);
+      });
+      sel.insertAdjacentElement("afterend",cont);
     }
 
     function cambiarCategoriaForm(categoria){
@@ -5059,6 +5254,7 @@
       if(wizard.error) html+=`<p class="escalera-error">${wizard.error}</p>`;
       cont.innerHTML=html;
       if(wizard.paso===1){ let el=document.getElementById("inputEquipoWizard"); if(el) el.focus(); }
+      wizardChipsCategoria();
       if(wizard.paso!==1 && wizard.paso!==2 && wizard.paso!=="preguntar" && wizard.paso!=="finalizar_combo" && wizard.paso!=="elegir_siguiente"){
         let defaultCategoria = (wizard.partidoElegido && wizard.partidoElegido._deporte==='americano') ? "sin_empate" : "resultado";
         wizard.categoria=wizard.categoria||defaultCategoria;
@@ -7018,7 +7214,7 @@
 
       let subHeader=document.querySelector(".dp-sticky-sub");
       let panel=document.getElementById("dpPanelDinamico");
-      if(subHeader && panel) panel.style.marginTop=(subHeader.offsetHeight+14)+"px";
+      if(subHeader && panel) panel.style.marginTop=(subHeader.offsetHeight-34+16)+"px"; // -34: la franja azul sube detrás del header (rediseño 19/12)
 
       if(esAmericano){ nflCargarSegunTab(); return; }
       if(dpTabActual==='resultados' && !dpDatos._resultadosCargados) dpCargarResultados();
@@ -13788,10 +13984,12 @@
       let menu=document.getElementById("menuPerfil");
       if(menu.style.display!=='none'){ cerrarMenuPerfil(); return; }
       menu.style.display='block';
+      document.getElementById("menuPerfilFondo").style.display='block';
       setTimeout(()=>document.addEventListener('click', cerrarMenuPerfil), 0);
     }
     function cerrarMenuPerfil(){
       document.getElementById("menuPerfil").style.display='none';
+      document.getElementById("menuPerfilFondo").style.display='none';
       document.removeEventListener('click', cerrarMenuPerfil);
     }
 
@@ -17047,13 +17245,22 @@
     // abra el picker normal del sistema al tocar en cualquier parte de la pastilla.
     function pastillaSelect(idAttr, valorActual, opciones, disabled){
       let opTxt=(opciones.find(o=>o.v===valorActual)||{}).t || valorActual || "";
-      return `<div class="pastilla-select-wrap${disabled?" disabled":""}">
+      return `<div class="pastilla-select-wrap${disabled?" disabled":""}" data-v="${valorActual||""}">
         <span class="pastilla-select-texto">${opTxt}</span>
         ${disabled?"":`<span class="pastilla-select-chevron">▾</span>
-        <select id="${idAttr}" class="pastilla-select-nativo">
+        <select id="${idAttr}" class="pastilla-select-nativo" onchange="pastillaSelectCambio(this)">
           ${opciones.map(o=>`<option value="${o.v}" ${o.v===valorActual?"selected":""}>${o.t}</option>`).join("")}
         </select>`}
       </div>`;
+    }
+
+    // Al elegir otra opción, la pastilla muestra el texto nuevo (y su color, en los estados).
+    function pastillaSelectCambio(sel){
+      let wrap=sel.closest('.pastilla-select-wrap');
+      if(!wrap) return;
+      wrap.dataset.v=sel.value;
+      let t=wrap.querySelector('.pastilla-select-texto');
+      if(t && sel.selectedOptions[0]) t.textContent=sel.selectedOptions[0].textContent;
     }
 
     function pastillaCasaSelect(valorActual){
@@ -17535,29 +17742,78 @@
     // Arma un carrusel deslizable de varias categorías (cada una top 5), con puntitos
     // indicando en qué página está. "grupo" es solo para que cada carrusel tenga IDs
     // únicos si hay más de uno en la misma pantalla.
+    // 19/12 rediseño Ranks: cada carrusel ocupa todo el ancho. Arriba, pastillas con las
+    // categorías (tocar una lleva a su página); abajo, el top con una barra por fila para ver
+    // las diferencias. Deslizar de costado también cambia de categoría (y marca la pastilla).
+    function statsValorNum(v){
+      if(v===null||v===undefined) return NaN;
+      let n=parseFloat(String(v).replace('%','').replace(',','.'));
+      return isNaN(n)?NaN:n;
+    }
     function renderStatsCarrusel(grupo, categorias){
-      let paginas=categorias.map(cat=>`
-        <div class="stats-carrusel-pagina">
-          <div class="stats-mini-card">
-            <div class="stats-mini-label">${cat.icono} ${cat.label}</div>
-            ${cat.filas.length?cat.filas.map(f=>`<div class="stats-mini-fila">${f.escudo?`<img class="stats-mini-escudo" src="${f.escudo}" alt="">`:""}<span class="stats-mini-nombre">${f.nombre}</span><span class="stats-mini-valor">${f.valor}</span></div>`).join(""):`<p class="stats-mini-vacio">Sin datos disponibles todavía</p>`}
-          </div>
-        </div>`).join("");
-      let dots=categorias.map((c,i)=>`<div class="stats-carrusel-dot${i===0?" activo":""}"></div>`).join("");
+      let chips=categorias.map((cat,i)=>`<button class="stats-chip${i===0?" activo":""}" onclick="statsIrAPagina('${grupo}',${i})">${cat.label}</button>`).join("");
+      let paginas=categorias.map(cat=>{
+        let nums=cat.filas.map(f=>statsValorNum(f.valor)).filter(n=>!isNaN(n)&&n>0);
+        let max=nums.length?Math.max(...nums):0;
+        let filas=cat.filas.length?cat.filas.map((f,i)=>{
+          let n=statsValorNum(f.valor);
+          let ancho=(max>0&&!isNaN(n)&&n>0)?Math.max(4,n/max*100):0;
+          return `<div class="stats-rank-fila">
+            <span class="stats-rank-pos${i===0?" primero":""}">${i+1}</span>
+            ${f.escudo?`<img class="stats-mini-escudo" src="${f.escudo}" alt="">`:`<span class="stats-mini-escudo"></span>`}
+            <div class="stats-rank-centro"><span class="stats-rank-nombre">${f.nombre}</span><span class="stats-rank-riel"><span style="width:${ancho.toFixed(0)}%"></span></span></div>
+            <b class="stats-rank-valor">${f.valor}</b>
+          </div>`;
+        }).join(""):`<p class="stats-mini-vacio">Sin datos disponibles todavía</p>`;
+        return `<div class="stats-carrusel-pagina"><div class="stats-rank-card"><div class="stats-rank-titulo">${cat.label}</div>${filas}</div></div>`;
+      }).join("");
       return `
+        <div class="stats-chips" id="statsChips_${grupo}">${chips}</div>
         <div class="stats-carrusel-track" id="statsTrack_${grupo}">${paginas}</div>
-        <div class="stats-carrusel-dots" id="statsDots_${grupo}">${dots}</div>
       `;
+    }
+
+    function statsIrAPagina(grupo,i){
+      let track=document.getElementById(`statsTrack_${grupo}`);
+      if(!track) return;
+      let pag=track.children[i];
+      if(pag) track.scrollTo({left:pag.offsetLeft-track.offsetLeft, behavior:'smooth'});
     }
 
     function activarDotsCarrusel(grupo){
       let track=document.getElementById(`statsTrack_${grupo}`);
-      let dots=document.getElementById(`statsDots_${grupo}`);
-      if(!track||!dots) return;
+      let chips=document.getElementById(`statsChips_${grupo}`);
+      if(!track||!chips) return;
       track.addEventListener("scroll",()=>{
-        let pagina=Math.round(track.scrollLeft/track.clientWidth);
-        [...dots.children].forEach((d,i)=>d.classList.toggle("activo",i===pagina));
+        let anchoPag=track.children[0]?track.children[0].offsetWidth+10:track.clientWidth;
+        let pagina=Math.round(track.scrollLeft/anchoPag);
+        [...chips.children].forEach((c,i)=>{
+          c.classList.toggle("activo",i===pagina);
+          if(i===pagina) c.scrollIntoView({block:'nearest',inline:'nearest'});
+        });
       },{passive:true});
+    }
+
+    // Podio (1.º al centro, más grande): goleadores en fútbol, QB con mayor rating en NFL.
+    function statsPodioHtml(titulo, sub, items, unidad){
+      if(!items.length) return "";
+      let pos=(it,n,grande)=> it?`<div class="stats-podio-col${grande?" grande":""}">
+          <div class="stats-podio-foto-wrap">${it.foto?`<img class="stats-podio-foto" src="${it.foto}" alt="">`:`<span class="stats-podio-foto"></span>`}<span class="stats-podio-medalla${n===1?" oro":""}">${n}</span></div>
+          <span class="stats-podio-nombre">${it.nombre}</span>
+          ${it.equipo?`<span class="stats-podio-equipo">${it.escudo?`<img src="${it.escudo}" alt="">`:""}${it.equipo}</span>`:""}
+          <span class="stats-podio-valor">${it.valor}</span>
+        </div>`:`<div class="stats-podio-col"></div>`;
+      return `<div class="stats-seccion-head"><span>${titulo}</span>${sub?`<small>${sub}</small>`:""}</div>
+        <div class="stats-podio">${pos(items[1],2)}${pos(items[0],1,true)}${pos(items[2],3)}</div>
+        ${unidad?`<p class="stats-podio-unidad">${unidad}</p>`:""}`;
+    }
+
+    // Local / Empate / Visita en una sola barra a todo el ancho (reemplaza la dona).
+    function statsBarraGanadorHtml(rp){
+      if(!rp) return "";
+      let t=(pct,cls,lab)=> pct>0?`<div class="stats-ganador-tramo ${cls}" style="width:${pct}%"><b>${pct}%</b>${pct>=12?`<span>${lab}</span>`:""}</div>`:"";
+      return `<div class="stats-seccion-head"><span>Cómo terminan los partidos</span></div>
+        <div class="stats-ganador-barra">${t(rp.local,"local","LOCAL")}${t(rp.empate,"empate","EMPATE")}${t(rp.visitante,"visita","VISITA")}</div>`;
     }
 
     // Gráfico de anillos simple (SVG) — recibe [{pct, color}, ...] que deben sumar ~100.
@@ -17729,6 +17985,18 @@
           </div>`;
         }
 
+        let podioHtml=statsPodioHtml("Goleadores","", goleadores.slice(0,3).filter(j=>j&&j.player).map(j=>{
+          let st=(j.statistics||[])[0]; let eq=st&&st.team?st.team:null;
+          return {foto:j.player.photo, nombre:dpNombreInicialApellido(j.player.name), equipo:eq?nombreCorto(eq.name,eq.id):"", escudo:eq&&eq.logo, valor:st&&st.goals?st.goals.total:"-"};
+        }), "goles");
+        let ganadorHtml=statsBarraGanadorHtml(d.resultadosPorc);
+        let mf=d.marcadoresFrecuentes;
+        let tiraHtml=(mf&&mf.top5&&mf.top5.length)?`<p class="stats-sub-titulo">Resultados más repetidos</p>
+          <div class="stats-tira">${mf.top5.map((m,i)=>`<div class="stats-tira-item${i===0?" primero":""}"><b>${m.marcador}</b><span>${m.porcentaje}%</span></div>`).join("")}</div>`:"";
+        let arbCard=(t,a,color)=>a?`<div class="stats-arb-card"><span class="stats-arb-tarjeta" style="background:${color}"></span><div class="stats-arb-info"><div class="stats-arb-label">${t}</div><div class="stats-arb-valor">${a.promedio.toFixed(1)}<small> por partido</small></div><div class="stats-arb-sub">${statsAcortarArbitro(a.nombre)} · ${a.partidos} partidos</div></div></div>`:"";
+        let arbitrosHtml=(d.arbitroDestacado||d.arbitroMasFaltas)?`<div class="stats-seccion-head"><span>Árbitros</span></div>
+          <div class="stats-arb-fila">${arbCard("MÁS TARJETAS",d.arbitroDestacado,"#FFC531")}${arbCard("MÁS FALTAS",d.arbitroMasFaltas,"#FF3B5C")}</div>`:"";
+
         let arbitroHtml=`<div class="stats-mini-card stats-arbitro-card">          <div class="stats-mini-label">${STATS_ICONOS.arbitro} Más tarjetas</div>
           ${d.arbitroDestacado?`
             <div class="stats-destacado-valor stats-arbitro-valor">${d.arbitroDestacado.promedio.toFixed(1)}</div>
@@ -17745,20 +18013,14 @@
         </div>`;
 
         cont.innerHTML=`
-          ${heroHtml}
-          ${siguientesHtml}
-          <div class="stats-carruseles-lado-a-lado">
-            <div class="stats-carrusel-columna">
-              <div class="stats-carrusel-titulo">Jugadores</div>
-              ${carruselJugadoresHtml}
-            </div>
-            <div class="stats-carrusel-columna">
-              <div class="stats-carrusel-titulo">Equipos</div>
-              ${carruselEquiposHtml}
-            </div>
-          </div>
-          <div class="stats-mini-grid">${resultadosHtml}${marcadorHtml}</div>
-          <div class="stats-mini-grid">${arbitroHtml}${arbitroFaltasHtml}</div>
+          ${podioHtml}
+          <div class="stats-seccion-head"><span>Jugadores</span></div>
+          ${carruselJugadoresHtml}
+          <div class="stats-seccion-head"><span>Equipos</span></div>
+          ${carruselEquiposHtml}
+          ${ganadorHtml}
+          ${tiraHtml}
+          ${arbitrosHtml}
         `;
         activarDotsCarrusel("jugadores");
         activarDotsCarrusel("equipos");
@@ -17884,20 +18146,14 @@
           </div>`;
         }
 
+        let podioHtml=statsPodioHtml("QB con mayor rating","", qb.slice(0,3).map(j=>({foto:j.imagen, nombre:dpNombreInicialApellido(j.nombre), equipo:j.equipo&&j.equipo.name?nflNombreCorto(j.equipo.name):"", escudo:j.equipo&&j.equipo.logo, valor:nfl1Decimal(j.valor)})), "rating");
         cont.innerHTML=`
-          ${heroHtml}
-          ${siguientesHtml}
-          <div class="stats-carruseles-lado-a-lado">
-            <div class="stats-carrusel-columna">
-              <div class="stats-carrusel-titulo">Jugadores</div>
-              ${carruselJugadoresHtml}
-              ${ganadorHtml}
-            </div>
-            <div class="stats-carrusel-columna">
-              <div class="stats-carrusel-titulo">Equipos</div>
-              ${carruselEquiposHtml}
-            </div>
-          </div>
+          ${podioHtml}
+          <div class="stats-seccion-head"><span>Jugadores</span></div>
+          ${carruselJugadoresHtml}
+          <div class="stats-seccion-head"><span>Equipos</span></div>
+          ${carruselEquiposHtml}
+          ${statsBarraGanadorHtml(d.ganador)}
         `;
         activarDotsCarrusel("nfl-jugadores");
         activarDotsCarrusel("nfl-equipos");
