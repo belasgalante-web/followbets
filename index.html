@@ -7223,7 +7223,7 @@
 
     async function abrirDetallePartido(fixtureId, apilar){
       if(apilar && dpDatos) dpPila.push(dpDatos.fixture.fixture.id);
-      dpLineas2Equipo="home"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null}; dpLnPorDefecto(); dpLnLinea=null; dpLnHoja=false; dpH2HLinea=null; if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
+      dpLineas2Equipo="home"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null}; dpLnPorDefecto(); dpLnLinea=null; dpLnHoja=false; dpH2HHoja=false; dpH2HLinea=null; if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
       dpArbitroDatos=null; dpArbitroFiltroUltimos10=false; dpArbitroFiltroEstaLiga=false;
       dpPredictorEstado="inicial"; dpPredictorDatos=null; dpPredictorExplicaAbierta=false; dpMercadoActivo="resultado";
       nflPredictorEstado="inicial"; nflPredictorDatos=null; nflPredictorExplicaAbierta=false; nflMercadoActivo="ganador";
@@ -7363,7 +7363,7 @@
     }
 
     function cerrarDetallePartido(){
-      if(typeof dpLnHoja!=="undefined" && dpLnHoja){ dpLnHoja=false; lnPintarHoja(""); }
+      if(dpLnHoja||dpH2HHoja){ dpLnHoja=false; dpH2HHoja=false; let r=document.getElementById("lnHojaRaiz"); if(r) r.innerHTML=""; }
       if(dpPila.length){
         let anterior=dpPila.pop();
         abrirDetallePartido(anterior, false);
@@ -7383,7 +7383,7 @@
 
     function dpIrATab(tab){
       trackearEvento('partido-tab', tab);
-      if(dpLnHoja){ dpLnHoja=false; if(typeof lnPintarHoja==='function') lnPintarHoja(""); }
+      if(dpLnHoja||dpH2HHoja){ dpLnHoja=false; dpH2HHoja=false; let r=document.getElementById('lnHojaRaiz'); if(r) r.innerHTML=''; }
       dpTabActual=tab;
       if(esPartidoAmericano()){ dpDatos._nfl.fallo={}; dpDatos._nfl.posFallo=false; }
       renderDetallePartido();
@@ -8696,6 +8696,42 @@
       dpH2HFiltroUlt5=!dpH2HFiltroUlt5;
       document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H();
     }
+    let dpH2HHoja=false;
+    function dpH2HRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H(); }
+    function dpH2HAbrirHoja(abrir){ dpH2HHoja=!!abrir; dpH2HRepintar(); }
+    function dpH2HSet(clave, valor){
+      if(clave==='mercado'){ dpH2HMercado=valor; dpH2HLinea=null; }
+      else if(clave==='condicion') dpH2HFiltroCondicion=(valor==='misma');
+      else if(clave==='arbitro') dpH2HFiltroArbitro=(valor==='mismo');
+      else if(clave==='partidos') dpH2HFiltroUlt5=(valor==='ult5');
+      dpH2HLinea=null;
+      dpH2HRepintar();
+    }
+    function dpH2HRestablecer(){ dpH2HFiltroCondicion=false; dpH2HFiltroArbitro=false; dpH2HFiltroUlt5=false; dpH2HLinea=null; dpH2HRepintar(); }
+    function h2hPintarHoja(html){
+      let raiz=document.getElementById("lnHojaRaiz");
+      if(!raiz){ raiz=document.createElement("div"); raiz.id="lnHojaRaiz"; document.body.appendChild(raiz); }
+      raiz.innerHTML=(dpH2HHoja && dpTabActual==='h2h')?html:"";
+    }
+    function dpH2HHojaHtml(mercadosDisp, cantidad, hayArbitro){
+      if(!dpH2HHoja) return "";
+      let fx=dpDatos.fixture;
+      let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="dpH2HSet('${clave}','${valor}')">${txt}</button>`;
+      let mercados=(mercadosDisp.length?mercadosDisp:STAT_TYPES_EQUIPO).map(m=>op('mercado',m.tipo,m.label,m.tipo===dpH2HMercado)).join("");
+      let arbitro=fx.fixture.referee?((dpArbitroDatos&&dpArbitroDatos.nombreMostrar)||fx.fixture.referee.split(',')[0].trim()):null;
+      return `<div class="ln-hoja-fondo" onclick="dpH2HAbrirHoja(false)"></div>
+      <div class="ln-hoja" role="dialog" aria-label="Filtros">
+        <div class="ln-hoja-asa"></div>
+        <div class="ln-hoja-head"><b>Filtros</b><small>enfrentamientos directos</small><button onclick="dpH2HRestablecer()">Restablecer</button></div>
+        <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
+        <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los cruces',!dpH2HFiltroCondicion)}${op('condicion','misma','Misma condición',dpH2HFiltroCondicion)}</div>
+        <div class="ln-hoja-ayuda">Misma condición: solo los cruces con <b>${nombreCorto(fx.teams.home.name,fx.teams.home.id)}</b> de local, como hoy</div>
+        ${hayArbitro?`<div class="ln-lbl">ÁRBITRO</div><div class="ln-ops">${op('arbitro','todos','Todos',!dpH2HFiltroArbitro)}${op('arbitro','mismo','Mismo árbitro',dpH2HFiltroArbitro)}</div>
+        <div class="ln-hoja-ayuda">Hoy dirige <b>${arbitro}</b></div>`:""}
+        <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('partidos','todos','Todos',!dpH2HFiltroUlt5)}${op('partidos','ult5','Últimos 5',dpH2HFiltroUlt5)}</div>
+        <button class="ln-hoja-ok" onclick="dpH2HAbrirHoja(false)">Ver ${cantidad} cruce${cantidad===1?"":"s"}</button>
+      </div>`;
+    }
     let dpH2HLinea=null;
     function dpH2HPaso(d){ if(dpH2HLinea===null) return; dpH2HLinea=Math.max(0.5,dpH2HLinea+d); document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H(); }
     function dpH2HElegirLinea(l){ dpH2HLinea=Number(l); document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H(); }
@@ -8789,13 +8825,27 @@
       let hayArbitroConfirmado=!!fx.fixture.referee;
       if(!hayArbitroConfirmado && dpH2HFiltroArbitro) dpH2HFiltroArbitro=false;
 
-      let html=`<div class="tend-filtros">
-        <button class="check-pill${dpH2HFiltroCondicion?" active":""}" onclick="dpToggleH2HCondicion()"><span class="check-circulo"></span>Misma condición</button>
-        ${hayArbitroConfirmado?`<button class="check-pill${dpH2HFiltroArbitro?" active":""}" onclick="dpToggleH2HArbitro()"><span class="check-circulo"></span>Mismo árbitro</button>`:""}
-        <button class="check-pill${dpH2HFiltroUlt5?" active":""}" onclick="dpToggleH2HUlt5()"><span class="check-circulo"></span>Últimos 5 partidos</button>
-      </div>`;
-
+      // Filtros en hoja (igual que Líneas): arriba solo el mercado y el botón Filtros.
       let partidos=dpH2HPartidosFiltrados(fx);
+      let mercadosTop=partidos.length?dpH2HMercadosConDatos(partidos, fx):[];
+      if(mercadosTop.length && !mercadosTop.some(m=>m.tipo===dpH2HMercado)) dpH2HMercado=mercadosTop[0].tipo;
+      let mercadoLabel=(STAT_TYPES_EQUIPO.find(m=>m.tipo===dpH2HMercado)||{label:dpH2HMercado}).label;
+      let nFiltros=(dpH2HFiltroCondicion?1:0)+(dpH2HFiltroArbitro?1:0)+(dpH2HFiltroUlt5?1:0);
+      let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+      let SLID=`<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>`;
+      let verde=t=>`<span style="color:var(--menta-ink);font-weight:700;">${t}</span>`;
+      let resumen=[
+        dpH2HFiltroCondicion?verde(`${nombreCorto(fx.teams.home.name,fx.teams.home.id)} de local`):"Todos los cruces",
+        dpH2HFiltroArbitro?verde("Mismo árbitro"):null,
+        dpH2HFiltroUlt5?verde("Últimos 5"):null
+      ].filter(Boolean).join(" · ");
+      let html=`<div class="ln-top">
+          <button class="ln-mercado-btn" onclick="dpH2HAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}</button>
+          <button class="ln-filtros-btn" onclick="dpH2HAbrirHoja(true)">${SLID}Filtros${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>
+        </div>
+        <div class="ln-resumen-txt">${resumen}</div>`;
+      setTimeout(()=>h2hPintarHoja(dpH2HHojaHtml(mercadosTop, partidos.length, hayArbitroConfirmado)),0);
+
 
       if(!partidos.length){
         return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay enfrentamientos directos con datos suficientes para estos filtros.</p>`;
@@ -8841,7 +8891,6 @@
       if(mercadosDisp.length){
         if(!mercadosDisp.some(s=>s.tipo===dpH2HMercado)) dpH2HMercado=mercadosDisp[0].tipo;
 
-        html+=`<div class="stat-picker-eq">${mercadosDisp.map(s=>`<button class="stat-pill-eq${dpH2HMercado===s.tipo?" activo":""}" onclick="dpCambiarH2HMercado('${s.tipo}')">${s.label}</button>`).join("")}</div>`;
 
         let serie=dpH2HSerieMercado(partidos, fx, dpH2HMercado);
         if(serie.length){
