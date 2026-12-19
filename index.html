@@ -7,7 +7,7 @@
 
   <!-- PWA: instalar como app desde el navegador (Add to Home Screen) -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0E1B2C">
+  <meta name="theme-color" content="#0F1B2D">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,29 +20,30 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root{
-      /* Rediseño Menta (19/12/2026): tema claro. Mismos nombres de variables que el tema
-         oscuro anterior, así todo el resto de la app toma la paleta nueva sin tocarlo. */
-      --bg:#FFFFFF;
-      --bg-elev1:#F6F8FA;
-      --bg-elev2:#F2F4F7;
-      --bg-elev3:#E9EDF2;
-      --border:#E6EAF0;
-      --text:#0E1B2C;
-      --text-dim:#5A6779;
-      --text-faint:#8A95A3;
-      --gold:#D99A00;
-      --gold-soft:rgba(232,168,0,0.14);
-      --blue-soft:rgba(58,141,255,0.12);
-      --green:#00B884;
-      --amber:#F29A0B;
-      --red:#FF3B5C;
-      --blue:#3A8DFF;
-      --navy:#0E1B2C;
-      --navy-chip:rgba(255,255,255,0.09);
-      --navy-dim:#9DB0C7;
+      /* Tema Noche (19/12/2026, pedido de Daniel): toda la app en azul marino.
+         Mismos nombres de variables que el tema Menta claro, así el resto de la app
+         toma la paleta nueva sin tocarlo. Capas: fondo < encabezado < tarjeta < línea. */
+      --bg:#0B1524;
+      --bg-elev1:#16243A;
+      --bg-elev2:#1C2B42;
+      --bg-elev3:#22324A;
+      --border:#243550;
+      --text:#F3F6FA;
+      --text-dim:#9AA8BD;
+      --text-faint:#75859C;
+      --gold:#F2B01E;
+      --gold-soft:rgba(242,176,30,0.14);
+      --blue-soft:rgba(91,157,255,0.14);
+      --green:#1FCB95;
+      --amber:#F5A524;
+      --red:#FF5C74;
+      --blue:#5B9DFF;
+      --navy:#0F1B2D;
+      --navy-chip:rgba(255,255,255,0.08);
+      --navy-dim:#9AA8BD;
       --menta:#00D49A;
-      --menta-soft:#E6FBF4;
-      --menta-ink:#00805F;
+      --menta-soft:rgba(0,212,154,0.14);
+      --menta-ink:#5EE0AE;
       --font-display:'Bricolage Grotesque','Inter',sans-serif;
       --header-h:56px;
     }
@@ -3486,6 +3487,163 @@
     .logo-fb-txt{ font-size:20px; }
     .logo-fb-f{ width:28px; height:28px; font-size:18px; }
     .popup-filtros-cerrar button{ color:var(--text); }
+
+    /* ============================================================
+       TEMA NOCHE (19/12/2026, pedido de Daniel) — toda la app en azul marino.
+       Va al final para pisar las superficies blancas del rediseño Menta.
+       Regla fija: ningún escudo va sobre fondo blanco.
+       ============================================================ */
+    html, body{ background:var(--bg); color-scheme:dark; }
+    /* Escudos: nunca sobre blanco. Un halo claro finito para que los escudos oscuros
+       (Juventus, Newcastle…) se lean sobre la noche, igual que en el calendario. */
+    img[class*="escudo"], [class*="escudo"] img, .lfx-escudo, .pos-escudo-eq{
+      filter:drop-shadow(0 0 1px rgba(255,255,255,0.5)) drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+    }
+    .dp-escudo{ width:56px; height:56px; padding:0; background:none; border-radius:0; object-fit:contain; }
+
+    /* Bloques de arriba y barra de abajo: un azul apenas más claro que el fondo */
+    header, .controles-compactos, body[data-tab="mercados"] .bets-header-c, body[data-tab="tipster"] .tip-picker,
+    body[data-tab="stats"] .stats-pais-sticky, .dp-sticky-sub, body[data-tab="bank"] .bank-consolidado, .nav-tabs{ background:var(--navy); }
+    .nav-tabs{ box-shadow:0 -1px 0 var(--border), 0 -8px 24px rgba(0,0,0,0.35); }
+    .app-sticky-top{ background:var(--bg); }
+
+    /* Menú de perfil y hojas (ticket, agregar apuesta, filtros…) */
+    .menu-perfil, .modal, .modal-botones{ background:var(--navy); }
+    .menu-perfil{ box-shadow:0 -10px 40px rgba(0,0,0,0.5); }
+    .menu-perfil-avatar{ background:var(--menta); color:#05261B; }
+    .overlay, .menu-perfil-fondo{ background:rgba(3,8,16,0.72); }
+    .modal{ box-shadow:0 -10px 40px rgba(0,0,0,0.5); }
+    .modal input, .campo-mini select, .campo-mini input{ background:var(--bg-elev1); border-color:var(--border); color:var(--text); }
+    .modal input::placeholder, .campo-mini input::placeholder{ color:var(--text-faint); }
+    .modal input:focus, .campo-mini select:focus, .campo-mini input:focus{ border-color:var(--menta); }
+    .modal select{ width:100%; background:var(--bg-elev1); color:var(--text); border:1.5px solid var(--border); border-radius:14px; min-height:46px; padding:0 12px; font-family:'Inter',sans-serif; font-size:16px; font-weight:600; }
+    .modal-cancelar{ background:transparent; }
+    .modal-confirmar{ background:var(--menta); color:#05261B; }
+    .modal-cerrar-x{ background:var(--bg-elev2); }
+    .ticket-casa-fila .pastilla-select-wrap{ background:var(--bg-elev3); color:var(--text); box-shadow:none; }
+    .wiz-cat, .stats-chip{ background:transparent; }
+
+    /* Lo "activo" sobre el fondo de la página: pastilla blanca con texto azul,
+       igual que las pestañas del encabezado */
+    .nav-inferior-btn.active, .popup-filtros-segmento span.active, .stats-chip.activo, .wiz-cat.activo{
+      background:#fff; border-color:#fff; color:var(--navy);
+    }
+    .segmento-btn.active{ background:#fff; color:var(--navy); box-shadow:none; }
+    .nav-inferior-btn{ background:transparent; }
+
+    /* Games */
+    .fp-fav-estrella{ color:#3A4B66; }
+    .fp-accion-mas:hover{ background:rgba(0,212,154,0.24); }
+    .fp-accion-ft{ background:var(--bg-elev2); }
+    .liga-barra{ background:var(--navy); }
+    .liga-bandera, .liga-bandera-icono{ box-shadow:inset 0 0 0 1px rgba(255,255,255,0.08); }
+
+    /* Bets, Picks y Bank */
+    .bets-boleto{ background:var(--bg-elev1); }
+    .bets-punto{ border-color:#3A4B66; }
+    .pick-primaria-box{ background:var(--bg-elev2); }
+
+    /* Ranks */
+    .stats-podio{ background:linear-gradient(180deg, rgba(0,212,154,0.16), var(--bg-elev1)); }
+    .stats-podio-foto{ background:var(--bg-elev3); }
+    .stats-podio-medalla{ background:var(--bg-elev3); border-color:var(--bg-elev1); }
+    .stats-podio-medalla.oro{ background:var(--gold); color:#2A1C00; }
+    .stats-ganador-tramo.empate{ background:#3A4B66; color:var(--text); }
+    .stats-tira-item.primero{ background:var(--menta); color:#05261B; }
+    .stats-tira-item.primero span{ color:#0B4A36; }
+    .stats-arb-card{ background:var(--bg-elev1); }
+
+    /* Detalle de partido */
+    .dp-stat-barra-a{ background:#E6ECF4; }
+    .dp-evento-placa{ background:var(--bg-elev2); }
+    .dp-pitch-badge{ background:var(--navy); }
+
+    /* ---- Resumen: línea de tiempo central (diseño "Oscuro · Resumen línea central") ---- */
+    .tl{ position:relative; padding:6px 0 18px; }
+    .tl::before{ content:''; position:absolute; left:50%; top:22px; bottom:26px; width:2px; margin-left:-1px; background:var(--bg-elev3); }
+    .tl-fila{ position:relative; display:grid; grid-template-columns:minmax(0,1fr) 50px minmax(0,1fr); align-items:center; min-height:58px; }
+    .tl-min{ justify-self:center; width:40px; height:40px; border-radius:50%; background:var(--bg-elev1); border:2px solid #2A3B57; box-sizing:border-box;
+      display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:800; font-size:12.5px; color:var(--text); position:relative; z-index:1; }
+    .tl-min.largo{ font-size:10.5px; }
+    .tl-lado{ display:flex; align-items:center; gap:9px; min-width:0; }
+    .tl-lado.local{ justify-content:flex-end; text-align:right; }
+    .tl-lado.visita{ justify-content:flex-start; text-align:left; }
+    .tl-txt{ min-width:0; }
+    .tl-nom{ font-weight:700; font-size:14px; color:var(--text); line-height:1.2; overflow:hidden; text-overflow:ellipsis; }
+    .tl-sub{ font-size:12px; color:var(--text-dim); line-height:1.25; margin-top:1px; }
+    .tl-ic{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; background:var(--bg-elev2); }
+    .tl-ic.am{ background:rgba(245,184,0,0.16); } .tl-ic.ro{ background:rgba(255,92,116,0.16); } .tl-ic.cambio{ background:rgba(0,212,154,0.14); }
+    .tl-ic .dp-tarjeta-am, .tl-ic .dp-tarjeta-ro{ width:10px; height:14px; }
+    .tl-ic svg{ width:16px; height:16px; }
+    .tl-ic.texto{ font-family:var(--font-display); font-weight:800; font-size:9.5px; color:var(--text); }
+    .tl-gol{ display:flex; align-items:center; gap:10px; background:#123A2F; border:1px solid #1F6B50; color:#fff; min-width:0; }
+    .tl-gol.local{ grid-column:1 / 3; justify-content:flex-end; text-align:right; border-radius:18px 999px 999px 18px; padding:6px 4px 6px 14px; }
+    .tl-gol.visita{ grid-column:2 / 4; border-radius:999px 18px 18px 999px; padding:6px 14px 6px 4px; }
+    .tl-gol .tl-min{ background:var(--menta); border:none; color:#05261B; }
+    .tl-gol .tl-txt{ flex:1; }
+    .tl-gol-label{ font-size:10.5px; font-weight:800; letter-spacing:0.08em; color:var(--menta-ink); }
+    .tl-gol .tl-nom{ color:#fff; }
+    .tl-gol .tl-sub{ color:#A9C9BC; }
+    .tl-gol.en-contra{ background:#3A1E28; border-color:#6B2A3A; }
+    .tl-gol.en-contra .tl-min{ background:var(--red); color:#2A0610; }
+    .tl-gol.en-contra .tl-gol-label{ color:#FF8A9C; }
+    .tl-pill{ grid-column:1 / 4; justify-self:center; position:relative; z-index:1; background:var(--bg-elev2); color:#C5D0DF;
+      font-weight:800; font-size:11.5px; letter-spacing:0.08em; padding:7px 14px; border-radius:999px; }
+    .tl-pill.vivo{ background:#3A1E28; color:#FF8A9C; }
+    .tl-pill.final{ background:var(--bg-elev3); color:#fff; }
+
+    /* ---- Formaciones: pizarra por equipo (diseño "Formaciones A · Pizarra por equipo") ---- */
+    .pz-selector{ display:flex; background:var(--bg-elev1); border-radius:999px; padding:4px; margin:4px 0 12px; }
+    .pz-selector button{ flex:1; min-width:0; border:none; border-radius:999px; padding:9px 8px; background:transparent; color:#C5D0DF;
+      font-family:'Inter',sans-serif; font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
+    .pz-selector button span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pz-selector button.activo{ background:#fff; color:var(--navy); }
+    .pz-selector img{ width:20px; height:20px; object-fit:contain; flex:none; }
+    .pz-info{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 2px 10px; }
+    .pz-formacion{ font-family:var(--font-display); font-weight:800; font-size:22px; letter-spacing:0.02em; color:var(--gold); }
+    .pz-formacion.visita{ color:var(--blue); }
+    .pz-dt{ font-size:13px; color:var(--text-dim); text-align:right; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pz-dt b{ color:var(--text); }
+    .pz-cancha{ position:relative; border-radius:22px; overflow:hidden; height:470px;
+      background:repeating-linear-gradient(180deg,#123A33 0 52px,#0F322C 52px 104px); }
+    .pz-cancha-ataque{ position:absolute; top:10px; left:14px; font-size:10px; font-weight:800; letter-spacing:0.1em; color:rgba(255,255,255,0.45); }
+    .pz-linea{ position:absolute; border:2px solid rgba(255,255,255,0.14); box-sizing:border-box; }
+    .pz-cancha .dp-pitch-jugador{ width:78px; }
+    .pz-cancha .dp-pitch-foto-wrap{ width:46px; height:46px; }
+    .pz-cancha .dp-pitch-foto{ width:46px; height:46px; border-width:2px; }
+    .pz-cancha .dp-pitch-dot{ width:44px; height:44px; font-size:15px; border:2px solid rgba(255,255,255,0.25); }
+    .pz-cancha .dp-pitch-num-chip{ min-width:16px; height:16px; font-size:9px; border-color:#0F322C; }
+    .pz-cancha .dp-pitch-capitan{ width:15px; height:15px; font-size:9px; border-color:#0F322C; }
+    .pz-cancha .dp-pitch-nom{ margin-top:5px; font-size:11.5px; color:#fff; background:rgba(5,12,24,0.62); padding:2px 8px; border-radius:999px;
+      max-width:78px; text-shadow:none; }
+    .pz-cancha .dp-pitch-badge{ width:18px; height:18px; left:-8px; border-color:#0F322C; }
+    .pz-cancha .dp-pitch-badge-gol{ top:14px; } .pz-cancha .dp-pitch-badge-cambio{ top:28px; }
+    .pz-cancha .dp-pitch-badge svg{ width:11px; height:11px; }
+    .pz-cancha .dp-pitch-badge-tarjeta .dp-tarjeta-am, .pz-cancha .dp-pitch-badge-tarjeta .dp-tarjeta-ro{ width:7px; height:10px; }
+    .pz-leyenda{ display:flex; gap:14px; justify-content:center; margin:10px 0 0; font-size:11px; color:var(--text-dim); }
+    .pz-leyenda span{ display:flex; align-items:center; gap:5px; }
+    .pz-leyenda i{ display:inline-block; }
+    .pz-titulo{ display:flex; align-items:baseline; justify-content:space-between; margin:22px 2px 10px; }
+    .pz-titulo b{ font-family:var(--font-display); font-size:18px; font-weight:800; color:var(--text); }
+    .pz-titulo small{ font-size:12px; color:var(--text-dim); }
+    .pz-sub{ font-size:11px; font-weight:800; letter-spacing:0.1em; color:var(--text-dim); margin:12px 2px 8px; }
+    .pz-sub.verde{ color:var(--menta-ink); }
+    .pz-entro{ display:flex; align-items:center; gap:12px; background:var(--bg-elev1); border-radius:16px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+    .pz-entro-txt{ flex:1; min-width:0; }
+    .pz-entro-nom{ font-weight:700; font-size:15px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pz-entro-sale{ font-size:12px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pz-entro-min{ flex:none; background:rgba(0,212,154,0.16); color:var(--menta-ink); font-weight:800; font-size:12px; padding:5px 10px; border-radius:999px; }
+    .pz-avatar{ width:40px; height:40px; border-radius:50%; flex:none; object-fit:cover; background:var(--bg-elev3); border:2px solid var(--gold);
+      display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:800; font-size:14px; color:#2A1C00; box-sizing:border-box; }
+    span.pz-avatar{ background:var(--gold); }
+    .pz-avatar.visita{ border-color:var(--blue); } span.pz-avatar.visita{ background:var(--blue); color:#06203F; }
+    .pz-banco{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+    .pz-banco-item{ display:flex; align-items:center; gap:10px; background:var(--bg-elev1); border-radius:14px; padding:9px 10px; min-width:0; cursor:pointer; }
+    .pz-banco-num{ width:32px; height:32px; border-radius:50%; flex:none; border:1.5px solid #3A4B66; color:#C5D0DF; font-family:var(--font-display);
+      font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+    .pz-banco-nom{ min-width:0; font-size:13px; font-weight:600; color:#DCE3EC; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .dp-wrap{ padding-bottom:calc(110px + env(safe-area-inset-bottom, 0)); }
+    .pz-banco-pos{ display:block; font-size:10px; font-weight:700; letter-spacing:0.06em; color:var(--text-faint); }
   </style>
 </head>
 <body>
@@ -7421,6 +7579,9 @@
       </div>`;
     }
 
+    // Resumen (Tema Noche, 19/12): línea de tiempo central. El minuto va sobre la línea,
+    // lo del local a la izquierda y lo del visitante a la derecha; los goles son una
+    // tarjeta verde que nace del minuto. Orden: lo más reciente arriba.
     function dpRenderResumen(){
       let fx=dpDatos.fixture;
       let eventos=(dpDatos.events||[]).filter(e=>e.team).slice().sort((a,b)=>{
@@ -7431,60 +7592,69 @@
       if(!eventos.length) return `<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Todavía no hay eventos para mostrar.</p>`;
 
       let homeId=fx.teams.home.id;
-      let golesHomeAcum=0, golesAwayAcum=0;
-      let entretiempoMostrado=false;
-      let html="";
+      let gh=0, ga=0, etMostrado=false, finNoventa=false;
+      let filas=[]; // en orden cronológico; al final se invierte
+      let nom=(p)=>p&&p.name?dpNombreInicialApellido(p.name):"—";
+      let cap=(t)=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
+      let pill=(txt, clase)=>`<div class="tl-fila"><span class="tl-pill${clase?" "+clase:""}">${txt}</span></div>`;
+      let minHtml=(m)=>`<span class="tl-min${m.length>4?" largo":""}">${m}</span>`;
 
       eventos.forEach(ev=>{
+        if(!etMostrado && ev.time.elapsed>45){ filas.push(pill(`ENTRETIEMPO · ${gh} – ${ga}`)); etMostrado=true; }
+        if(!finNoventa && ev.time.elapsed>90){ filas.push(pill(`FIN DE LOS 90' · ${gh} – ${ga}`)); finNoventa=true; }
         let esLocal=ev.team.id===homeId;
-        let minuto=ev.time.elapsed+(ev.time.extra?`+${ev.time.extra}`:"");
+        let lado=esLocal?"local":"visita";
+        let minuto=`${ev.time.elapsed}${ev.time.extra?`+${ev.time.extra}`:""}'`;
 
-        if(!entretiempoMostrado && ev.time.elapsed>45){
-          html+=`<div class="dp-divisor-tiempo"><span>1er Tiempo</span><span class="dp-marcador-parcial">${golesHomeAcum}-${golesAwayAcum}</span></div>`;
-          entretiempoMostrado=true;
-        }
-
-        let placa="", texto="";
-        if(ev.type==='Goal'){
-          if(ev.detail!=='Missed Penalty'){
-            if(esLocal) golesHomeAcum++; else golesAwayAcum++;
-          }
-          let anulado = ev.detail==='Missed Penalty';
-          let enContra = ev.detail==='Own Goal';
-          let esPenal = ev.detail==='Penalty';
-          placa = anulado
-            ? `<span class="dp-evento-placa"><span class="dp-icono-ev">${ICONO_PENAL_ERRADO}</span></span>`
-            : `<span class="dp-evento-placa"><span class="dp-icono-ev">${enContra?ICONO_GOL_EN_CONTRA:ICONO_GOL}</span><span class="dp-evento-marcador">${golesHomeAcum}-${golesAwayAcum}</span></span>`;
-          texto = anulado
-            ? `<span class="dp-evento-jugador">Penal errado (${ev.player.name?dpNombreInicialApellido(ev.player.name):"—"})</span>`
-            : `<span class="dp-evento-jugador gol">${ev.player.name?dpNombreInicialApellido(ev.player.name):"—"}</span>${esPenal?` <span class="dp-evento-asistencia">(penal)</span>`:""}${enContra?` <span class="dp-evento-asistencia">(en contra)</span>`:""}${ev.assist&&ev.assist.name?` <span class="dp-evento-asistencia">(${dpNombreInicialApellido(ev.assist.name)})</span>`:""}`;
-        } else if(ev.type==='Card'){
-          let clase=ev.detail==='Red Card'?"dp-tarjeta-ro":"dp-tarjeta-am";
-          placa=`<span class="dp-evento-placa"><span class="dp-icono-ev"><span class="${clase}"></span></span></span>`;
-          let enBanco = ev.detail && ev.detail.toLowerCase().includes('bench');
-          let motivo = traducirMotivoTarjeta(ev.comments);
-          texto=`<span class="dp-evento-jugador">${ev.player.name?dpNombreInicialApellido(ev.player.name):"—"}</span>${motivo?` <span class="dp-evento-asistencia">(${motivo})</span>`:""}${enBanco?` <span class="dp-evento-asistencia">(banco)</span>`:""}`;
-        } else if(ev.type==='subst'){
-          placa=`<span class="dp-evento-placa"><span class="dp-icono-ev">${ICONO_CAMBIO}</span></span>`;
-          texto=`<span class="dp-evento-jugador">${ev.assist&&ev.assist.name?dpNombreInicialApellido(ev.assist.name):"—"}</span> <span class="dp-evento-asistencia">(${ev.player.name?dpNombreInicialApellido(ev.player.name):"—"})</span>`;
-        } else if(ev.type==='Var'){
-          placa=`<span class="dp-evento-placa"><span class="dp-icono-ev">${ICONO_VAR}</span></span>`;
-          texto=`<span class="dp-evento-jugador">VAR</span> <span class="dp-evento-asistencia">${ev.detail||""}</span>`;
-        } else {
+        if(ev.type==='Goal' && ev.detail!=='Missed Penalty'){
+          if(esLocal) gh++; else ga++;
+          let enContra=ev.detail==='Own Goal';
+          let sub = enContra ? "En contra" : ev.detail==='Penalty' ? "De penal" : (ev.assist&&ev.assist.name ? `Asist. ${nom(ev.assist)}` : "");
+          let txt=`<div class="tl-txt"><div class="tl-gol-label">${enContra?"GOL EN CONTRA":"GOL"} · ${gh} – ${ga}</div><div class="tl-nom">${nom(ev.player)}</div>${sub?`<div class="tl-sub">${sub}</div>`:""}</div>`;
+          filas.push(`<div class="tl-fila"><div class="tl-gol ${lado}${enContra?" en-contra":""}">${esLocal?txt+minHtml(minuto):minHtml(minuto)+txt}</div></div>`);
           return;
         }
 
-        html+=`
-          <div class="dp-evento-fila ${esLocal?"local":"visita"}">
-            <div class="dp-evento-bloque">
-              <span class="dp-evento-minuto">${minuto}'</span>
-              ${placa}
-              <span class="dp-evento-texto">${texto}</span>
-            </div>
-          </div>`;
+        let icono="", claseIc="", nombre="", sub="";
+        if(ev.type==='Goal'){ // penal errado
+          icono=ICONO_PENAL_ERRADO; nombre=nom(ev.player); sub="Penal errado";
+        } else if(ev.type==='Card'){
+          let roja=ev.detail==='Red Card';
+          claseIc=roja?"ro":"am";
+          icono=`<span class="${roja?"dp-tarjeta-ro":"dp-tarjeta-am"}"></span>`;
+          nombre=nom(ev.player);
+          let motivo=traducirMotivoTarjeta(ev.comments);
+          let enBanco=ev.detail && ev.detail.toLowerCase().includes('bench');
+          sub=[motivo?cap(motivo):"", enBanco?"Banco":""].filter(Boolean).join(" · ");
+        } else if(ev.type==='subst'){
+          claseIc="cambio"; icono=ICONO_CAMBIO;
+          nombre=ev.assist&&ev.assist.name?nom(ev.assist):"—";
+          sub=`por ${nom(ev.player)}`;
+        } else if(ev.type==='Var'){
+          claseIc="texto"; icono="VAR"; nombre="VAR"; sub=ev.detail||"";
+        } else {
+          return;
+        }
+        let ic=`<span class="tl-ic ${claseIc}">${icono}</span>`;
+        let txt=`<div class="tl-txt"><div class="tl-nom">${nombre}</div>${sub?`<div class="tl-sub">${sub}</div>`:""}</div>`;
+        let ladoHtml=`<div class="tl-lado ${lado}">${esLocal?txt+ic:ic+txt}</div>`;
+        filas.push(`<div class="tl-fila">${esLocal?ladoHtml:"<div></div>"}${minHtml(minuto)}${esLocal?"<div></div>":ladoHtml}</div>`);
       });
 
-      return html;
+      // Cartel de arriba según el estado del partido
+      let st=(fx.fixture&&fx.fixture.status)||{};
+      let enVivo=DP_ESTADOS_EN_VIVO.includes(st.short);
+      if((enVivo && st.elapsed>45 && st.short!=='HT') || dpEsFinalizado(st.short)){
+        if(!etMostrado) filas.push(pill(`ENTRETIEMPO · ${gh} – ${ga}`));
+      }
+      if(st.short==='HT') filas.push(pill(`● ENTRETIEMPO · ${gh} – ${ga}`, "vivo"));
+      else if(enVivo) filas.push(pill(`● EN JUEGO${st.elapsed?` · ${st.elapsed}'`:""}`, "vivo"));
+      else if(dpEsFinalizado(st.short)){
+        let fh=fx.goals&&fx.goals.home!==null?fx.goals.home:gh, fa=fx.goals&&fx.goals.away!==null?fx.goals.away:ga;
+        filas.push(pill(`FINAL · ${fh} – ${fa}${st.short==='PEN'?" (penales)":""}`, "final"));
+      }
+
+      return `<div class="tl">${filas.reverse().join("")}${pill("INICIO · 0'")}</div>`;
     }
 
     function dpRenderEstadisticas(){
@@ -7703,7 +7873,7 @@
       return out;
     }
 
-    function dpDibujarCancha(lineup, esVisitante, fotos, teamId){
+    function dpDibujarCancha(lineup, esVisitante, fotos, teamId, pizarra){
       if(!lineup || !lineup.startXI || !lineup.startXI.length) return "";
       let jugadores=dpAplicarCambios(lineup, teamId).filter(p=>p && p.grid);
       if(!jugadores.length) return ""; // esta liga/partido no trae grid, no hay cancha que dibujar
@@ -7724,6 +7894,7 @@
         let jugadoresFila=filas[fila].slice().sort((a,b)=>a.col-b.col);
         let maxColFila=Math.max(...jugadoresFila.map(j=>j.col),1);
         let anchoFila=(maxColFila/maxColGlobal)*0.78; // margen más generoso para que ni la línea más ancha quede pegada a la raya lateral
+        if(pizarra) anchoFila=(maxColFila/maxColGlobal)*0.80;
         let margenFila=(1-anchoFila)/2;
 
         // Local: arquero cerca del borde superior. El span (0.373, no 0.40) está
@@ -7734,6 +7905,8 @@
         let yFrac = esVisitante
           ? 0.93-((fila-1)/(maxFila-1||1))*0.373
           : 0.07+((fila-1)/(maxFila-1||1))*0.373;
+        // Pizarra (un equipo a la vez, Tema Noche): arquero abajo y ataque hacia arriba.
+        if(pizarra){ anchoFila=Math.min(anchoFila,0.80); margenFila=(1-anchoFila)/2; yFrac=0.88-((fila-1)/(maxFila-1||1))*0.74; }
 
         jugadoresFila.forEach(j=>{
           let xFrac = maxColFila===1 ? 0.5 : margenFila+(j.col-1)/(maxColFila-1)*anchoFila;
@@ -7838,6 +8011,68 @@
       </div>`;
     }
 
+    // Formaciones (Tema Noche, 19/12): pizarra de un equipo a la vez, con selector
+    // arriba y los suplentes debajo ("Ingresaron" y "En el banco").
+    let dpPzEquipo={fid:null, lado:"home"};
+    function dpPzElegir(lado){
+      dpPzEquipo={fid:dpDatos.fixture.fixture.id, lado};
+      document.getElementById("dpPanelDinamico").innerHTML=dpRenderFormaciones();
+    }
+    function dpRenderPizarra(fx, lado, lineup, fotos){
+      let esVis=lado==="away";
+      let team=esVis?fx.teams.away:fx.teams.home;
+      let puntos=dpDibujarCancha(lineup, esVis, fotos, team.id, true);
+      let boton=(l, t)=>`<button class="${l===lado?"activo":""}" onclick="dpPzElegir('${l}')">${t.logo?`<img class="dp-pitch-escudo-mini" src="${t.logo}" alt="">`:""}<span>${nombreCorto(t.name,t.id)}</span></button>`;
+      let dt=lineup&&lineup.coach&&lineup.coach.name?lineup.coach.name:null;
+      let fid=fx.fixture.id;
+
+      let cambios=(dpDatos.events||[]).filter(e=>e.type==='subst' && e.team && e.team.id===team.id);
+      let idsEntrantes=new Set(cambios.map(e=>e.assist&&e.assist.id).filter(Boolean));
+      let subs=(lineup&&lineup.substitutes||[]).map(x=>x.player).filter(Boolean);
+      let numDe=(id)=>{ let x=subs.find(p=>p.id===id); return x&&x.number!==null&&x.number!==undefined?x.number:"-"; };
+      let avatar=(id)=>{
+        let url=fotos&&id?fotos[id]:null;
+        return url?`<img class="pz-avatar${esVis?" visita":""}" src="${url}" alt="" onerror="this.outerHTML='<span class=&quot;pz-avatar${esVis?" visita":""}&quot;>${numDe(id)}</span>'">`
+                  :`<span class="pz-avatar${esVis?" visita":""}">${numDe(id)}</span>`;
+      };
+      let ingresaron=cambios.map(e=>{
+        let entra=e.assist, sale=e.player;
+        return `<div class="pz-entro"${entra&&entra.id?` onclick="abrirPantallaJugador('${entra.id}', ${dpDatos.fixture.id})"`:""}>
+          ${avatar(entra&&entra.id)}
+          <div class="pz-entro-txt"><div class="pz-entro-nom">${entra&&entra.name?dpNombreInicialApellido(entra.name):"—"}</div><div class="pz-entro-sale">Salió ${sale&&sale.name?dpNombreInicialApellido(sale.name):"—"}</div></div>
+          <span class="pz-entro-min">▲ ${e.time&&e.time.elapsed!==undefined?e.time.elapsed:"?"}'</span>
+        </div>`;
+      }).join("");
+      let POS={G:"POR",D:"DEF",M:"MED",F:"DEL"};
+      let banco=subs.filter(p=>!idsEntrantes.has(p.id)).sort((a,b)=>(a.number||99)-(b.number||99)).map(p=>
+        `<div class="pz-banco-item" onclick="abrirPantallaJugador('${p.id}', ${dpDatos.fixture.id})">
+          <span class="pz-banco-num">${p.number!==null&&p.number!==undefined?p.number:"-"}</span>
+          <span class="pz-banco-nom">${dpNombreAbreviado(p.name)}${POS[p.pos]?`<span class="pz-banco-pos">${POS[p.pos]}</span>`:""}</span>
+        </div>`).join("");
+
+      return `<div class="pz-selector">${boton("home",fx.teams.home)}${boton("away",fx.teams.away)}</div>
+        <div class="pz-info">
+          <span class="pz-formacion${esVis?" visita":""}">${lineup&&lineup.formation?lineup.formation:""}</span>
+          ${dt?`<span class="pz-dt">DT <b>${dt}</b></span>`:""}
+        </div>
+        <div class="pz-cancha">
+          <div class="pz-linea" style="top:-62px;left:50%;width:124px;height:124px;margin-left:-62px;border-radius:50%;"></div>
+          <div class="pz-linea" style="bottom:0;left:22%;right:22%;height:84px;border-bottom:0;"></div>
+          <div class="pz-linea" style="bottom:0;left:37%;right:37%;height:34px;border-bottom:0;"></div>
+          <span class="pz-cancha-ataque">ATAQUE ↑</span>
+          ${puntos}
+        </div>
+        <div class="pz-leyenda">
+          <span><i style="width:10px;height:10px;border-radius:50%;background:var(--menta);"></i>Ingresó</span>
+          <span><i class="dp-tarjeta-am" style="width:8px;height:11px;"></i>Amarilla</span>
+          <span><i class="dp-tarjeta-ro" style="width:8px;height:11px;"></i>Roja</span>
+          <span><i style="width:10px;height:10px;border-radius:50%;background:#fff;"></i>Gol</span>
+        </div>
+        <div class="pz-titulo"><b>Suplentes</b><small>${cambios.length} ${cambios.length===1?"cambio":"cambios"}</small></div>
+        ${ingresaron?`<div class="pz-sub verde">INGRESARON</div>${ingresaron}`:""}
+        ${banco?`<div class="pz-sub">EN EL BANCO</div><div class="pz-banco">${banco}</div>`:""}`;
+    }
+
     function dpRenderFormaciones(){
       let fx=dpDatos.fixture;
       let lineups=dpDatos.lineups||[];
@@ -7864,26 +8099,11 @@
         let hayCancha=mostrarCancha && (puntosLocal || puntosVisita);
 
         if(hayCancha){
-          let dtLocal=lineupLocal.coach && lineupLocal.coach.name ? lineupLocal.coach.name : null;
-          let dtVisita=lineupVisita && lineupVisita.coach && lineupVisita.coach.name ? lineupVisita.coach.name : null;
-          html+=`<div class="dp-pitch-wrap">
-            ${dpMarcasCancha()}
-            <div class="dp-pitch-header-overlay dp-pitch-header-overlay-top">
-              <span class="dp-pitch-equipo-tag">${fx.teams.home.logo?`<img class="dp-pitch-escudo-mini" src="${fx.teams.home.logo}" alt="">`:""}${lineupLocal.formation?`<span class="dp-formacion-tag">${lineupLocal.formation}</span>`:""}</span>
-              ${dtLocal?`<span class="dp-pitch-dt-header"><span class="dp-pitch-dt-tag">DT</span>${dtLocal}</span>`:""}
-            </div>
-            ${puntosLocal}${puntosVisita}
-            <div class="dp-pitch-header-overlay dp-pitch-header-overlay-bottom">
-              <span class="dp-pitch-equipo-tag">${fx.teams.away.logo?`<img class="dp-pitch-escudo-mini" src="${fx.teams.away.logo}" alt="">`:""}${lineupVisita&&lineupVisita.formation?`<span class="dp-formacion-tag dp-formacion-tag-visitante">${lineupVisita.formation}</span>`:""}</span>
-              ${dtVisita?`<span class="dp-pitch-dt-header"><span class="dp-pitch-dt-tag">DT</span>${dtVisita}</span>`:""}
-            </div>
-          </div>
-          <div class="dp-pitch-banco">
-            ${(()=>{ let cL=(dpDatos.events||[]).filter(e=>e.type==='subst'&&e.team&&e.team.id===fx.teams.home.id).length;
-                     let cV=(dpDatos.events||[]).filter(e=>e.type==='subst'&&e.team&&e.team.id===fx.teams.away.id).length;
-                     let maxC=Math.max(cL,cV);
-                     return `${dpBancoEquipo(lineupLocal, fx.teams.home.id, fotosLocal, maxC)}${dpBancoEquipo(lineupVisita, fx.teams.away.id, fotosVisita, maxC)}`; })()}
-          </div>`;
+          if(dpPzEquipo.fid!==fx.fixture.id) dpPzEquipo={fid:fx.fixture.id, lado:"home"};
+          let lado=dpPzEquipo.lado;
+          if(lado==="away" && !puntosVisita) lado="home";
+          if(lado==="home" && !puntosLocal) lado="away";
+          html+=dpRenderPizarra(fx, lado, lado==="home"?lineupLocal:lineupVisita, lado==="home"?fotosLocal:fotosVisita);
         }
 
         // Lista plana de siempre — se muestra SIEMPRE para no arrancados/terminados,
@@ -8716,9 +8936,9 @@
         html+=`<div class="grafico-caja-eq">
         <p class="grafico-titulo-eq">Cronología del mercado</p>
         <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:130px;display:block;">
-          <line x1="${padX}" y1="20" x2="${w}" y2="20" stroke="#E6EAF0" stroke-width="1"/>
-          <line x1="${padX}" y1="65" x2="${w}" y2="65" stroke="#E6EAF0" stroke-width="1"/>
-          <line x1="${padX}" y1="110" x2="${w}" y2="110" stroke="#E6EAF0" stroke-width="1"/>
+          <line x1="${padX}" y1="20" x2="${w}" y2="20" stroke="#22324A" stroke-width="1"/>
+          <line x1="${padX}" y1="65" x2="${w}" y2="65" stroke="#22324A" stroke-width="1"/>
+          <line x1="${padX}" y1="110" x2="${w}" y2="110" stroke="#22324A" stroke-width="1"/>
           <text x="${padX-4}" y="23" font-size="8" fill="#54606C" text-anchor="end" font-family="JetBrains Mono, monospace">${max}</text>
           <text x="${padX-4}" y="68" font-size="8" fill="#54606C" text-anchor="end" font-family="JetBrains Mono, monospace">${Math.round(max/2)}</text>
           <text x="${padX-4}" y="113" font-size="8" fill="#54606C" text-anchor="end" font-family="JetBrains Mono, monospace">0</text>
@@ -9279,7 +9499,7 @@
             <g>${barrasHtml}</g>
             <line x1="${xJusta.toFixed(1)}" y1="0" x2="${xJusta.toFixed(1)}" y2="${h-padBottom}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="3,3"/>
             <text x="${xJusta.toFixed(1)}" y="8" text-anchor="middle" font-size="9" font-weight="800" fill="var(--text)" font-family="JetBrains Mono, monospace">${d.fair_line}</text>
-            <line x1="0" y1="${h-padBottom}" x2="${w}" y2="${h-padBottom}" stroke="#E6EAF0" stroke-width="1"/>
+            <line x1="0" y1="${h-padBottom}" x2="${w}" y2="${h-padBottom}" stroke="#22324A" stroke-width="1"/>
           </svg>
         </div>`;
       }
@@ -16206,7 +16426,7 @@
       let lineasEje="", etiquetasEje="";
       for(let val=ejeLo; val<=ejeHi; val+=paso){
         let y=yDe(val);
-        lineasEje+=`<line x1="${padEjeIzq}" y1="${y.toFixed(1)}" x2="${w}" y2="${y.toFixed(1)}" stroke="#E6EAF0" stroke-width="1"/>`;
+        lineasEje+=`<line x1="${padEjeIzq}" y1="${y.toFixed(1)}" x2="${w}" y2="${y.toFixed(1)}" stroke="#22324A" stroke-width="1"/>`;
         etiquetasEje+=`<text x="${(padEjeIzq-6).toFixed(1)}" y="${(y+2.5).toFixed(1)}" font-size="7.5" fill="#8A96A3" text-anchor="end" font-family="JetBrains Mono, monospace">${val===0?"0":formatoK(val)}</text>`;
       }
 
@@ -18309,8 +18529,8 @@
     // 19/12 rediseño: "Bank por casa" = una sola barra repartida por casa, con el monto en K
     // adentro de cada color (sin número si el tramo es angosto) y la leyenda abajo.
     // Tocar un tramo abre las acciones de esa casa, igual que las cajitas de antes.
-    const COLORES_CASA=['#00D49A','#0E1B2C','#7C5CFF','#FF9F43','#4DB8FF','#FF5C8A','#2BB673','#C08B2C'];
-    const TINTA_CASA={'#00D49A':'#05261B','#0E1B2C':'#FFFFFF','#7C5CFF':'#FFFFFF','#FF9F43':'#3A1F00','#4DB8FF':'#04263F','#FF5C8A':'#FFFFFF','#2BB673':'#FFFFFF','#C08B2C':'#FFFFFF'};
+    const COLORES_CASA=['#00D49A','#C5D0DF','#7C5CFF','#FF9F43','#4DB8FF','#FF5C8A','#2BB673','#C08B2C'];
+    const TINTA_CASA={'#00D49A':'#05261B','#C5D0DF':'#0F1B2D','#7C5CFF':'#FFFFFF','#FF9F43':'#3A1F00','#4DB8FF':'#04263F','#FF5C8A':'#FFFFFF','#2BB673':'#FFFFFF','#C08B2C':'#FFFFFF'};
     function colorDeCasa(i){ return COLORES_CASA[i%COLORES_CASA.length]; }
     function barraBankPorCasa(){
       let items=casas.map((c,i)=>({c, v:Math.max(0,bankActualCasa(c)), color:colorDeCasa(i)}));
