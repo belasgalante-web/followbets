@@ -7223,7 +7223,7 @@
 
     async function abrirDetallePartido(fixtureId, apilar){
       if(apilar && dpDatos) dpPila.push(dpDatos.fixture.fixture.id);
-      dpLineas2Equipo="home"; dpLineas2Mercado="Corner Kicks"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null}; dpLnLinea=null; dpLnHoja=false; dpH2HLinea=null; if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
+      dpLineas2Equipo="home"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null}; dpLnPorDefecto(); dpLnLinea=null; dpLnHoja=false; dpH2HLinea=null; if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
       dpArbitroDatos=null; dpArbitroFiltroUltimos10=false; dpArbitroFiltroEstaLiga=false;
       dpPredictorEstado="inicial"; dpPredictorDatos=null; dpPredictorExplicaAbierta=false; dpMercadoActivo="resultado";
       nflPredictorEstado="inicial"; nflPredictorDatos=null; nflPredictorExplicaAbierta=false; nflMercadoActivo="ganador";
@@ -9077,7 +9077,7 @@
     // con la diferencia de que acá se puede alternar entre los dos equipos del partido.
 
     let dpLineas2Equipo="home";
-    let dpLineas2Mercado="Corner Kicks";
+    let dpLineas2Mercado="Goals";
     let dpLineas2Lado="todos";
     let dpLineas2Datos={home:null, away:null};
     let dpFotosPlantel={}; // { [teamId]: {cargando:true} | {fotos:{[playerId]:url}, cargado:true} }
@@ -9145,7 +9145,7 @@
     // Una barra por partido (verde si pasó la línea, roja si no), la línea se mueve con −/+,
     // y "Todas las líneas" debajo. Los filtros viven en una hoja (botón Filtros) y valen
     // para los dos equipos: el selector de escudos cambia de equipo sin tocar nada más.
-    let dpLnContar="favor";      // favor | contra | total
+    let dpLnContar="total";      // favor | contra | total
     let dpLnCondicion="todos";   // todos | misma (local de hoy → sus partidos de local; visitante → de visitante)
     let dpLnCantidad=10;         // 5 | 10 | 20
     let dpLnCompeticion="todas"; // todas | misma (solo partidos de la competición de este partido)
@@ -9164,7 +9164,10 @@
     function dpLnAbrirHoja(abrir){ dpLnHoja=!!abrir; dpLnRepintar(); }
     function dpLnPaso(delta){ if(dpLnLinea===null) return; dpLnLinea=Math.max(0.5, dpLnLinea+delta); dpLnRepintar(); }
     function dpLnElegirLinea(l){ dpLnLinea=Number(l); dpLnRepintar(); }
-    function dpLnRestablecer(){ dpLnContar="favor"; dpLnCondicion="todos"; dpLnCompeticion="todas"; dpLnCantidad=10; dpLnLinea=null; dpLnRepintar(); }
+    // Filtros por defecto (pedido de Daniel, 19/12): Goles · Total · Todos los partidos · Todas las
+    // competiciones · Últimos 10. Se aplican cada vez que se abre un partido y con "Restablecer".
+    function dpLnPorDefecto(){ dpLineas2Mercado="Goals"; dpLnContar="total"; dpLnCondicion="todos"; dpLnCompeticion="todas"; dpLnCantidad=10; dpLnLinea=null; }
+    function dpLnRestablecer(){ dpLnPorDefecto(); dpLnRepintar(); }
 
     // Línea automática: el .5 más cercano al promedio (para que de entrada se vea partido).
     function lnLineaAuto(valores){
@@ -9229,7 +9232,7 @@
       let condLado = dpLnCondicion==='misma' ? (lado==='home'?'local':'visitante') : 'todos';
       let txtCond = dpLnCondicion==='misma' ? (lado==='home'?"Solo de local":"Solo de visitante") : "Todos los partidos";
       let txtContar = {favor:"A favor", contra:"En contra", total:"Total del partido"}[dpLnContar];
-      let nFiltros=(dpLnContar!=='favor'?1:0)+(dpLnCondicion!=='todos'?1:0)+(dpLnCantidad!==10?1:0)+(dpLnCompeticion!=='todas'?1:0);
+      let nFiltros=(dpLnContar!=='total'?1:0)+(dpLnCondicion!=='todos'?1:0)+(dpLnCantidad!==10?1:0)+(dpLnCompeticion!=='todas'?1:0);
       let nombreComp=(fx.league&&fx.league.name)||"esta competición";
       // Misma competición: solo los partidos del equipo en la competición de este partido
       let pasadosFiltrados=(datos&&datos.pasados&&dpLnCompeticion==='misma') ? datos.pasados.filter(f=>f.league && String(f.league.id)===String(fx.league.id)) : (datos&&datos.pasados);
