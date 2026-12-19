@@ -9148,6 +9148,7 @@
     let dpLnContar="favor";      // favor | contra | total
     let dpLnCondicion="todos";   // todos | misma (local de hoy → sus partidos de local; visitante → de visitante)
     let dpLnCantidad=10;         // 5 | 10 | 20
+    let dpLnCompeticion="todas"; // todas | misma (solo partidos de la competición de este partido)
     let dpLnLinea=null;          // null = automática según el promedio
     let dpLnHoja=false;
 
@@ -9156,13 +9157,14 @@
       if(clave==='contar'){ dpLnContar=valor; dpLnLinea=null; }
       else if(clave==='condicion') dpLnCondicion=valor;
       else if(clave==='cantidad') dpLnCantidad=Number(valor);
+      else if(clave==='competicion'){ dpLnCompeticion=valor; dpLnLinea=null; }
       else if(clave==='mercado'){ dpLineas2Mercado=valor; dpLnLinea=null; }
       dpLnRepintar();
     }
     function dpLnAbrirHoja(abrir){ dpLnHoja=!!abrir; dpLnRepintar(); }
     function dpLnPaso(delta){ if(dpLnLinea===null) return; dpLnLinea=Math.max(0.5, dpLnLinea+delta); dpLnRepintar(); }
     function dpLnElegirLinea(l){ dpLnLinea=Number(l); dpLnRepintar(); }
-    function dpLnRestablecer(){ dpLnContar="favor"; dpLnCondicion="todos"; dpLnCantidad=10; dpLnLinea=null; dpLnRepintar(); }
+    function dpLnRestablecer(){ dpLnContar="favor"; dpLnCondicion="todos"; dpLnCompeticion="todas"; dpLnCantidad=10; dpLnLinea=null; dpLnRepintar(); }
 
     // Línea automática: el .5 más cercano al promedio (para que de entrada se vea partido).
     function lnLineaAuto(valores){
@@ -9227,12 +9229,15 @@
       let condLado = dpLnCondicion==='misma' ? (lado==='home'?'local':'visitante') : 'todos';
       let txtCond = dpLnCondicion==='misma' ? (lado==='home'?"Solo de local":"Solo de visitante") : "Todos los partidos";
       let txtContar = {favor:"A favor", contra:"En contra", total:"Total del partido"}[dpLnContar];
-      let nFiltros=(dpLnContar!=='favor'?1:0)+(dpLnCondicion!=='todos'?1:0)+(dpLnCantidad!==10?1:0);
+      let nFiltros=(dpLnContar!=='favor'?1:0)+(dpLnCondicion!=='todos'?1:0)+(dpLnCantidad!==10?1:0)+(dpLnCompeticion!=='todas'?1:0);
+      let nombreComp=(fx.league&&fx.league.name)||"esta competición";
+      // Misma competición: solo los partidos del equipo en la competición de este partido
+      let pasadosFiltrados=(datos&&datos.pasados&&dpLnCompeticion==='misma') ? datos.pasados.filter(f=>f.league && String(f.league.id)===String(fx.league.id)) : (datos&&datos.pasados);
       let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
       let SLID=`<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>`;
 
       let mercadosDisp=(datos&&datos.cargado&&!datos.error&&datos.pasados.length)
-        ? mercadosConDatosGenerico(datos.teamId, datos.pasados, datos.statsPorFixture, condLado, STAT_TYPES_EQUIPO) : [];
+        ? mercadosConDatosGenerico(datos.teamId, pasadosFiltrados, datos.statsPorFixture, condLado, STAT_TYPES_EQUIPO) : [];
       if(mercadosDisp.length && !mercadosDisp.some(m=>m.tipo===dpLineas2Mercado)) dpLineas2Mercado=mercadosDisp[0].tipo;
       let mercadoLabel=(STAT_TYPES_EQUIPO.find(m=>m.tipo===dpLineas2Mercado)||{label:dpLineas2Mercado}).label;
 
@@ -9242,15 +9247,15 @@
           <button class="ln-mercado-btn" onclick="dpLnAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}</button>
           <button class="ln-filtros-btn" onclick="dpLnAbrirHoja(true)">${SLID}Filtros${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>
         </div>
-        <div class="ln-resumen-txt"><b>${nombreCorto(equipoPropio.name,equipoPropio.id)}</b> · ${txtContar} · <span${dpLnCondicion==='misma'?' style="color:var(--menta-ink);font-weight:700;"':""}>${txtCond}</span> · Últimos ${dpLnCantidad}</div>`;
+        <div class="ln-resumen-txt"><b>${nombreCorto(equipoPropio.name,equipoPropio.id)}</b> · ${txtContar} · <span${dpLnCondicion==='misma'?' style="color:var(--menta-ink);font-weight:700;"':""}>${txtCond}</span>${dpLnCompeticion==='misma'?` · <span style="color:var(--menta-ink);font-weight:700;">${nombreComp}</span>`:""} · Últimos ${dpLnCantidad}</div>`;
 
       if(!datos || !datos.cargado) return html+`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
       if(datos.error) return html+`<p class="escalera-error">No se pudo conectar con el servicio de estadísticas.</p>`;
       if(!datos.pasados.length) return html+`<p class="partido-liga">No hay partidos anteriores disponibles para calcular estadísticas.</p>`;
 
-      let serie=calcularSerieEstadisticasGenerico(datos.teamId, datos.pasados, datos.statsPorFixture, dpLineas2Mercado, condLado).slice(-dpLnCantidad);
+      let serie=calcularSerieEstadisticasGenerico(datos.teamId, pasadosFiltrados, datos.statsPorFixture, dpLineas2Mercado, condLado).slice(-dpLnCantidad);
       let hoja=""; setTimeout(()=>lnPintarHoja(dpLnHojaHtml(mercadosDisp, serie.length)),0);
-      if(!serie.length) return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay datos con estos filtros.</p>`+hoja;
+      if(!serie.length) return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay datos con estos filtros${dpLnCompeticion==='misma'?" (se miran los últimos 20 partidos del equipo, de cualquier competición)":""}.</p>`+hoja;
 
       let valores=serie.map(x=>dpLnContar==='favor'?x.favor:(dpLnContar==='contra'?x.contra:x.favor+x.contra));
       if(dpLnLinea===null) dpLnLinea=lnLineaAuto(valores);
@@ -9307,6 +9312,7 @@
         <div class="ln-lbl">QUÉ CONTAR</div><div class="ln-ops">${op('contar','favor','A favor',dpLnContar==='favor')}${op('contar','contra','En contra',dpLnContar==='contra')}${op('contar','total','Total',dpLnContar==='total')}</div>
         <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}${op('condicion','misma','Misma condición',dpLnCondicion==='misma')}</div>
         <div class="ln-hoja-ayuda">${nombreCorto(fx.teams.home.name,fx.teams.home.id)}: solo sus partidos de <b>local</b> · ${nombreCorto(fx.teams.away.name,fx.teams.away.id)}: solo de <b>visitante</b></div>
+        <div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('competicion','todas','Todas',dpLnCompeticion==='todas')}${op('competicion','misma',(fx.league&&fx.league.name)||'Misma competición',dpLnCompeticion==='misma')}</div>
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',dpLnCantidad===5)}${op('cantidad',10,'Últimos 10',dpLnCantidad===10)}${op('cantidad',20,'Últimos 20',dpLnCantidad===20)}</div>
         <button class="ln-hoja-ok" onclick="dpLnAbrirHoja(false)">Ver ${cantidad} partido${cantidad===1?"":"s"}</button>
       </div>`;
