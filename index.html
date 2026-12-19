@@ -3411,7 +3411,7 @@
     }
     .calfav-dia-escudo{ position:relative; margin-top:12px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; }
     .calfav-dia-escudo img{ width:28px; height:28px; object-fit:contain; }
-    .calfav-dia.pasado .calfav-dia-escudo{ opacity:0.5; filter:grayscale(0.4); }
+    .calfav-dia.pasado .calfav-dia-escudo{ opacity:0.6; }
     .calfav-dia-mas{ position:absolute; right:-9px; top:-5px; min-width:16px; height:16px; border-radius:8px; background:var(--menta); color:#05261B; font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 3px; }
     .calfav-dia-hora{ font-size:9.5px; font-weight:800; color:#fff; }
     .calfav-dia-res{ font-family:var(--font-display); font-size:10px; font-weight:800; }
@@ -3431,7 +3431,7 @@
     .calfav-entrada::before{ top:-9px; } .calfav-entrada::after{ bottom:-9px; }
     .calfav-entrada-cuerpo{ flex:1; min-width:0; padding:12px 14px; }
     .calfav-entrada-sup{ font-size:10px; font-weight:800; letter-spacing:0.14em; color:#8A7F66; }
-    .calfav-entrada-equipos{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .calfav-entrada-equipos{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .calfav-entrada-eq{ display:flex; align-items:center; gap:6px; min-width:0; }
     .calfav-entrada-eq img{ width:26px; height:26px; object-fit:contain; flex-shrink:0; }
     .calfav-entrada-eq b{ font-family:var(--font-display); font-size:17px; font-weight:800; white-space:nowrap; }
@@ -14785,7 +14785,6 @@
       let mi=esLocal?f.goals.home:f.goals.away, ri=esLocal?f.goals.away:f.goals.home;
       let hayGoles=!(mi===null||mi===undefined||ri===null||ri===undefined);
       let jornadaTxt = f._deporte==='americano' ? (f._semana||null) : formatearJornada(f.league.round);
-      let fechaTxt=new Date(f.fixture.date).toLocaleDateString('es-AR',{weekday:'long', day:'numeric'}).toUpperCase();
       let talon;
       if(estado!=='NS' && hayGoles){
         let res=mi>ri?"g":(mi<ri?"p":"e");
@@ -14798,7 +14797,6 @@
       return `
         <div class="calfav-entrada" onclick="calFavAbrirPartido('${f.fixture.id}')">
           <div class="calfav-entrada-cuerpo">
-            <div class="calfav-entrada-sup">ENTRADA · ${fechaTxt}</div>
             <div class="calfav-entrada-equipos">${eq(f.teams.home)}<span class="calfav-entrada-vs">vs</span>${eq(f.teams.away)}</div>
             <div class="calfav-entrada-sub">${[f.league.name, jornadaTxt].filter(Boolean).join(" · ").toUpperCase()}</div>
           </div>
