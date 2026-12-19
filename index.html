@@ -3133,7 +3133,9 @@
     .liga-bandera, .liga-bandera-icono{ width:18px; height:18px; margin-right:8px; }
     .liga-barra-deporte svg{ width:14px; height:14px; }
     .fila-wrap{ padding:0; gap:6px; }
-    .fila-wrap:last-child{ border-bottom:none; }
+    /* La línea divide solo dos partidos seguidos: nunca queda una suelta antes de la próxima liga. */
+    .fila-wrap{ border-bottom:none; }
+    .fila-wrap + .fila-wrap{ border-top:1px solid var(--border); }
     .fila-partido{ min-height:0; padding:5px 2px 5px 0; row-gap:1px; grid-template-columns:24px 1fr auto auto; }
     .fp-fav-estrella{ font-size:18px; }
     .fp-nombre{ font-size:14px; line-height:20px; }
