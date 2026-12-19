@@ -3155,6 +3155,90 @@
     .nav-inferior-btn{ height:30px; font-size:12.5px; padding:0 11px; }
     #btnAbrirFiltros, #navInferiorPartidos > button:last-child{ width:32px; height:32px; }
     main{ padding-top:0.4em; }
+
+    /* ===== Tanda 2: Bets ===== */
+    body[data-tab="mercados"] header{ border-radius:0; }
+    body[data-tab="mercados"] header::after{ background:var(--navy); }
+    body[data-tab="mercados"] .bets-header-c{
+      margin:-0.4em -0.7em 0.9em; padding:6px 14px 14px; background:var(--navy);
+      border-radius:0 0 26px 26px; justify-content:stretch;
+    }
+    body[data-tab="mercados"] .bets-vista{ flex:1; background:var(--navy-chip); border:none; border-radius:14px; padding:4px; }
+    body[data-tab="mercados"] .bets-vista button{ flex:1; min-height:36px; color:var(--navy-dim); font-size:14px; font-weight:600; border-radius:11px; }
+    body[data-tab="mercados"] .bets-vista button.activo{ background:#fff; color:var(--navy); font-weight:700; }
+    .bets-boleto{ background:#fff; border:1px solid var(--border); border-radius:16px; }
+    .bets-punto{ border-color:#C3CAD4; }
+    .bets-fila{ background:var(--bg-elev1); border:none; border-left:3px solid var(--text-faint); }
+    .bets-fila.v-arrancar{ border-left-color:rgba(217,154,0,0.5); }
+    .bets-chip.v-arrancar{ background:var(--border); }
+    .bets-grupo-titulo.hoy{ color:var(--text); }
+    .bets-grupo-titulo i{ background:var(--border); }
+    .bets-link-agregar{ color:var(--menta-ink); text-align:left; padding:0.7em 0.2em 0.2em; font-size:14px; }
+
+    /* ===== Tanda 2: Picks ===== */
+    body[data-tab="tipster"] header{ border-radius:0; }
+    body[data-tab="tipster"] header::after{ background:var(--navy); }
+    body[data-tab="tipster"] .tip-picker{
+      margin:-0.4em -0.7em 18px; padding:6px 14px 16px; background:var(--navy); border-radius:0 0 26px 26px; gap:8px;
+    }
+    .tip-pill{ height:38px; padding:0 14px 0 6px; background:var(--navy-chip); border:none; color:#fff; font-size:14px; font-weight:600; border-radius:999px; }
+    .tip-pill.activo{ background:#fff; color:var(--navy); border:none; font-weight:700; }
+    .tip-pill-avatar{ width:26px; height:26px; background:var(--menta); color:#05261B; font-size:13px; }
+    .tip-pill.activo .tip-pill-avatar{ background:var(--navy); color:#fff; }
+    .tip-rank-fila{ background:var(--bg-elev1); border:none; border-radius:14px; }
+    .tip-rank-avatar{ background:var(--menta); color:#05261B; }
+    .tip-rank-nombre{ font-size:15px; }
+    .tip-rank-metrica-label{ font-size:10px; font-weight:700; letter-spacing:0.06em; }
+    .tip-rank-metrica-valor{ font-size:16px; }
+    .tip-historial{ background:var(--bg-elev1); border:none; }
+    .pick-card{ background:var(--bg-elev1); border:none; border-radius:16px; }
+    .pick-liga-barra{ background:none; border-left:none; color:var(--text-faint); padding:6px 16px 0; font-size:11px; }
+    .pick-autor-avatar{ background:var(--menta); color:#05261B; }
+    .pick-pronostico{ color:var(--green); font-size:15px; }
+    .pick-equipos{ font-size:17px; }
+    .pick-primaria-box{ background:#fff; border:none; border-radius:12px; text-align:left; padding:8px 10px; }
+    .pick-primaria-label{ font-size:10px; font-weight:700; letter-spacing:0.06em; }
+    .pick-primaria-box.cuota .pick-primaria-valor{ font-size:20px; }
+    .pick-footer{ background:none; border-top:none; padding:4px 14px 12px; }
+    .pick-publicado{ font-size:11px; }
+    .pick-agregar-btn{ background:var(--menta-soft); color:var(--menta-ink); border-radius:999px; padding:8px 13px; font-size:13px; font-weight:700; }
+    .tip-ver-finalizados{ background:none; border:1px solid var(--border); border-radius:12px; font-size:13px; font-weight:600; }
+    .pick-finalizado{ background:none; border:none; border-bottom:1px solid var(--border); border-radius:0; }
+    .segmentado{ background:var(--border); border:none; border-radius:11px; padding:3px; }
+    .segmento-btn{ border-radius:8px; }
+    .segmento-btn.active{ background:#fff; color:var(--text); box-shadow:0 1px 2px rgba(14,27,44,0.12); }
+    .bank-stats-row .stat{ background:none; border:none; }
+
+    /* ===== Tanda 2: Bank ===== */
+    body[data-tab="bank"] header{ border-radius:0; }
+    body[data-tab="bank"] header::after{ background:var(--navy); }
+    body[data-tab="bank"] .bank-consolidado{
+      margin:-0.4em -0.7em 0; border:none; border-radius:0 0 26px 26px; box-shadow:none;
+      background:var(--navy); color:#fff; padding:2px 8px 12px;
+    }
+    .bank-consolidado .mercado-header{ background:none; border-bottom:none; }
+    .bank-consolidado .mercado-header h3{ color:var(--navy-dim); font-family:'Inter',sans-serif; font-size:11px; font-weight:700; letter-spacing:0.12em; }
+    .bank-consolidado .info-btn{ color:var(--navy-dim); }
+    .bank-consolidado .bank-total{ font-size:2.4em; letter-spacing:-0.02em; }
+    .bank-consolidado .bank-positivo{ color:var(--menta); }
+    .bank-consolidado .bank-negativo{ color:#FF7088; }
+    .bank-consolidado .bank-profit-linea{ color:var(--navy-dim); font-size:14px; font-weight:500; }
+    .bank-consolidado .bank-profit-linea span{ font-weight:700; }
+    .bank-consolidado .mini-metrica{ background:none; border:none; text-align:right; padding:0.15em 0; min-width:0; }
+    .bank-consolidado .mini-metrica-label{ color:var(--navy-dim); justify-content:flex-end; font-weight:700; font-size:10px; }
+    .bank-consolidado .mini-metrica-valor{ color:#fff; font-size:17px; font-weight:800; }
+    .bank-por-casa{ margin:16px 0 14px; }
+    .bank-por-casa-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .bank-por-casa-titulo{ font-family:var(--font-display); font-size:17px; font-weight:700; }
+    .bank-casa-agregar{ height:30px; border:none; background:var(--menta-soft); color:var(--menta-ink); border-radius:999px; padding:0 12px; font-family:'Inter',sans-serif; font-size:13px; font-weight:700; }
+    .bank-casa-barra{ display:flex; height:32px; gap:2px; border-radius:10px; overflow:hidden; }
+    .bank-casa-tramo{ border:none; padding:0; min-width:4px; font-family:var(--font-display); font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; }
+    .bank-casa-vacia{ flex:1; display:flex; align-items:center; justify-content:center; background:var(--bg-elev2); color:var(--text-faint); font-size:12px; }
+    .bank-casa-leyenda{ display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:9px; }
+    .bank-casa-ref{ display:flex; align-items:center; gap:5px; border:none; background:none; padding:0; font-family:'Inter',sans-serif; font-size:12px; font-weight:600; color:var(--text-dim); }
+    .bank-casa-ref i{ width:9px; height:9px; border-radius:3px; }
+    .mercado{ box-shadow:none; background:var(--bg-elev1); border:none; border-radius:16px; }
+    .mercado-header, .mercado-header-flex{ background:none; border-bottom:none; }
     .fila-partido{ padding:3px 2px 3px 0; }
     .fp-nombre{ line-height:19px; }
     .fp-marcador{ line-height:19px; }
@@ -8365,9 +8449,9 @@
         html+=`<div class="grafico-caja-eq">
         <p class="grafico-titulo-eq">Cronología del mercado</p>
         <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:130px;display:block;">
-          <line x1="${padX}" y1="20" x2="${w}" y2="20" stroke="#232D38" stroke-width="1"/>
-          <line x1="${padX}" y1="65" x2="${w}" y2="65" stroke="#232D38" stroke-width="1"/>
-          <line x1="${padX}" y1="110" x2="${w}" y2="110" stroke="#232D38" stroke-width="1"/>
+          <line x1="${padX}" y1="20" x2="${w}" y2="20" stroke="#E6EAF0" stroke-width="1"/>
+          <line x1="${padX}" y1="65" x2="${w}" y2="65" stroke="#E6EAF0" stroke-width="1"/>
+          <line x1="${padX}" y1="110" x2="${w}" y2="110" stroke="#E6EAF0" stroke-width="1"/>
           <text x="${padX-4}" y="23" font-size="8" fill="#54606C" text-anchor="end" font-family="JetBrains Mono, monospace">${max}</text>
           <text x="${padX-4}" y="68" font-size="8" fill="#54606C" text-anchor="end" font-family="JetBrains Mono, monospace">${Math.round(max/2)}</text>
           <text x="${padX-4}" y="113" font-size="8" fill="#54606C" text-anchor="end" font-family="JetBrains Mono, monospace">0</text>
@@ -8928,7 +9012,7 @@
             <g>${barrasHtml}</g>
             <line x1="${xJusta.toFixed(1)}" y1="0" x2="${xJusta.toFixed(1)}" y2="${h-padBottom}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="3,3"/>
             <text x="${xJusta.toFixed(1)}" y="8" text-anchor="middle" font-size="9" font-weight="800" fill="var(--text)" font-family="JetBrains Mono, monospace">${d.fair_line}</text>
-            <line x1="0" y1="${h-padBottom}" x2="${w}" y2="${h-padBottom}" stroke="#232D38" stroke-width="1"/>
+            <line x1="0" y1="${h-padBottom}" x2="${w}" y2="${h-padBottom}" stroke="#E6EAF0" stroke-width="1"/>
           </svg>
         </div>`;
       }
@@ -15780,7 +15864,7 @@
       let lineasEje="", etiquetasEje="";
       for(let val=ejeLo; val<=ejeHi; val+=paso){
         let y=yDe(val);
-        lineasEje+=`<line x1="${padEjeIzq}" y1="${y.toFixed(1)}" x2="${w}" y2="${y.toFixed(1)}" stroke="#232D38" stroke-width="1"/>`;
+        lineasEje+=`<line x1="${padEjeIzq}" y1="${y.toFixed(1)}" x2="${w}" y2="${y.toFixed(1)}" stroke="#E6EAF0" stroke-width="1"/>`;
         etiquetasEje+=`<text x="${(padEjeIzq-6).toFixed(1)}" y="${(y+2.5).toFixed(1)}" font-size="7.5" fill="#8A96A3" text-anchor="end" font-family="JetBrains Mono, monospace">${val===0?"0":formatoK(val)}</text>`;
       }
 
@@ -15794,7 +15878,7 @@
         let alturaBarra=Math.max(Math.abs(yCero-yTope),1);
         let anchoReal=conArea?Math.max(anchoBarra-anchoBarra*0.45,1):Math.max(anchoBarra-2,1);
         let xReal=conArea?(x+(anchoBarra-anchoReal)/2):(x+1);
-        return `<rect x="${xReal.toFixed(1)}" y="${rectY.toFixed(1)}" width="${anchoReal.toFixed(1)}" height="${alturaBarra.toFixed(1)}" rx="1.5" fill="${v>=0?'#34D399':'#FF5C5C'}" opacity="${conArea?0.55:1}"/>`;
+        return `<rect x="${xReal.toFixed(1)}" y="${rectY.toFixed(1)}" width="${anchoReal.toFixed(1)}" height="${alturaBarra.toFixed(1)}" rx="1.5" fill="${v>=0?'#00B884':'#FF3B5C'}" opacity="${conArea?0.55:1}"/>`;
       }).join("");
 
       // Etiquetas de fecha debajo del eje (igual que antes)
@@ -17822,6 +17906,29 @@
       }
     }
 
+    // 19/12 rediseño: "Bank por casa" = una sola barra repartida por casa, con el monto en K
+    // adentro de cada color (sin número si el tramo es angosto) y la leyenda abajo.
+    // Tocar un tramo abre las acciones de esa casa, igual que las cajitas de antes.
+    const COLORES_CASA=['#00D49A','#0E1B2C','#7C5CFF','#FF9F43','#4DB8FF','#FF5C8A','#2BB673','#C08B2C'];
+    const TINTA_CASA={'#00D49A':'#05261B','#0E1B2C':'#FFFFFF','#7C5CFF':'#FFFFFF','#FF9F43':'#3A1F00','#4DB8FF':'#04263F','#FF5C8A':'#FFFFFF','#2BB673':'#FFFFFF','#C08B2C':'#FFFFFF'};
+    function colorDeCasa(i){ return COLORES_CASA[i%COLORES_CASA.length]; }
+    function barraBankPorCasa(){
+      let items=casas.map((c,i)=>({c, v:Math.max(0,bankActualCasa(c)), color:colorDeCasa(i)}));
+      let tot=items.reduce((a,x)=>a+x.v,0);
+      let tramos = tot>0
+        ? items.filter(x=>x.v>0).map(x=>{
+            let pct=x.v/tot*100;
+            return `<button class="bank-casa-tramo" style="width:${pct.toFixed(2)}%;background:${x.color};color:${TINTA_CASA[x.color]||'#fff'}" onclick="abrirModalCasaAccion('${x.c.id}')" aria-label="${x.c.nombre}: ${formatoK(x.v)}">${pct>=9?formatoK(x.v):""}</button>`;
+          }).join("")
+        : `<div class="bank-casa-vacia">${casas.length?"Sin saldo en las casas":"Todavía no agregaste casas"}</div>`;
+      let leyenda=items.map(x=>`<button class="bank-casa-ref" onclick="abrirModalCasaAccion('${x.c.id}')"><i style="background:${x.color}"></i>${x.c.nombre}</button>`).join("");
+      return `<div class="bank-por-casa">
+        <div class="bank-por-casa-head"><span class="bank-por-casa-titulo">Bank por casa</span><button class="bank-casa-agregar" onclick="abrirModalCasa()">+ Casa</button></div>
+        <div class="bank-casa-barra">${tramos}</div>
+        ${items.length?`<div class="bank-casa-leyenda">${leyenda}</div>`:""}
+      </div>`;
+    }
+
     function renderBank(){
       let cont=document.getElementById("bankContenido");
       if(!cont) return;
@@ -17865,15 +17972,7 @@
           </div>
         </div>
 
-        <div class="bank-casas-fila">
-          ${casasVisibles.map(c=>`
-            <button class="casa-mini-box" onclick="abrirModalCasaAccion('${c.id}')">
-              <div class="casa-mini-nombre">${c.nombre}</div>
-              <div class="casa-mini-valor">${formatoK(bankActualCasa(c))}</div>
-            </button>`).join("")}
-          ${casasExtra>0?`<div class="casa-mini-box casa-mini-extra">+${casasExtra} más</div>`:""}
-          <button class="casa-mini-box casa-mini-agregar" onclick="abrirModalCasa()">+ Casa</button>
-        </div>
+        ${barraBankPorCasa()}
 
         <div class="mercado">
           <div class="mercado-header-flex">
