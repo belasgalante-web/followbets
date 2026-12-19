@@ -3391,8 +3391,10 @@
     .calfav-noche .calfav-flecha{ width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.09); border:none; color:#fff; font-size:18px; }
     /* fila de escudos: con aire arriba y abajo para que el aro nunca quede cortado */
     .calfav-noche .calfav-chips{ gap:12px; padding:5px 4px 8px; margin:-5px -4px 0; }
-    .calfav-noche .calfav-chip{ width:46px; height:46px; padding:7px; background:#fff; border:none; box-shadow:0 0 0 2px rgba(255,255,255,0.12); opacity:0.45; }
-    .calfav-noche .calfav-chip.activo{ opacity:1; box-shadow:0 0 0 2px rgba(255,255,255,0.25); }
+    .calfav-noche .calfav-chip{ width:46px; height:46px; padding:6px; background:rgba(255,255,255,0.06); border:none; box-shadow:0 0 0 1.5px rgba(255,255,255,0.14); opacity:0.45; }
+    /* sin fondo blanco (pedido de Daniel): un halo claro finito separa los escudos oscuros del fondo */
+    .calfav-noche .calfav-chip img, .calfav-dia-escudo img{ filter:drop-shadow(0 0 1px rgba(255,255,255,0.55)) drop-shadow(0 1px 3px rgba(0,0,0,0.35)); }
+    .calfav-noche .calfav-chip.activo{ opacity:1; box-shadow:0 0 0 1.5px rgba(255,255,255,0.28); }
     .calfav-noche .calfav-chip-add{ width:46px; height:46px; background:transparent; border:1.5px dashed rgba(255,255,255,0.35); color:#fff; font-size:22px; }
     .calfav-noche .calfav-semana{ padding:10px 14px 6px; }
     .calfav-noche .calfav-semana span{ color:#4E6380; font-size:11px; }
@@ -3407,9 +3409,9 @@
       background:radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--eq, #00D49A) 70%, transparent) 0, transparent 70%), rgba(255,255,255,0.05);
       box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);
     }
-    .calfav-dia-escudo{ position:relative; margin-top:13px; width:28px; height:28px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px rgba(255,255,255,0.25); }
-    .calfav-dia-escudo img{ width:21px; height:21px; object-fit:contain; }
-    .calfav-dia.pasado .calfav-dia-escudo{ opacity:0.45; box-shadow:none; }
+    .calfav-dia-escudo{ position:relative; margin-top:12px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; }
+    .calfav-dia-escudo img{ width:28px; height:28px; object-fit:contain; }
+    .calfav-dia.pasado .calfav-dia-escudo{ opacity:0.5; filter:grayscale(0.4); }
     .calfav-dia-mas{ position:absolute; right:-9px; top:-5px; min-width:16px; height:16px; border-radius:8px; background:var(--menta); color:#05261B; font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 3px; }
     .calfav-dia-hora{ font-size:9.5px; font-weight:800; color:#fff; }
     .calfav-dia-res{ font-family:var(--font-display); font-size:10px; font-weight:800; }
