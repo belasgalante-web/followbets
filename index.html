@@ -3034,7 +3034,9 @@
 
     /* Navegación principal abajo */
     .nav-tabs{
-      position:fixed; left:0; right:0; bottom:0; z-index:66;
+      /* z 64: por debajo de TODAS las ventanas (las más bajas usan 65/66) y por encima del
+         detalle de partido (60), que sigue mostrando la barra. */
+      position:fixed; left:0; right:0; bottom:0; z-index:64;
       display:flex; background:#fff; border-top:1px solid var(--border);
       padding:6px 8px calc(10px + env(safe-area-inset-bottom, 0));
     }
@@ -3325,7 +3327,7 @@
     /* ===== Tanda 3: hojas (ticket, agregar apuesta y demás ventanas) ===== */
     .overlay{ z-index:75; align-items:flex-end; padding:0; background:rgba(14,27,44,0.55); }
     .modal{
-      max-width:520px; max-height:92vh; background:#fff; border:none; border-radius:28px 28px 0 0;
+      max-width:520px; max-height:calc(100vh - var(--header-h) - 12px); max-height:calc(100dvh - var(--header-h) - 12px); background:#fff; border:none; border-radius:28px 28px 0 0;
       padding:0.6em 1.25em 0; box-shadow:0 -10px 40px rgba(14,27,44,0.25); position:relative;
     }
     .modal::before{ content:''; display:block; width:40px; height:5px; border-radius:3px; background:var(--border); margin:0 auto 12px; }
