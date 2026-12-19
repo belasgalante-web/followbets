@@ -15875,6 +15875,28 @@
       return scoreboard + `<p class="bets-detalle-frase">${frase}</p>`;
     }
 
+    // Una apuesta marcada a mano mientras su partido sigue en juego sigue a la vista (en su
+    // tarjeta de partido) hasta que termine, para poder deshacerla (19/12).
+    function betsManualEnJuego(it){ return !!(it.ver && it.ver.manual && it.p && !betsEsFinal(it.p) && it.m.categoria!=='futuro'); }
+
+    // Sin estadísticas en vivo (19/12, pedido de Daniel): si ya sabe cómo salió, la marca él.
+    function marcarSinSeguimientoHtml(m,i,p){
+      return `<p class="bets-detalle-frase">Este partido no tiene estadísticas en vivo, así que no podemos seguir "${m.tipoLabel||m.label}" solos. Si ya sabés cómo salió, marcalo:</p>
+        <div class="bets-manual-botones">
+          <button class="bets-manual-btn v-cobrada" onclick="event.stopPropagation(); marcarLegManual(${i},'ganada')">Se cumplió</button>
+          <button class="bets-manual-btn v-perdida" onclick="event.stopPropagation(); marcarLegManual(${i},'perdida')">No se cumplió</button>
+          <button class="bets-manual-btn v-push" onclick="event.stopPropagation(); marcarLegManual(${i},'anulada')">Nula</button>
+        </div>
+        <p class="bets-detalle-verif">${betsEsFinal(p)?'Pasa a Bank con ese resultado.':'Queda marcada así y pasa a Bank cuando termine el partido. Mientras tanto la podés deshacer.'}</p>`;
+    }
+    function manualMarcadoHtml(m,i,p){
+      let txt={ganada:'se cumplió',perdida:'no se cumplió',anulada:'nula'}[m.estadoManual]||m.estadoManual;
+      return `<p class="bets-detalle-frase">La marcaste a mano: <b>${txt}</b>.${p&&!betsEsFinal(p)?' Pasa a Bank cuando termine el partido.':''}</p>
+        <div class="bets-manual-botones">
+          <button class="bets-manual-btn" style="color:var(--text-dim);" onclick="event.stopPropagation(); marcarLegManual(${i},null)">Deshacer</button>
+        </div>`;
+    }
+
     // Apuesta terminada sin dato de la API: Daniel elige el resultado (29/11).
     function marcarManualHtml(m,i){
       let nunca=TIPOS_SIN_DATO_API.includes(m.tipo);
@@ -15919,7 +15941,9 @@
       let esLinea=!m.categoria || m.categoria==='linea' || m.categoria==='jugador';
       let cuerpo = m.categoria==='futuro' ? marcarFuturoHtml(m,i)
         : !p ? `<p class="bets-detalle-frase">Sin datos del partido todavía.</p>`
+        : ver.manual ? manualMarcadoHtml(m,i,p)
         : ver.estado==='sin_dato_final' ? marcarManualHtml(m,i)
+        : (ver.estado==='sin_seguimiento' && p.status!=='NS') ? marcarSinSeguimientoHtml(m,i,p)
         : (esLinea ? detalleLineaHtml(m,p,ver) : detalleResultadoHtml(m,p,ver));
       let comboHtml="";
       if(item.comboId && item.hermanos.length){
@@ -16104,7 +16128,8 @@
       // Una apuesta ya resuelta (Ganada/Perdida/Push) no se puede expandir más — el partido
       // terminó y no hay nada nuevo que seguir mirando ahí. El tacho de eliminar, que antes
       // solo aparecía en el detalle, pasa directo a la fila colapsada para seguir siendo accesible.
-      let esResuelto = ['cobrada','perdida','push'].includes(item.estado);
+      // Marcada a mano con el partido todavía en juego: se puede abrir para deshacer (19/12).
+      let esResuelto = ['cobrada','perdida','push'].includes(item.estado) && !betsManualEnJuego(item);
       let expandido = !esResuelto && apuestasFilaExpandida===clave;
       let info=VEREDICTO_INFO[item.estado];
       let {m,p,ver}=item;
@@ -16293,8 +16318,8 @@
       if(betsFiltroBoleto && !boletos[betsFiltroBoleto]) betsFiltroBoleto=null;
       let opts={boletos};
 
-      let activos=items.filter(it=>!['cobrada','perdida','push'].includes(it.estado));
-      let resueltos=items.filter(it=>['cobrada','perdida','push'].includes(it.estado));
+      let activos=items.filter(it=>!['cobrada','perdida','push'].includes(it.estado) || betsManualEnJuego(it));
+      let resueltos=items.filter(it=>['cobrada','perdida','push'].includes(it.estado) && !betsManualEnJuego(it));
 
 
       let html=`
