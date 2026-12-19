@@ -14186,7 +14186,7 @@
 
       partidos.forEach(f=>{
         let datos=equipoDatos.statsPorFixture[f.fixture.id];
-        let esLocal=f.teams.home.id===jugadorActual.equipoId;
+        let esLocal=String(f.teams.home.id)===String(jugadorActual.equipoId); // el id puede llegar como texto (buscador, plantel): comparar como texto
         let rival=esLocal?f.teams.away:f.teams.home;
         let statsEquipo=(datos.players||[]).find(p=>p.team && String(p.team.id)===String(jugadorActual.equipoId));
         let jug=statsEquipo?(statsEquipo.players||[]).find(p=>String(p.player.id)===String(jugadorActual.id)):null;
