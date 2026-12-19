@@ -3379,6 +3379,40 @@
     .menu-perfil-item.peligro{ color:var(--red); border-bottom:none; }
     .menu-perfil-item.peligro svg{ background:rgba(255,59,92,0.1); color:var(--red); }
 
+    /* Pantallas completas (equipo, liga, jugador, calendario…): "← Volver" como pastilla */
+    .equipo-volver{ display:inline-flex; height:34px; padding:0 14px 0 10px; border-radius:999px; background:var(--bg-elev2); color:var(--text); font-size:14px; font-weight:600; }
+    /* Calendario de equipos favoritos */
+    .calfav-header{ background:var(--navy); border-bottom:none; border-radius:0 0 26px 26px; padding:14px 16px 18px; }
+    .calfav-header .equipo-volver{ background:var(--navy-chip); color:#fff; }
+    .calfav-titulo{ color:#fff; font-size:24px; font-weight:800; letter-spacing:-0.01em; margin:6px 0 14px; }
+    .calfav-chips{ gap:10px; }
+    .calfav-chip{ width:52px; height:52px; padding:7px; background:#fff; border:none; box-shadow:0 0 0 2px var(--navy-chip); }
+    .calfav-chip.activo{ box-shadow:0 0 0 3px var(--menta); }
+    .calfav-chip-add{ width:52px; height:52px; background:var(--navy-chip); border:1.5px dashed rgba(255,255,255,0.35); color:#fff; font-size:22px; }
+    .calfav-mesnav{ padding:18px 16px 10px; }
+    .calfav-mesnav-titulo{ font-size:20px; font-weight:800; text-transform:none; letter-spacing:-0.01em; }
+    .calfav-mesnav-titulo::first-letter{ text-transform:uppercase; }
+    .calfav-flecha{ width:36px; height:36px; border-radius:50%; background:var(--bg-elev2); border:none; color:var(--text); font-size:18px; }
+    .calfav-semana span{ font-size:11px; }
+    .calfav-grid{ gap:4px; padding:0 12px 10px; }
+    .calfav-dia{ border-radius:14px; padding:5px 0 4px; aspect-ratio:auto; min-height:62px; }
+    .calfav-dia.pasado{ background:none; }
+    .calfav-dia.pasado .calfav-dia-num{ color:var(--text-faint); }
+    .calfav-dia-num{ width:34px; height:34px; font-size:15px; font-family:var(--font-display); font-weight:700; }
+    .calfav-dia:has(.calfav-dia-escudos img){ background:var(--bg-elev1); }
+    .calfav-dia.hoy .calfav-dia-num{ border:2px solid var(--navy); }
+    .calfav-dia.seleccionado .calfav-dia-num{ background:var(--navy); color:#fff; border-color:var(--navy); }
+    .calfav-dia.seleccionado.pasado{ background:var(--bg-elev1); }
+    .calfav-dia.seleccionado.pasado .calfav-dia-num{ color:#fff; }
+    .calfav-dia-escudos img{ width:20px; height:20px; }
+    .calfav-dia-extra{ color:var(--text-dim); }
+    .calfav-detalle{ padding:6px 16px 28px; }
+    .calfav-detalle-titulo{ font-family:var(--font-display); font-size:18px; font-weight:800; letter-spacing:-0.01em; text-transform:none; color:var(--text); margin:4px 2px 4px; }
+    .calfav-partido{ background:var(--bg-elev1); border:none; border-radius:16px; padding:12px 14px; }
+    .calfav-partido-titulo{ font-family:var(--font-display); font-size:16px; font-weight:700; }
+    .calfav-partido-hora{ color:var(--text); font-size:16px; }
+    .calfav-dia-vacio{ margin:2px 2px 0; font-size:14px; color:var(--text-faint); }
+
     /* ===== Tanda 2: Bank ===== */
     body[data-tab="bank"] header{ border-radius:0; }
     body[data-tab="bank"] header::after{ background:var(--navy); }
@@ -14660,7 +14694,7 @@
         fechaSelTxt=fechaSelTxt.charAt(0).toUpperCase()+fechaSelTxt.slice(1);
         html+=`<div class="calfav-detalle">
           <div class="calfav-detalle-titulo">${fechaSelTxt}</div>
-          ${partidosDelDia.map(({f,favId})=>calFavFilaPartido(f,favId)).join("")}
+          ${partidosDelDia.length?partidosDelDia.map(({f,favId})=>calFavFilaPartido(f,favId)).join(""):`<p class="calfav-dia-vacio">Ninguno de tus favoritos juega este día.</p>`}
         </div>`;
       }
 
