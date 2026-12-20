@@ -8963,7 +8963,6 @@
       let segBtn=(v,t)=>`<button class="${vista===v?"on":""}" onclick="dpH2HCambiarVista('${v}')">${t}</button>`;
       let html=`<div class="h2h-vistas-fila">
           <div class="h2h-vistas">${segBtn("mercado","Por mercado")}${segBtn("cruce","El cruce")}</div>
-          ${vista==="cruce"?`<button class="h2h-filtros-ic" onclick="dpH2HAbrirHoja(true)" aria-label="Filtros">${SLID}${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>`:""}
         </div>`;
       if(vista==="mercado") html+=`<div class="ln-top">
           <button class="ln-mercado-btn" onclick="dpH2HAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button>
