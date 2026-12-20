@@ -3661,6 +3661,18 @@
     .ln-resumen-txt{ font-size:12.5px; color:var(--text-dim); margin:0 2px 12px; }
     .ln-resumen-txt b{ color:var(--text); }
     .ln-card{ background:var(--bg-elev1); border-radius:20px; padding:14px; margin-bottom:12px; }
+    /* H2H compacto: récord en una fila y porcentajes debajo del gráfico */
+    .h2h-rec{ display:flex; align-items:center; gap:8px; margin:4px 0 10px; }
+    .h2h-rec img{ width:22px; height:22px; object-fit:contain; flex:none; }
+    .h2h-rec-barra{ flex:1; display:flex; height:22px; border-radius:6px; overflow:hidden; font-size:11.5px; font-weight:800; }
+    .h2h-rec-barra div{ display:flex; align-items:center; justify-content:center; min-width:30px; white-space:nowrap; }
+    .h2h-rec-barra .loc{ background:var(--gold); color:#2A1C00; }
+    .h2h-rec-barra .emp{ background:#75859C; color:#0B1524; }
+    .h2h-rec-barra .vis{ background:var(--blue); color:#06172F; }
+    .h2h-kpis{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px; }
+    .h2h-kpis div{ background:var(--bg-elev1); border-radius:14px; padding:10px 12px; display:flex; align-items:baseline; gap:8px; }
+    .h2h-kpis b{ font-family:var(--font-display); font-size:20px; font-weight:800; color:#fff; }
+    .h2h-kpis span{ font-size:11.5px; color:var(--text-dim); line-height:1.2; }
     .ln-cabecera{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
     .ln-stepper{ display:flex; align-items:center; gap:10px; text-align:center; }
     .ln-stepper button{ width:40px; height:40px; border-radius:50%; border:none; background:var(--bg-elev3); color:#fff; font-size:20px; font-weight:700; cursor:pointer; }
@@ -8931,8 +8943,7 @@
       let html=`<div class="ln-top">
           <button class="ln-mercado-btn" onclick="dpH2HAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}</button>
           <button class="ln-filtros-btn" onclick="dpH2HAbrirHoja(true)">${SLID}Filtros${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>
-        </div>
-        <div class="ln-resumen-txt">${resumen}</div>`;
+        </div>`;
       setTimeout(()=>h2hPintarHoja(dpH2HHojaHtml(mercadosTop, partidos.length, hayArbitroConfirmado)),0);
 
 
@@ -8941,17 +8952,19 @@
       }
 
       // ---- Bloque 1: H2H histórico ----
+      let kpisHtml="";
       let rec=dpH2HRecord(partidos, fx);
       if(rec.total>0){
-        html+=`<p class="h2h-conteo-titulo">Últimos ${rec.total} enfrentamientos directos</p>
-        <div class="h2h-record-header">
-          <div class="h2h-record-eq">${fx.teams.home.logo?`<img src="${fx.teams.home.logo}" alt="">`:""}${nombreCorto(fx.teams.home.name, fx.teams.home.id)}</div>
-          <div class="h2h-record-eq">${nombreCorto(fx.teams.away.name, fx.teams.away.id)}${fx.teams.away.logo?`<img src="${fx.teams.away.logo}" alt="">`:""}</div>
-        </div>
-        <div class="h2h-barra-3">
-          ${rec.vLocal>0?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} victoria${rec.vLocal===1?"":"s"}</div>`:""}
-          ${rec.empates>0?`<div class="emp" style="flex:${rec.empates};">${rec.empates} empate${rec.empates===1?"":"s"}</div>`:""}
-          ${rec.vVisitante>0?`<div class="vis" style="flex:${rec.vVisitante};">${rec.vVisitante} victoria${rec.vVisitante===1?"":"s"}</div>`:""}
+        // Récord compacto en una sola fila (escudo · barra · escudo), sin título, para que el
+        // gráfico principal entre sin scrollear.
+        html+=`<div class="h2h-rec">
+          ${fx.teams.home.logo?`<img src="${fx.teams.home.logo}" alt="">`:""}
+          <div class="h2h-rec-barra">
+            ${rec.vLocal>0?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} V</div>`:""}
+            ${rec.empates>0?`<div class="emp" style="flex:${rec.empates};">${rec.empates} E</div>`:""}
+            ${rec.vVisitante>0?`<div class="vis" style="flex:${rec.vVisitante};">${rec.vVisitante} V</div>`:""}
+          </div>
+          ${fx.teams.away.logo?`<img src="${fx.teams.away.logo}" alt="">`:""}
         </div>`;
 
         let pctBTTS=dpH2HPorcentaje(partidos, f=>{
@@ -8969,9 +8982,10 @@
           let tl=(amL||0)+(roL||0), tv=(amV||0)+(roV||0);
           return tl>0 && tv>0;
         });
-        html+=`<div class="promedios-grid">
-          <div class="promedio-caja"><div class="promedio-valor">${pctBTTS!==null?pctBTTS+"%":"-"}</div><div class="promedio-label">Ambos marcan</div></div>
-          <div class="promedio-caja"><div class="promedio-valor">${pctTarj!==null?pctTarj+"%":"-"}</div><div class="promedio-label">Ambos reciben tarjeta</div></div>
+        // Van debajo del gráfico (antes estaban arriba y empujaban el gráfico fuera de la pantalla).
+        kpisHtml=`<div class="h2h-kpis">
+          <div><b>${pctBTTS!==null?pctBTTS+"%":"-"}</b><span>Ambos marcan</span></div>
+          <div><b>${pctTarj!==null?pctTarj+"%":"-"}</b><span>Ambos reciben tarjeta</span></div>
         </div>`;
       }
 
@@ -9003,7 +9017,7 @@
               </div>
               <div class="ln-acierto"><div><b style="color:${pct>=50?"var(--menta-ink)":"#FF8A9C"};">${arriba}</b><span> / ${totales.length}</span></div><small>cruces por encima · <b style="color:#fff;">${pct}%</b></small></div>
             </div>
-            ${lnBarrasHtml(items, linea)}
+            ${lnBarrasHtml(items, linea, {alto:150})}
             <div class="ln-leyenda"><span><i style="background:var(--gold);"></i>${nombreCorto(fx.teams.home.name,fx.teams.home.id)}</span><span><i style="background:var(--blue);"></i>${nombreCorto(fx.teams.away.name,fx.teams.away.id)}</span><span>Escudo = quién fue local</span></div>
             <div class="ln-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">
               <div><div class="ln-lbl">${nombreCorto(fx.teams.home.name,fx.teams.home.id).toUpperCase()}</div><b style="color:var(--gold);">${promL!==null?promL.toFixed(1):"-"}</b></div>
@@ -9011,6 +9025,7 @@
               <div><div class="ln-lbl">TOTAL</div><b>${promT!==null?promT.toFixed(1):"-"}</b></div>
             </div>
           </div>
+          ${kpisHtml}
           <div class="ln-card ln-escalera">
             <div class="ln-esc-titulo"><b>Todas las líneas (total)</b><small>tocá una para verla arriba</small></div>
             ${lnEscaleraHtml(totales, linea, 'dpH2HElegirLinea')}
@@ -9319,7 +9334,7 @@
     function lnBarrasHtml(items, linea, opciones){
       opciones=opciones||{};
       let maxV=Math.max(...items.map(i=>i.valor), linea, 1)*1.12;
-      let alto=170;
+      let alto=opciones.alto||170;
       let pocos=items.length<=12;
       let yLinea=alto-(linea/maxV)*alto;
       let barras=items.map(i=>{
