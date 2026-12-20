@@ -17666,7 +17666,7 @@
         let dias=segurasDias();
         let pedidos=dias.map(off=>pedir(segurasFecha(off)));
         let pideResumenAyer=!dias.includes(-1);
-        if(pideResumenAyer) pedidos.push(pedir(segurasFecha(-1),"&solo=resumen"));
+        if(pideResumenAyer) pedidos.push(pedir(segurasFecha(-1)));
         let res=await Promise.all(pedidos);
         // Cada línea trae solo la clave de su partido: se le pega el partido completo acá.
         let unir=d=>{ if(d && Array.isArray(d.items)) d.items=d.items.filter(x=>d.partidos&&d.partidos[x.pk]).map(x=>({...x, partido:d.partidos[x.pk]})); return d; };
@@ -17676,8 +17676,8 @@
           if(d && !d.error){ seguras.datos[off]=d; if(d.completo===false) incompleto=true; }
           else if(off===0) seguras.error=true;
         });
-        if(pideResumenAyer){ let r=res[res.length-1]; if(r && !r.error) seguras.ayerResumen=r.resumen; }
-        else if(seguras.datos[-1]) seguras.ayerResumen=seguras.datos[-1].resumen;
+        if(pideResumenAyer){ let r=unir(res[res.length-1]); if(r && !r.error) seguras.ayerDatos=r; }
+        else if(seguras.datos[-1]) seguras.ayerDatos=seguras.datos[-1];
         if(!dias.includes(seguras.dia)) seguras.dia=0;
         // Si alguna lista quedó a medio armar, se sigue armando en el servidor: volver a pedir.
         if(incompleto && seguras.reintentos<8){ seguras.reintentos++; setTimeout(()=>{ seguras.cargando=false; segurasCargar(false); }, 1200); }
@@ -17775,14 +17775,20 @@
         c.innerHTML=selDia+(seguras.error?`<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudieron cargar las líneas bankers.</p>`:`<p class="partido-liga" style="text-align:center;padding:2em 0;">Buscando las líneas bankers…</p>`);
         return;
       }
+      // Hasta tener el histórico no se sabe qué líneas pasan el 80% esperado: esperar.
+      if(seguras.stats.todo===undefined || seguras.stats.todo==="cargando"){
+        c.innerHTML=selDia+`<p class="partido-liga" style="text-align:center;padding:2em 0;">Buscando las líneas bankers…</p>`;
+        return;
+      }
       let res=x=>x.resultado&&(x.resultado.estado==="ok"||x.resultado.estado==="ko");
       let resumenTxt="";
       // Resumen del día que se está mirando (y, en Hoy, cómo salió ayer).
-      if(seguras.dia===0 && seguras.ayerResumen){
-        let a=seguras.ayerResumen, tot=a.ok+a.ko;
+      let stR=seguras.stats.todo&&seguras.stats.todo!=="cargando"?seguras.stats.todo:null;
+      if(seguras.dia===0 && seguras.ayerDatos && stR){
+        let a=segResumenFiltrado(seguras.ayerDatos, stR), tot=a.ok+a.ko;
         if(tot) resumenTxt+=`<span>Ayer <b style="color:var(--menta-ink);">${a.ok} de ${tot}</b> cumplidas · ${Math.round(a.ok/tot*100)}%</span>`;
       }
-      let hr=hoy.resumen||{ok:0,ko:0};
+      let hr=stR?segResumenFiltrado(hoy, stR):{ok:0,ko:0};
       if(seguras.dia!==1 && hr.ok+hr.ko) resumenTxt+=`<span style="margin-left:auto;">${nombreDia[seguras.dia]} <b style="color:#fff;">${hr.ok} de ${hr.ok+hr.ko}</b> cumplidas${seguras.dia===-1?` · ${Math.round(hr.ok/(hr.ok+hr.ko)*100)}%`:""}</span>`;
 
       let items=hoy.items||[];
@@ -17795,7 +17801,7 @@
       let stE=seguras.stats.todo&&seguras.stats.todo!=="cargando"?seguras.stats.todo:null;
       let espDe=x=>{ if(x._esp===undefined) x._esp=stE?segEsperado(x, stE):null; return x._esp; };
       let ocultadas=0;
-      if(stE && seguras.ocultarBajas){ let antes=lista.length; lista=lista.filter(x=>{ let e=espDe(x); return !e || e.p>=75; }); ocultadas=antes-lista.length; }
+      if(stE){ let antes=lista.length; lista=lista.filter(x=>segPasaEsperado(x, stE)); ocultadas=antes-lista.length; }
       if(stE) lista=lista.slice().sort((a,b)=>{ let ea=espDe(a), eb=espDe(b); let pa=ea?ea.p:74.5, pb=eb?eb.p:74.5; return pb-pa || b.puntaje-a.puntaje; });
       let estadoDe=x=>x.resultado&&x.resultado.estado==="ok"?"ok":x.resultado&&x.resultado.estado==="ko"?"ko":"pend";
       let conteo={ok:0,ko:0,pend:0}; lista.forEach(x=>conteo[estadoDe(x)]++);
@@ -17819,7 +17825,7 @@
           <button class="seg-filtros-btn" onclick="segurasAbrirStats()" aria-label="Rendimiento de los bankers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-7"/></svg></button>
           <button class="seg-filtros-btn" onclick="segurasAbrirHoja(true)" aria-label="Filtros"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>${filtrosActivos?`<i></i>`:""}</button>
         </div>`;
-      let txtOcultas=ocultadas?` · <span>${ocultadas} ocultas (menos de 75%)</span>`:"";
+      let txtOcultas="";
       if(filtrosActivos){
         let partes=[];
         if(seguras.filtroRes!=="todas") partes.push({ok:"Cumplidas",ko:"No cumplidas",pend:"Pendientes"}[seguras.filtroRes]);
@@ -17840,7 +17846,6 @@
           <div class="ln-lbl">RESULTADO</div><div class="ln-ops">${op("res","todas","Todas",seguras.filtroRes==="todas")}${op("res","pend","Pendientes",seguras.filtroRes==="pend")}${op("res","ok","Cumplidas",seguras.filtroRes==="ok")}${op("res","ko","No cumplidas",seguras.filtroRes==="ko")}</div>
           ${(hayNfl&&hayF)?`<div class="ln-lbl">DEPORTE</div><div class="ln-ops">${op("dep","todos","Todos",seguras.filtroDep==="todos")}${op("dep","futbol","Fútbol",seguras.filtroDep==="futbol")}${op("dep","nfl","NFL",seguras.filtroDep==="nfl")}</div>`:""}
           <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${op("mer","todos","Todos",seguras.filtroMer==="todos")}${SEG_MERCADOS_CHIP.filter(m=>mercadosPresentes.has(m.k)).map(m=>op("mer",m.k,m.t,seguras.filtroMer===m.k)).join("")}</div>
-          <div class="ln-lbl">% ESPERADO</div><div class="ln-ops">${`<button class="ln-op${seguras.ocultarBajas?" activo":""}" onclick="segurasOcultarBajas(true)">Ocultar menos de 75%</button><button class="ln-op${!seguras.ocultarBajas?" activo":""}" onclick="segurasOcultarBajas(false)">Mostrar todas</button>`}</div>
           <button class="ln-hoja-ok" onclick="segurasAbrirHoja(false)">Ver ${lista.length} línea${lista.length===1?"":"s"}</button>
         </div>`:"";
       let raiz=document.getElementById("segHojaRaiz");
@@ -17923,6 +17928,20 @@
       }
       return null;
     }
+    // Solo se muestran (y solo cuentan en los resúmenes) las líneas con % esperado de 80% o
+    // más (Daniel, 20/12/2026). Fútbol sin histórico suficiente: no se muestra. NFL todavía
+    // no tiene histórico: se muestra.
+    const SEG_UMBRAL_ESPERADO=80;
+    function segPasaEsperado(it, st){
+      if(it.partido.deporte!=="futbol") return true;
+      if(it._esp===undefined) it._esp=segEsperado(it, st);
+      return !!it._esp && it._esp.p>=SEG_UMBRAL_ESPERADO;
+    }
+    function segResumenFiltrado(d, st){
+      let r={ok:0,ko:0};
+      ((d&&d.items)||[]).forEach(x=>{ if(!segPasaEsperado(x, st)) return; if(x.resultado&&x.resultado.estado==="ok") r.ok++; else if(x.resultado&&x.resultado.estado==="ko") r.ko++; });
+      return r;
+    }
     function segEsperadoHtml(it, st){
       let e=segEsperado(it, st);
       if(!e) return "";
@@ -17998,7 +18017,7 @@
           if(peores.length) html+=`<div class="ln-lbl" style="margin:14px 4px 6px;">MENOS PREVISIBLES</div><div class="seg-st-card">${peores.map((x)=>filaEq(x,lista.indexOf(x))).join("")}</div>`;
         }
       }
-      html+=`<p class="ln-nota">Simulación con todos los partidos guardados: para cada partido, la línea banker que habría salido con los partidos anteriores de cada equipo y si se cumplió. Verde 85%+ · amarillo 75–85% · rojo menos de 75%.</p>`;
+      html+=`<p class="ln-nota">Simulación con todos los partidos guardados: para cada partido, la línea banker que habría salido con los partidos anteriores de cada equipo y si se cumplió. Solo cuentan las líneas con 80% o más de % esperado (las mismas que se muestran). Verde 85%+ · amarillo 75–85% · rojo menos de 75%.</p>`;
       return html;
     }
 
