@@ -242,7 +242,7 @@
     .bets-boleto-nombre{ font-family:var(--font-display); font-weight:600; font-size:1.12em; line-height:1.15; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .bets-boleto-cuota{ font-family:var(--font-display); font-weight:700; font-size:0.9em; color:var(--gold); flex-shrink:0; }
     .bets-boleto-puntos{ display:flex; flex-wrap:wrap; gap:6px; }
-    .bets-punto{ width:13px; height:13px; border-radius:50%; box-sizing:border-box; border:2px solid #4A5664; }
+    .bets-punto{ width:15px; height:15px; border-radius:50%; box-sizing:border-box; border:2px solid #4A5664; }
     /* Relleno solo con el pronóstico YA resuelto; en juego, solo el borde (pedido de Daniel 23/10) */
     .bets-punto.v-cobrada{ background:var(--green); border-color:var(--green); }
     .bets-punto.v-ritmo{ border-color:var(--green); }
@@ -3758,6 +3758,7 @@
     .bets-tk-pata{ display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--border); cursor:pointer; }
     .bets-tk-ic{ width:28px; height:28px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; background:var(--bg-elev3); color:var(--text-dim); }
     .bets-tk-ic.ok{ background:rgba(0,212,154,0.16); color:var(--menta-ink); }
+    .bets-tk-ic.ritmo{ background:transparent; border:2.5px solid var(--menta); box-sizing:border-box; }
     .bets-tk-ic.mal{ background:rgba(255,92,116,0.16); color:#FF8A9C; }
     .bets-tk-ic.meh{ background:rgba(242,176,30,0.16); color:var(--gold); }
     .bets-tk-ic.push{ background:var(--blue-soft); color:var(--blue); }
@@ -16079,15 +16080,20 @@
       let vivos=b.legs.filter(l=>betsEsVivo(l.p)).length;
       if(vivos || est.some(e=>e==='cobrada')){
         let partes=[];
-        let ok=est.filter(e=>e==='cobrada'||e==='en_ritmo').length;
+        // 19/12: "ganada" (ya resuelta) y "en ritmo" (va bien pero no está confirmada) por separado.
+        let gan=est.filter(e=>e==='cobrada').length;
+        let rit=est.filter(e=>e==='en_ritmo').length;
         let apr=est.filter(e=>e==='apretada').length;
         let rie=est.filter(e=>e==='no_cubre'||e==='fuera').length;
-        let pend=est.filter(e=>e==='por_arrancar'||e==='sin_seguimiento').length;
+        let pend=est.filter(e=>e==='por_arrancar').length;
+        let sinSeg=est.filter(e=>e==='sin_seguimiento').length;
         let fut=est.filter(e=>e==='a_futuro').length;
-        if(ok) partes.push(`${ok} ${ok===1?'se cumple':'se cumplen'}`);
+        if(gan) partes.push(`${gan} ganada${gan===1?'':'s'}`);
+        if(rit) partes.push(`${rit} en ritmo`);
         if(apr) partes.push(`${apr} apretada${apr===1?'':'s'}`);
         if(rie) partes.push(`${rie} en riesgo`);
         if(pend) partes.push(`${pend} por jugar`);
+        if(sinSeg) partes.push(`${sinSeg} sin seguimiento`);
         if(fut) partes.push(`${fut} a futuro`);
         return {txt:`En juego · ${partes.join(' · ')}`, clase:rie?'riesgo':(apr?'apretada':'ok'), cerrada:false};
       }
@@ -16112,7 +16118,7 @@
               <span class="bets-boleto-nombre">${b.nombre}</span>
               ${b.cuota?`<span class="bets-boleto-cuota">@${Number(b.cuota).toFixed(2).replace('.',',')}</span>`:''}
             </span>
-            <span class="bets-boleto-segs">${b.legs.map(l=>`<span class="${betsPuntoBoleto(l.estado).replace('bets-punto','bets-seg')}"></span>`).join('')}</span>
+            <span class="bets-boleto-puntos">${b.legs.map(l=>`<span class="${betsPuntoBoleto(l.estado)}"></span>`).join('')}</span>
             <span class="bets-boleto-estado ${e.clase}">${e.txt}</span>
             ${(b.importe||cobroNum)?`<span class="bets-boleto-montos">
               <span class="bets-boleto-monto apostado"><small>Apostado</small><b>${b.importe?formatoMoneda(b.importe):'—'}</b></span>
@@ -16218,7 +16224,8 @@
       let e=betsEstadoBoleto(b);
       let total=b.legs.length;
       let bien=b.legs.filter(l=>['cobrada','en_ritmo'].includes(l.estado)).length;
-      let pct=Math.round(bien/total*100);
+      let ganadas=b.legs.filter(l=>l.estado==='cobrada').length;
+      let pct=Math.round(bien/total*100), pctG=Math.round(ganadas/total*100);
       let cobroNum=(b.cuota && b.importe) ? b.cuota*b.importe : null;
       let vivo=b.legs.some(l=>betsEsVivo(l.p));
       let pendientes=b.legs.filter(l=>!['cobrada','perdida','push'].includes(l.estado));
@@ -16229,7 +16236,7 @@
       } else frase=e.txt;
       let icono=est=>{
         if(est==='cobrada') return ['✓','ok'];
-        if(est==='en_ritmo') return ['✓','ok'];
+        if(est==='en_ritmo') return ['','ritmo'];
         if(est==='perdida') return ['✕','mal'];
         if(est==='no_cubre'||est==='fuera') return ['!','mal'];
         if(est==='apretada'||est==='sin_dato_final') return ['~','meh'];
@@ -16255,7 +16262,7 @@
         <div class="bets-tk-cuerpo">
           <div class="bets-tk-cab"><b>${b.nombre}</b>${vivo?`<span class="bets-pt-chip vivo">● En juego</span>`:''}${b.cuota?`<span class="bets-tk-cuota">@${Number(b.cuota).toFixed(2).replace('.',',')}</span>`:''}</div>
           <div class="bets-tk-resumen">
-            <div class="bets-tk-aro" style="background:conic-gradient(var(--menta) 0 ${pct}%, var(--bg-elev3) ${pct}% 100%);"><div><b>${bien}/${total}</b><small>van bien</small></div></div>
+            <div class="bets-tk-aro" style="background:conic-gradient(var(--menta) 0 ${pctG}%, rgba(0,212,154,0.38) ${pctG}% ${pct}%, var(--bg-elev3) ${pct}% 100%);"><div><b>${bien}/${total}</b><small>van bien</small></div></div>
             <p>${frase}</p>
           </div>
           ${patas}
