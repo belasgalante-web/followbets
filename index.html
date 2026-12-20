@@ -3610,6 +3610,26 @@
     .reg-jug-txt b{ font-size:14.5px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .reg-jug-txt small{ font-size:11px; color:var(--text-faint); font-weight:600; }
     .reg-jug-chev{ color:var(--text-faint); flex-shrink:0; }
+    /* 20/12 compactar panel derecho */
+    .reg-titulo{ display:none !important; }
+    .modal:has(.reg2col) h2{ font-size:17px; white-space:normal; line-height:1.2; margin-bottom:6px; padding-right:2.4em; }
+    .reg-panel{ gap:12px !important; }
+    .reg-panel #camposDinamicosForm{ gap:12px !important; }
+    .reg-panel .fila-doble{ gap:12px !important; }
+    .reg-panel .campo-mini label{ margin-bottom:6px !important; font-size:10.5px; }
+    .reg-tiles button, .reg-sel .seleccion-btn{ padding:8px 4px 7px !important; gap:4px !important; font-size:11.5px !important; line-height:1.15; }
+    .reg-tiles button span:last-child, .reg-sel .seleccion-btn span:last-child{ white-space:normal !important; text-overflow:clip !important; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-align:center; overflow-wrap:anywhere; }
+    .reg-lista{ gap:6px; }
+    .reg-lista .seleccion-btn{ min-height:42px; font-size:13px; padding:8px 12px; line-height:1.25; white-space:normal; }
+    .reg-seg button{ height:32px; }
+    .reg-stepper{ padding:4px; }
+    .reg-stepper button{ width:36px; height:36px; font-size:18px; }
+    .reg-stepper input, .modal .reg-stepper input{ min-height:36px; font-size:23px; }
+    .reg-atajos{ margin-top:8px; }
+    .reg-atajos button{ height:30px !important; font-size:12px !important; }
+    .reg-grilla button{ height:34px !important; }
+    .reg-jug{ padding:7px 10px 7px 7px; }
+    .reg-jug-foto{ width:32px; height:32px; }
     /* Games */
     .fp-fav-estrella{ color:#3A4B66; }
     .fp-accion-mas:hover{ background:rgba(0,212,154,0.24); }
@@ -4959,7 +4979,7 @@
         if(p._deporte==='americano'){ c=nflNombreCorto(n); if(c===n && n.split(' ').length>1 && n.length>12) c=n.split(' ').slice(-1)[0]; }
         else c=nombreCorto(n,id);
       }catch(e){}
-      return c && c.length>13 ? c.slice(0,12)+'…' : c;
+      return c;
     }
     function regItemsRiel(p){
       if(p._deporte==='americano') return [
@@ -6030,7 +6050,7 @@
         let esCombo=wizard.modo==='combinada';
         let legsArmadoActual=wizard.destino==='tipster'?tipsterLegsEnArmado:comboEnArmado;
         html+=`
-          <h2>${p.homeName} vs ${p.awayName}</h2>
+          <h2>${regCorto(p,'local')} vs ${regCorto(p,'visitante')}</h2>
           ${esCombo?`<p class="partido-liga" style="color:var(--gold);">🎫 Combinada · selección ${(comboEnArmado?comboEnArmado.length:0)+1}</p>`:""}
           <div class="reg2col">
             <div class="reg-riel" id="regRiel"></div>
