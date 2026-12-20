@@ -3578,6 +3578,38 @@
     .reg-casas button{ flex-shrink:0; }
     .reg-casas button{ height:30px; padding:0 10px; font-size:12px; }
 
+    .reg-panel{ gap:18px !important; }
+    .reg-panel #camposDinamicosForm{ gap:18px !important; }
+    .reg-panel .fila-doble{ gap:18px !important; }
+    .reg-panel .campo-mini label{ margin-bottom:8px !important; }
+    .reg-riel{ gap:6px; }
+    .reg-riel-btn{ padding:8px 2px 7px; gap:3px; }
+    .reg-riel-btn .ic{ display:flex; height:20px; color:var(--text-dim); }
+    .reg-riel-btn.activo .ic{ color:var(--navy); }
+    .reg-tile-ic{ display:flex; align-items:center; justify-content:center; height:22px; }
+    .reg-tiles{ gap:8px; }
+    .reg-tiles button{ padding:10px 4px 9px; gap:5px; font-size:12px; }
+    .reg-sel .seleccion-btn{ flex:1; min-width:0; min-height:0 !important; background:var(--bg-elev1); border:none !important; border-radius:12px; padding:10px 4px 9px; display:flex; flex-direction:column; align-items:center; gap:5px; color:var(--text-dim); font-family:'Inter',sans-serif; font-size:12px; font-weight:700; box-shadow:none; }
+    .reg-sel .seleccion-btn span:last-child{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .reg-sel .seleccion-btn.active{ background:#fff; color:var(--navy); }
+    .reg-lista{ display:flex; flex-direction:column; gap:8px; }
+    .reg-lista .seleccion-btn{ min-height:46px; border:none !important; border-radius:12px; background:var(--bg-elev1); color:var(--text-dim); font-family:'Inter',sans-serif; font-size:14px; font-weight:700; text-align:left; padding:0 14px; }
+    .reg-lista .seleccion-btn.active{ background:#fff; color:var(--navy); }
+    .reg-seg-sel .seleccion-btn{ border:none !important; background:transparent; color:var(--text-dim); font-weight:700; min-height:34px; border-radius:9px; flex:1; }
+    .reg-seg-sel .seleccion-btn.active{ background:#fff; color:var(--navy); }
+    .reg-grilla{ display:grid !important; grid-template-columns:1fr 1fr; gap:8px !important; }
+    .reg-grilla button{ height:38px !important; border-radius:11px !important; padding:0 6px !important; background:var(--bg-elev1) !important; border:none !important; font-size:12.5px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .reg-grilla button.activo{ background:#fff !important; color:var(--navy); }
+    .reg-atajos{ display:grid !important; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:6px !important; }
+    .reg-atajos button{ padding:0 !important; }
+    .reg-jug{ position:relative; display:flex; align-items:center; gap:11px; background:var(--bg-elev1); border-radius:14px; padding:9px 12px 9px 9px; }
+    .reg-jug select{ position:absolute; inset:0; width:100%; height:100%; opacity:0; min-height:0 !important; }
+    .reg-jug-foto{ position:relative; width:38px; height:38px; flex-shrink:0; border-radius:50%; background:var(--bg-elev3); color:var(--text-faint); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .reg-jug-foto img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; }
+    .reg-jug-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+    .reg-jug-txt b{ font-size:14.5px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .reg-jug-txt small{ font-size:11px; color:var(--text-faint); font-weight:600; }
+    .reg-jug-chev{ color:var(--text-faint); flex-shrink:0; }
     /* Games */
     .fp-fav-estrella{ color:#3A4B66; }
     .fp-accion-mas:hover{ background:rgba(0,212,154,0.24); }
@@ -4890,23 +4922,56 @@
     // (Partido / Estadísticas / Otros); a la derecha solo lo que hace falta del mercado elegido,
     // todo con botones. Los <select>/<input> originales siguen existiendo (ocultos o adentro de
     // los controles nuevos) y son los que lee leerLegDesdeFormulario — no cambia qué se guarda.
-    const REG_STATS_RIEL=[["Goals","⚽","Goles"],["Corner Kicks","⚑","Córners"],["Cards","▮","Tarjetas"],["Total Shots","➶","Remates"],["Shots on Goal","◎","Al arco"],["Fouls","✋","Faltas"]];
+    const REG_STATS_RIEL=[["Goals","goles","Goles"],["Corner Kicks","corners","Córners"],["Cards","tarjetas","Tarjetas"],["Total Shots","remates","Remates"],["Shots on Goal","alArco","Al arco"],["Fouls","faltas","Faltas"]];
     const REG_STATS_MAS=["Offsides","Yellow Cards","Red Cards","Throwins","Goal Kicks","Goalkeeper Saves"];
-    const REG_ETIQ_STAT={"Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos"};
+    const REG_ETIQ_STAT={"Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos","TD Anotados":"TD anotados","Total Yards":"Yardas totales","Passing Yards":"Yardas de pase","Rushing Yards":"Yardas de carrera","Receiving Yards":"Yardas recepción","Passing Attempts":"Intentos pase","Rushing Attempts":"Intentos carrera"};
     // Línea sugerida [partido, equipo] para arrancar el contador (se puede cambiar con − / +).
     const REG_LINEA_DEF={"Goals":[2.5,1.5],"Corner Kicks":[9.5,4.5],"Total Shots":[22.5,10.5],"Shots on Goal":[7.5,3.5],"Fouls":[22.5,11.5],"Cards":[4.5,2.5],"Yellow Cards":[4.5,1.5],"Red Cards":[0.5,0.5],"Throwins":[40.5,20.5],"Goal Kicks":[16.5,8.5],"Goalkeeper Saves":[5.5,2.5],"Offsides":[3.5,1.5],"Points":[44.5,21.5]};
     const REG_LINEA_DEF_JUG={"Goals":0.5,"Assists":0.5,"Total Shots":1.5,"Shots on Goal":0.5,"Cards":0.5,"Fouls":1.5,"Goalkeeper Saves":2.5,"TD Anotados":0.5,"Total Yards":59.5,"Passing Yards":224.5,"Rushing Yards":49.5,"Receiving Yards":44.5,"Passing Attempts":29.5,"Rushing Attempts":12.5};
+    const REG_SVG=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const REG_ICONOS={
+      resultado:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><line x1="8.5" y1="10" x2="8.5" y2="14"/><line x1="15.5" y1="10" x2="15.5" y2="14"/><circle cx="12" cy="10.6" r=".5" fill="currentColor"/><circle cx="12" cy="13.4" r=".5" fill="currentColor"/>',
+      doble:'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
+      sinEmpate:'<line x1="5" y1="9.5" x2="19" y2="9.5"/><line x1="5" y1="14.5" x2="19" y2="14.5"/><line x1="15.5" y1="4.5" x2="8.5" y2="19.5"/>',
+      handicap:'<line x1="12" y1="4" x2="12" y2="13"/><line x1="7.5" y1="8.5" x2="16.5" y2="8.5"/><line x1="7.5" y1="18.5" x2="16.5" y2="18.5"/>',
+      asiatico:'<line x1="12" y1="4" x2="12" y2="20"/><line x1="5" y1="7" x2="19" y2="7"/><path d="M5 7l-2.5 6h5z"/><path d="M19 7l-2.5 6h5z"/><line x1="8.5" y1="20" x2="15.5" y2="20"/>',
+      tiempo:'<circle cx="12" cy="13.5" r="7.5"/><line x1="12" y1="13.5" x2="12" y2="9.5"/><line x1="10" y1="3" x2="14" y2="3"/>',
+      goles:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8l3.3 2.4-1.3 3.9h-4l-1.3-3.9z" fill="currentColor"/><path d="M12 3.5V8M15.3 10.4l4.3-1.4M14 14.3l2.6 3.6M10 14.3l-2.6 3.6M8.7 10.4L4.4 9"/>',
+      corners:'<line x1="6" y1="21" x2="6" y2="3.5"/><path d="M6 4h11l-3 3.5 3 3.5H6"/>',
+      tarjetas:'<rect x="7" y="3.5" width="10" height="17" rx="2" transform="rotate(10 12 12)"/>',
+      remates:'<line x1="4.5" y1="19.5" x2="18" y2="6"/><polyline points="10.5 6 18 6 18 13.5"/>',
+      alArco:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+      faltas:'<circle cx="9" cy="14.5" r="5"/><path d="M13.2 12L21 8.5v4l-6.6 1.2"/><line x1="9" y1="9.5" x2="9" y2="5.5"/>',
+      mas:'<circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/>',
+      ambos:'<path d="M4 8.5h15l-3.5-3.5"/><path d="M20 15.5H5L8.5 19"/>',
+      compara:'<line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/>',
+      jugador:'<circle cx="12" cy="8.5" r="3.4"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/>',
+      trofeo:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.6 2.6 0 0 0 2.9 3.6M17 6h2.5a2.6 2.6 0 0 1-2.9 3.6"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="8.5" y1="20" x2="15.5" y2="20"/>',
+      puntos:'<ellipse cx="12" cy="12" rx="9.5" ry="5.6" transform="rotate(-35 12 12)"/><line x1="9.3" y1="14.7" x2="14.7" y2="9.3"/><line x1="10.6" y1="11" x2="13" y2="13.4"/>',
+      cancha:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><line x1="12" y1="5.5" x2="12" y2="18.5"/><circle cx="12" cy="12" r="2.6"/>',
+      igual:'<line x1="6" y1="9.5" x2="18" y2="9.5"/><line x1="6" y1="14.5" x2="18" y2="14.5"/>'
+    };
+    function regIcono(k){ return REG_SVG(REG_ICONOS[k]||REG_ICONOS.mas); }
+    // Nombre corto del equipo (Giants, Browns, Palace…), recortado si igual es largo.
+    function regCorto(p, lado){
+      let n=lado==='local'?p.homeName:p.awayName, id=lado==='local'?p.homeId:p.awayId, c=n;
+      try{
+        if(p._deporte==='americano'){ c=nflNombreCorto(n); if(c===n && n.split(' ').length>1 && n.length>12) c=n.split(' ').slice(-1)[0]; }
+        else c=nombreCorto(n,id);
+      }catch(e){}
+      return c && c.length>13 ? c.slice(0,12)+'…' : c;
+    }
     function regItemsRiel(p){
       if(p._deporte==='americano') return [
-        ["PARTIDO",[{cat:"sin_empate",ic:"🏆",t:"Ganador"},{cat:"handicap",ic:"±",t:"Hándicap"}]],
-        ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"🏈",t:"Puntos"}]],
-        ["OTROS",[{cat:"jugador",ic:"👤",t:"Jugador"}]]
+        ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
+        ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"puntos",t:"Puntos"}]],
+        ["OTROS",[{cat:"jugador",ic:"jugador",t:"Jugador"}]]
       ];
-      let otros=[{cat:"ambos_equipos",ic:"⇄",t:"Ambos"},{cat:"comparacion",ic:"⚖",t:"Compará"},{cat:"jugador",ic:"👤",t:"Jugador"}];
-      if(wizard.destino!=='tipster') otros.push({cat:"clasifica",ic:"🏆",t:"Clasifica"});
+      let otros=[{cat:"ambos_equipos",ic:"ambos",t:"Ambos"},{cat:"comparacion",ic:"compara",t:"Compará"},{cat:"jugador",ic:"jugador",t:"Jugador"}];
+      if(wizard.destino!=='tipster') otros.push({cat:"clasifica",ic:"trofeo",t:"Clasifica"});
       return [
-        ["PARTIDO",[{cat:"resultado",ic:"1X2",t:"Resultado"},{cat:"doble_oportunidad",ic:"½",t:"Doble op."},{cat:"sin_empate",ic:"≠",t:"Sin empate"},{cat:"handicap",ic:"±",t:"Hándicap"},{cat:"handicap_asiatico",ic:"±¼",t:"Asiático"},{cat:"gana_algun_tiempo",ic:"⏱",t:"Gana un tiempo"}]],
-        ["ESTADÍSTICAS",[...REG_STATS_RIEL.map(([m,ic,t])=>({cat:"linea",m,ic,t})),{cat:"linea",m:"mas",ic:"＋",t:"Más"}]],
+        ["PARTIDO",[{cat:"resultado",ic:"resultado",t:"Resultado"},{cat:"doble_oportunidad",ic:"doble",t:"Doble op."},{cat:"sin_empate",ic:"sinEmpate",t:"Sin empate"},{cat:"handicap",ic:"handicap",t:"Hándicap"},{cat:"handicap_asiatico",ic:"asiatico",t:"Asiático"},{cat:"gana_algun_tiempo",ic:"tiempo",t:"Gana un tiempo"}]],
+        ["ESTADÍSTICAS",[...REG_STATS_RIEL.map(([m,ic,t])=>({cat:"linea",m,ic,t})),{cat:"linea",m:"mas",ic:"mas",t:"Más"}]],
         ["OTROS",otros]
       ];
     }
@@ -4923,7 +4988,7 @@
       if(!riel || !p) return;
       let grupos=regItemsRiel(p);
       riel.innerHTML=grupos.map(([g,items])=>`<div class="reg-riel-grupo">${g}</div>`+items.map(it=>
-        `<button type="button" class="reg-riel-btn${regItemActivo(it)?' activo':''}" onclick="regElegirMercado('${it.cat}','${it.m||''}')"><span class="ic">${it.ic}</span><span>${it.t}</span></button>`).join("")).join("");
+        `<button type="button" class="reg-riel-btn${regItemActivo(it)?' activo':''}" onclick="regElegirMercado('${it.cat}','${it.m||''}')"><span class="ic">${regIcono(it.ic)}</span><span>${it.t}</span></button>`).join("")).join("");
       let act=riel.querySelector('.reg-riel-btn.activo');
       if(act && act.scrollIntoView && !riel.dataset.listo){ riel.dataset.listo="1"; let top=act.offsetTop-riel.offsetTop-60; if(top>0) riel.scrollTop=top; }
     }
@@ -5022,7 +5087,49 @@
         [...fila.children].forEach(b=>b.onclick=()=>{ input.value=regFmt(Number(b.dataset.v)); input.dataset.tocado="1"; [...fila.children].forEach(x=>x.classList.toggle('activo',x===b)); });
       }
     }
-    function regEscudo(url){ return url?`<img src="${url}" alt="" onerror="this.style.visibility='hidden'">`:`<span class="reg-tile-ic">⚑</span>`; }
+    function regEscudo(url){ return url?`<img src="${url}" alt="" onerror="this.style.visibility='hidden'">`:`<span class="reg-tile-ic">${regIcono('cancha')}</span>`; }
+    // Botones de selección (local / empate / visitante…) → tarjetas con escudo y nombre corto.
+    function regSeleccionComoTiles(p, cat){
+      let cont=document.getElementById("camposDinamicosForm");
+      let grupo=cont && cont.querySelector('.seleccion-btn') && cont.querySelector('.seleccion-btn').parentNode;
+      if(!grupo || grupo.dataset.reg) return;
+      grupo.dataset.reg="1";
+      if(cat==='doble_oportunidad'){
+        grupo.className='reg-lista';
+        let h=regCorto(p,'local'), a=regCorto(p,'visitante');
+        let txt={'1x':`${h} o empate`,'x2':`Empate o ${a}`,'12':`${h} o ${a}`};
+        grupo.querySelectorAll('.seleccion-btn').forEach(b=>{ b.textContent=txt[b.dataset.valor]||b.textContent; });
+        return;
+      }
+      if(cat==='ambos_equipos'){ grupo.className='reg-seg reg-seg-sel'; return; }
+      grupo.className='reg-tiles reg-sel';
+      grupo.querySelectorAll('.seleccion-btn').forEach(b=>{
+        let v=b.dataset.valor;
+        if(v==='local'||v==='visitante') b.innerHTML=`${regEscudo(v==='local'?p.homeLogo:p.awayLogo)}<span>${regCorto(p,v)}</span>`;
+        else if(v==='empate') b.innerHTML=`<span class="reg-tile-ic">${regIcono('igual')}</span><span>Empate</span>`;
+      });
+    }
+    // Jugador: tarjeta con foto y nombre; el <select> queda invisible encima (abre la lista nativa).
+    function regJugadorTarjeta(){
+      let sel=document.getElementById("selectJugador");
+      if(!sel || sel.dataset.reg) return;
+      sel.dataset.reg="1";
+      let caja=document.createElement("div");
+      caja.className="reg-jug";
+      sel.parentNode.insertBefore(caja,sel);
+      let pintar=()=>{
+        let o=sel.selectedOptions[0];
+        let nombre=o?o.textContent:'';
+        let foto=o&&o.dataset.foto;
+        let cargando=sel.disabled;
+        caja.innerHTML=`<span class="reg-jug-foto">${foto?`<img src="${foto}" alt="" onerror="this.remove()">`:''}${regIcono('jugador')}</span>
+          <span class="reg-jug-txt"><b>${cargando?(nombre||'Cargando…'):nombre}</b><small>${cargando?'':'Tocá para cambiar'}</small></span>
+          <svg class="reg-jug-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 10 12 14 16 10"/></svg>`;
+        caja.appendChild(sel);
+      };
+      sel.addEventListener("change",pintar);
+      pintar();
+    }
     function regEnriquecer(){
       let p=wizard && wizard.partidoElegido;
       let cont=document.getElementById("camposDinamicosForm");
@@ -5031,6 +5138,10 @@
       let tit=document.getElementById("regTitulo");
       if(tit) tit.textContent=regTituloActual(p);
       let americano=p._deporte==='americano';
+      regSeleccionComoTiles(p, cat);
+      let etiqSel={resultado:'¿Quién gana?',sin_empate:'¿Quién gana?',gana_algun_tiempo:'Gana el 1T o el 2T',clasifica:'¿Quién pasa?',comparacion:'¿Quién hace más?',doble_oportunidad:'Elegí',handicap:'Equipo',handicap_asiatico:'Equipo',ambos_equipos:'¿Ambos?'}[cat];
+      let primerSel=document.querySelector('#camposDinamicosForm .seleccion-btn');
+      if(etiqSel && primerSel) regPonerEtiqueta(primerSel, etiqSel);
       // Período → segmentado
       let per=document.getElementById("selectPeriodo");
       if(per){
@@ -5039,9 +5150,9 @@
         regSelectABotones(per,"reg-seg",o=>corto[o.value]||o.textContent);
       }
       let tiles=(sel,conPartido)=>regSelectABotones(sel,"reg-tiles",o=>{
-        if(o.value==='partido') return `<span class="reg-tile-ic">⚖</span><span>Partido</span>`;
+        if(o.value==='partido') return `<span class="reg-tile-ic">${regIcono('cancha')}</span><span>Partido</span>`;
         let local=o.value==='local';
-        return `${regEscudo(local?p.homeLogo:p.awayLogo)}<span>${abrevNombre(local?p.homeName:p.awayName)}</span>`;
+        return `${regEscudo(local?p.homeLogo:p.awayLogo)}<span>${regCorto(p,o.value)}</span>`;
       });
       if(cat==='linea'){
         let mer=document.getElementById("selectMercado");
@@ -5052,7 +5163,7 @@
           mer.value=m;
           if(REG_STATS_MAS.includes(m)){
             regPonerEtiqueta(mer,'Estadística');
-            let c=regSelectABotones(mer,"reg-chips",o=>REG_ETIQ_STAT[o.value]||o.textContent,o=>REG_STATS_MAS.includes(o.value));
+            let c=regSelectABotones(mer,"reg-chips reg-grilla",o=>REG_ETIQ_STAT[o.value]||o.textContent,o=>REG_STATS_MAS.includes(o.value));
             mer.addEventListener("change",()=>{ wizard.mercadoLinea=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,document.getElementById("selectAlcance").value,mer.value,false); });
           } else mer.closest('.campo-mini').classList.add('reg-oculto');
         }
@@ -5066,24 +5177,26 @@
       } else if(cat==='jugador'){
         let alc=document.getElementById("selectAlcanceJugador");
         if(alc){ regPonerEtiqueta(alc,'Equipo'); tiles(alc); }
+        regJugadorTarjeta();
         let mer=document.getElementById("selectMercado");
         if(mer){
           regPonerEtiqueta(mer,'Estadística');
           if(wizard.mercadoJugador && [...mer.options].some(o=>o.value===wizard.mercadoJugador)) mer.value=wizard.mercadoJugador;
-          regSelectABotones(mer,"reg-chips",o=>REG_ETIQ_STAT[o.value]||o.textContent);
+          regSelectABotones(mer,"reg-chips reg-grilla",o=>REG_ETIQ_STAT[o.value]||o.textContent);
           mer.addEventListener("change",()=>{ wizard.mercadoJugador=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,null,mer.value,true); });
           regPrepararLinea(p,null,mer.value,true);
         }
       } else if(cat==='comparacion'){
         let mer=document.getElementById("selectMercado");
-        if(mer){ regPonerEtiqueta(mer,'Estadística'); regSelectABotones(mer,"reg-chips",o=>REG_ETIQ_STAT[o.value]||o.textContent); }
+        if(mer){ regPonerEtiqueta(mer,'Estadística'); regSelectABotones(mer,"reg-chips reg-grilla",o=>REG_ETIQ_STAT[o.value]||o.textContent); }
       } else if(cat==='ambos_equipos'){
         let mer=document.getElementById("selectMercadoAmbos");
         if(mer){ regPonerEtiqueta(mer,'¿De qué?'); regSelectABotones(mer,"reg-seg"); }
       } else if(cat==='handicap' || cat==='handicap_asiatico'){
         let inp=document.getElementById("inputHandicapForm");
         if(inp){
-          regPonerEtiqueta(inp,'Hándicap del equipo elegido');
+          regPonerEtiqueta(inp,'Hándicap');
+          inp.placeholder='—';
           let asi=cat==='handicap_asiatico';
           regStepper(inp, asi?0.25:0.5, asi?[-1.5,-1,-0.5,0,0.5,1,1.5]:[-2.5,-1.5,-0.5,0.5,1.5,2.5], true);
         }
