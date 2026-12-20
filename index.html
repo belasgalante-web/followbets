@@ -3711,6 +3711,25 @@
     .seg-ficha.si{ background:rgba(0,212,154,.14); } .seg-ficha.si b{ color:var(--menta-ink); }
     .seg-ficha.riv{ background:var(--bg-elev2); } .seg-ficha.riv b{ color:var(--text-faint); }
     .seg-ficha.riv.si{ background:rgba(91,157,255,.15); } .seg-ficha.riv.si b{ color:#9CC3FF; }
+    .seg-barra-cab{ position:relative; display:flex; align-items:center; gap:10px; background:var(--bg-elev1); border-radius:16px; padding:9px 10px 9px 12px; margin:0 0 6px; }
+    .seg-dia-wrap{ position:relative; flex:none; }
+    .seg-dia-btn{ display:flex; align-items:center; gap:4px; border:none; background:transparent; color:#fff; font-family:'Inter',sans-serif; font-size:14px; font-weight:800; padding:4px 2px; cursor:pointer; }
+    .seg-dia-btn svg{ color:var(--text-dim); }
+    .seg-dia-menu{ position:absolute; top:calc(100% + 6px); left:-6px; z-index:20; background:var(--bg-elev2); border:1px solid var(--border); border-radius:12px; padding:4px; display:flex; flex-direction:column; min-width:140px; box-shadow:0 10px 30px rgba(0,0,0,.4); }
+    .seg-dia-menu button{ border:none; background:transparent; color:#C5D0DF; text-align:left; font-family:'Inter',sans-serif; font-size:13.5px; font-weight:700; padding:9px 10px; border-radius:8px; cursor:pointer; }
+    .seg-dia-menu button.on{ background:#fff; color:var(--navy); }
+    .seg-sep{ width:1px; height:22px; background:var(--border); flex:none; }
+    .seg-prog{ flex:1; min-width:0; }
+    .seg-nums{ display:flex; justify-content:space-between; margin-bottom:5px; }
+    .seg-num{ border:none; background:transparent; font-family:'Inter',sans-serif; font-size:12px; font-weight:800; padding:2px 6px; border-radius:99px; cursor:pointer; }
+    .seg-num.ok{ color:var(--menta-ink); } .seg-num.ko{ color:#FF8A9C; } .seg-num.pend{ color:var(--text-dim); }
+    .seg-num.on.ok{ background:rgba(0,212,154,.18); } .seg-num.on.ko{ background:rgba(255,92,116,.18); } .seg-num.on.pend{ background:var(--bg-elev3); }
+    .seg-prog-barra{ display:flex; gap:2px; height:6px; border-radius:99px; overflow:hidden; }
+    .seg-filtros-btn{ position:relative; flex:none; width:36px; height:36px; border-radius:50%; border:none; background:var(--bg-elev3); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .seg-filtros-btn i{ position:absolute; top:-1px; right:-1px; width:10px; height:10px; border-radius:50%; background:var(--menta); border:2px solid var(--bg-elev1); }
+    .seg-mostrando{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; color:var(--text-faint); margin:0 4px 10px; }
+    .seg-mostrando b{ color:#C5D0DF; }
+    .seg-mostrando button{ border:none; background:transparent; color:var(--menta-ink); font-family:'Inter',sans-serif; font-size:11.5px; font-weight:700; padding:0; cursor:pointer; }
     .seg-ver-mas{ width:100%; border:1px solid var(--border); background:var(--bg-elev1); color:var(--menta-ink); font-family:'Inter',sans-serif; font-weight:700; font-size:14px; padding:12px; border-radius:14px; cursor:pointer; margin:4px 0 8px; }
     .h2h-kpis{ padding:6px 14px; }
     .h2h-vistas-fila{ display:flex; align-items:center; gap:8px; margin:4px 0 10px; }
@@ -17564,7 +17583,7 @@
     // partido (escudo del rival y valor), para el equipo y para lo que concedió el rival.
     const FUNCION_SEGURAS="/.netlify/functions/seguras";
     let picksVista="mis";
-    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
+    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", hoja:false, menuDia:false, cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
 
     function picksPintarVistas(){
       let c=document.getElementById("picksVistas");
@@ -17580,7 +17599,11 @@
       picksPintarVistas();
       if(v==="seguras") segurasAbrir(); else segurasDetenerRefresco();
     }
-    function segurasDetenerRefresco(){ if(seguras.timer){ clearInterval(seguras.timer); seguras.timer=null; } }
+    function segurasDetenerRefresco(){
+      if(seguras.timer){ clearInterval(seguras.timer); seguras.timer=null; }
+      seguras.hoja=false; seguras.menuDia=false;
+      let r=document.getElementById("segHojaRaiz"); if(r) r.innerHTML="";
+    }
     function segurasFecha(offsetDias){
       let d=new Date(Date.now()+offsetDias*86400000);
       return d.toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'});
@@ -17627,7 +17650,10 @@
       let h=parseInt(new Date().toLocaleString('en-US',{hour:'2-digit',hour12:false,timeZone:'America/Argentina/Buenos_Aires'}),10)%24;
       return h<17 ? [-1,0] : [0,1];
     }
-    function segurasDia(d){ seguras.dia=Number(d); seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
+    function segurasMenuDia(){ seguras.menuDia=!seguras.menuDia; renderSeguras(); }
+    function segurasAbrirHoja(v){ seguras.hoja=v; seguras.menuDia=false; renderSeguras(); }
+    function segurasLimpiar(){ seguras.filtroRes="todas"; seguras.filtroDep="todos"; seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
+    function segurasDia(d){ seguras.menuDia=false; seguras.dia=Number(d); seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
     function segurasFiltrar(k,v){ if(k==="res"){ seguras.filtroRes=v; seguras.mostrar=25; renderSeguras(); return; } if(k==="dep"){ seguras.filtroDep=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
     function segurasVerMas(){ seguras.mostrar+=25; renderSeguras(); }
 
@@ -17702,6 +17728,7 @@
       let selDia=`<div class="seg-chips">${dias.map(diaBtn).join("")}</div>`;
       let hoy=seguras.datos[seguras.dia];
       if(!hoy){
+        let r0=document.getElementById("segHojaRaiz"); if(r0) r0.innerHTML="";
         c.innerHTML=selDia+(seguras.error?`<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudieron cargar las líneas bankers.</p>`:`<p class="partido-liga" style="text-align:center;padding:2em 0;">Buscando las líneas bankers…</p>`);
         return;
       }
@@ -17726,18 +17753,46 @@
       // Pendientes y en juego primero (por seguridad); las ya resueltas, al final.
       lista=lista.filter(x=>!res(x)).concat(lista.filter(res));
 
-      let chip=(k,v,t,on)=>`<button class="seg-chip${on?" on":""}" onclick="segurasFiltrar('${k}','${v}')">${t}</button>`;
-      let chipsDep=(hayNfl&&hayF)?[chip("dep","todos","Todos",seguras.filtroDep==="todos"),chip("dep","futbol","Fútbol",seguras.filtroDep==="futbol"),chip("dep","nfl","NFL",seguras.filtroDep==="nfl")].join(""):"";
-      let chipsMer=[chip("mer","todos","Todos los mercados",seguras.filtroMer==="todos")].concat(SEG_MERCADOS_CHIP.filter(m=>mercadosPresentes.has(m.k)).map(m=>chip("mer",m.k,m.t,seguras.filtroMer===m.k))).join("");
-
-      let chipsRes=[chip("res","todas","Todas",seguras.filtroRes==="todas"),
-        chip("res","pend",`Pendientes · ${conteo.pend}`,seguras.filtroRes==="pend"),
-        chip("res","ok",`✓ Cumplidas · ${conteo.ok}`,seguras.filtroRes==="ok"),
-        chip("res","ko",`✗ No cumplidas · ${conteo.ko}`,seguras.filtroRes==="ko")].join("");
-      let html=`${selDia}${resumenTxt?`<div class="seg-resumen">${resumenTxt}</div>`:""}
-        ${chipsDep?`<div class="seg-chips">${chipsDep}</div>`:""}
-        <div class="seg-chips">${chipsMer}</div>
-        <div class="seg-chips">${chipsRes}</div>`;
+      // Cabecera compacta (diseño D, 20/12/2026): una sola franja con el día, la barra
+      // ✓ ✗ ● (tocables para filtrar) y el botón de filtros; abajo, qué se está mostrando.
+      let filtrosActivos=(seguras.filtroRes!=="todas"?1:0)+(seguras.filtroDep!=="todos"?1:0)+(seguras.filtroMer!=="todos"?1:0);
+      let tot=conteo.ok+conteo.ko+conteo.pend||1;
+      let numBtn=(k,txt,cls)=>`<button class="seg-num ${cls}${seguras.filtroRes===k?" on":""}" onclick="segurasFiltrar('res','${seguras.filtroRes===k?"todas":k}')">${txt}</button>`;
+      let menuDia=seguras.menuDia?`<div class="seg-dia-menu">${dias.map(off=>`<button class="${seguras.dia===off?"on":""}" onclick="segurasDia(${off})">${nombreDia[off]} ${fechaTxt(off)}</button>`).join("")}</div>`:"";
+      let html=`<div class="seg-barra-cab">
+          <div class="seg-dia-wrap"><button class="seg-dia-btn" onclick="segurasMenuDia()">${nombreDia[seguras.dia]} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>${menuDia}</div>
+          <span class="seg-sep"></span>
+          <div class="seg-prog">
+            <div class="seg-nums">${numBtn("ok",`✓ ${conteo.ok}`,"ok")}${numBtn("ko",`✗ ${conteo.ko}`,"ko")}${numBtn("pend",`● ${conteo.pend}`,"pend")}</div>
+            <div class="seg-prog-barra"><i style="flex:${conteo.ok};background:var(--menta);"></i><i style="flex:${conteo.ko};background:var(--red);"></i><i style="flex:${conteo.pend||(conteo.ok+conteo.ko?0:1)};background:#33445F;"></i></div>
+          </div>
+          <button class="seg-filtros-btn" onclick="segurasAbrirHoja(true)" aria-label="Filtros"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>${filtrosActivos?`<i></i>`:""}</button>
+        </div>`;
+      if(filtrosActivos){
+        let partes=[];
+        if(seguras.filtroRes!=="todas") partes.push({ok:"Cumplidas",ko:"No cumplidas",pend:"Pendientes"}[seguras.filtroRes]);
+        if(seguras.filtroDep!=="todos") partes.push(seguras.filtroDep==="nfl"?"NFL":"Fútbol");
+        if(seguras.filtroMer!=="todos") partes.push((SEG_MERCADOS_CHIP.find(m=>m.k===seguras.filtroMer)||{t:seguras.filtroMer}).t);
+        html+=`<div class="seg-mostrando">Mostrando: <b>${partes.join(" · ")}</b> <button onclick="segurasLimpiar()">Limpiar</button></div>`;
+      } else if(resumenTxt.split('<span style="margin-left:auto;">')[0]){
+        // Sin filtros: solo cómo salió ayer (lo del día ya lo muestra la barra).
+        html+=`<div class="seg-mostrando">${resumenTxt.split('<span style="margin-left:auto;">')[0]}</div>`;
+      }
+      // Hoja de filtros (día, resultado, deporte, mercado)
+      let op=(k,v,t,on)=>`<button class="ln-op${on?" activo":""}" onclick="segurasFiltrar('${k}','${v}')">${t}</button>`;
+      let hojaHtml=seguras.hoja?`<div class="ln-hoja-fondo" onclick="segurasAbrirHoja(false)"></div>
+        <div class="ln-hoja" role="dialog" aria-label="Filtros">
+          <div class="ln-hoja-asa"></div>
+          <div class="ln-hoja-head"><b>Filtros</b><small>Líneas bankers</small><button onclick="segurasLimpiar()">Restablecer</button></div>
+          <div class="ln-lbl">DÍA</div><div class="ln-ops">${dias.map(off=>`<button class="ln-op${seguras.dia===off?" activo":""}" onclick="segurasDia(${off})">${nombreDia[off]} ${fechaTxt(off)}</button>`).join("")}</div>
+          <div class="ln-lbl">RESULTADO</div><div class="ln-ops">${op("res","todas","Todas",seguras.filtroRes==="todas")}${op("res","pend",`Pendientes · ${conteo.pend}`,seguras.filtroRes==="pend")}${op("res","ok",`✓ Cumplidas · ${conteo.ok}`,seguras.filtroRes==="ok")}${op("res","ko",`✗ No · ${conteo.ko}`,seguras.filtroRes==="ko")}</div>
+          ${(hayNfl&&hayF)?`<div class="ln-lbl">DEPORTE</div><div class="ln-ops">${op("dep","todos","Todos",seguras.filtroDep==="todos")}${op("dep","futbol","Fútbol",seguras.filtroDep==="futbol")}${op("dep","nfl","NFL",seguras.filtroDep==="nfl")}</div>`:""}
+          <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${op("mer","todos","Todos",seguras.filtroMer==="todos")}${SEG_MERCADOS_CHIP.filter(m=>mercadosPresentes.has(m.k)).map(m=>op("mer",m.k,m.t,seguras.filtroMer===m.k)).join("")}</div>
+          <button class="ln-hoja-ok" onclick="segurasAbrirHoja(false)">Ver ${lista.length} línea${lista.length===1?"":"s"}</button>
+        </div>`:"";
+      let raiz=document.getElementById("segHojaRaiz");
+      if(!raiz){ raiz=document.createElement("div"); raiz.id="segHojaRaiz"; document.body.appendChild(raiz); }
+      raiz.innerHTML=hojaHtml;
       if(!items.length){
         html+=`<p class="partido-liga" style="text-align:center;padding:2em 0;">${hoy.completo===false?"Armando la lista del día…":(seguras.dia===-1?"No hay líneas bankers guardadas para ese día.":"No hay líneas que pasen el 80% en las ligas que seguimos.")}</p>`;
       } else if(!lista.length){
