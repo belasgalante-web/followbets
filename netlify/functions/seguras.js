@@ -31,7 +31,7 @@ exports.handler = async function (event) {
     if (Date.now() - inicio < 5000) doc = await resolverResultados(doc, headers, params.forzar === "1");
 
     // Respuesta compacta: los datos del partido van una sola vez (partidos[pk]) y cada
-    // línea lo referencia; se mandan las LIMITE más seguras (la app filtra sobre esas).
+    // línea lo referencia.
     const items = [];
     const partidos = {};
     Object.entries(doc.partidos).forEach(([pk, p]) => {
@@ -43,7 +43,8 @@ exports.handler = async function (event) {
     const ko = items.filter(x => x.resultado && x.resultado.estado === "ko").length;
     const resumen = { ok, ko, total: items.length };
     if (params.solo === "resumen") return responder(200, { fecha, completo: doc.completo, resumen });
-    const limite = Math.min(parseInt(params.limite, 10) || 250, 1000);
+    // Se mandan todas (tope 2000): con menos, los contadores de los filtros no coincidían con el resumen.
+    const limite = Math.min(parseInt(params.limite, 10) || 2000, 2000);
     const enviados = items.slice(0, limite);
     const pksUsados = new Set(enviados.map(x => x.pk));
     Object.keys(partidos).forEach(pk => { if (!pksUsados.has(pk)) delete partidos[pk]; });

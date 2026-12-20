@@ -17652,6 +17652,7 @@
     }
     function segEstadoPartido(it){
       let r=it.resultado, ko=new Date(it.partido.kickoff);
+      if(r && r.enVivo) return `<span class="seg-est vivo">● EN JUEGO</span>`;
       if(r && (r.estado==="ok"||r.estado==="ko")) return `<span class="seg-est fin">FINAL</span>`;
       if(r && r.estado==="vivo") return `<span class="seg-est vivo">● EN JUEGO</span>`;
       if(r && r.estado==="anulado") return `<span class="seg-est">SUSPENDIDO</span>`;
@@ -17668,7 +17669,8 @@
       let r=it.resultado;
       let badge={resp:["Respaldada","resp"],neu:["Neutral","neu"],contra:["A contramano","contra"],sin:["Sin dato del rival","neu"]}[it.etiqueta]||["",""];
       let resHtml="";
-      if(r && r.estado==="ok") resHtml=`<span class="seg-res ok">✓ Se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
+      if(r && r.estado==="ok" && r.enVivo) resHtml=`<span class="seg-res ok">✓ Ya cumplida · lleva ${lnFmt(r.valor)}</span>`;
+      else if(r && r.estado==="ok") resHtml=`<span class="seg-res ok">✓ Se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
       else if(r && r.estado==="ko") resHtml=`<span class="seg-res ko">✗ No se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
       else if(r && r.estado==="vivo") resHtml=`<span class="seg-res vivo">● ${r.cumplida?"ya cumplida · ":""}lleva ${lnFmt(r.valor)}</span>`;
       let filaTit=(txt, frac, riv)=>`<div class="seg-fila-tit${riv?" riv":""}"><span>${txt}</span><b>${frac}</b></div>`;

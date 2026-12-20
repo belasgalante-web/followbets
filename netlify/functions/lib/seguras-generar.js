@@ -158,17 +158,18 @@ async function resolverResultados(doc, headers, forzar) {
   const ahora = Date.now();
   if (!forzar && doc.resultadosActualizados && ahora - new Date(doc.resultadosActualizados).getTime() < 90000) return doc;
   const pendientes = Object.entries(doc.partidos).filter(([, p]) =>
-    new Date(p.info.kickoff).getTime() <= ahora && p.candidatos.some(c => !c.resultado || c.resultado.estado === "vivo"));
+    new Date(p.info.kickoff).getTime() <= ahora && p.candidatos.some(c => !c.resultado || c.resultado.estado === "vivo" || c.resultado.enVivo));
   if (!pendientes.length) return doc;
 
   const marcar = (p, estadoPartido, valorDe) => {
     p.candidatos.forEach(c => {
-      if (c.resultado && c.resultado.estado !== "vivo") return;
+      if (c.resultado && c.resultado.estado !== "vivo" && !c.resultado.enVivo) return;
       if (estadoPartido === "anulado") { c.resultado = { estado: "anulado", valor: null }; return; }
       const v = valorDe(c);
       if (v === null || v === undefined) return;
       if (estadoPartido === "final") c.resultado = { estado: v > c.linea ? "ok" : "ko", valor: v };
-      else if (estadoPartido === "vivo") c.resultado = { estado: "vivo", valor: v, cumplida: v > c.linea };
+      // Todas las líneas son "más de": si en vivo ya la superó, ya no se puede deshacer → cumplida.
+      else if (estadoPartido === "vivo") c.resultado = v > c.linea ? { estado: "ok", valor: v, enVivo: true } : { estado: "vivo", valor: v };
     });
   };
 
