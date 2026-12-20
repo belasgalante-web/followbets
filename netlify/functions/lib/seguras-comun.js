@@ -23,11 +23,32 @@ const MERCADOS_FUTBOL = [
   { tipo: "Fouls", label: "faltas" },
   { tipo: "Offsides", label: "offsides" }
 ];
+// NFL: solo puntos (Daniel, 20/12/2026: "en NFL solo midamos puntos, no yardas").
 const MERCADOS_NFL = [
-  { tipo: "Points", label: "puntos" },
-  { tipo: "Passing Yards", label: "yardas de pase" },
-  { tipo: "Rushing Yards", label: "yardas de carrera" }
+  { tipo: "Points", label: "puntos" }
 ];
+
+// Líneas mínimas por mercado (equipo / total del partido) — definidas por Daniel el
+// 20/12/2026. Una línea por debajo del mínimo no se muestra (no se fuerza hacia arriba).
+// Algunas cambian entre ligas europeas y el resto (Argentina, Brasil, México, MLS).
+const LIGAS_EUROPEAS = [39, 135, 140, 61, 78, 88, 94, 203];
+const MINIMOS = {
+  "Goals":         { equipo: 0.5,  total: { europa: 1.5,  resto: 0.5 } },
+  "Total Shots":   { equipo: 6.5,  total: 18.5 },
+  "Shots on Goal": { equipo: 1.5,  total: { europa: 6.5,  resto: 5.5 } },
+  "Corner Kicks":  { equipo: 2.5,  total: 6.5 },
+  "Cards":         { equipo: 1.5,  total: { europa: 2.5,  resto: 3.5 } },
+  "Fouls":         { equipo: 9.5,  total: { europa: 18.5, resto: 20.5 } },
+  "Offsides":      { equipo: 1.5,  total: 2.5 },
+  "Points":        { equipo: 13.5, total: 30.5 }
+};
+function lineaMinima(tipo, esTotal, ligaId) {
+  const m = MINIMOS[tipo];
+  if (!m) return 0.5;
+  const v = esTotal ? m.total : m.equipo;
+  if (typeof v === "number") return v;
+  return LIGAS_EUROPEAS.includes(Number(ligaId)) ? v.europa : v.resto;
+}
 const NFL_RUTAS = {
   "Passing Yards": ["passing.total", "passing.yards"],
   "Rushing Yards": ["rushings.total", "rushing.total", "rushing.yards"]
@@ -95,17 +116,14 @@ function etiquetaRival(rn, rt) {
 // Arma los candidatos de UN partido a partir de las dos series (ya filtradas por condición
 // y ordenadas de la más vieja a la más nueva). serieX = [{v, vc, rivalId, fecha}] donde
 // v = lo propio y vc = lo concedido en ese partido, para un mercado dado.
-function candidatosDeMercado(mercado, serieHome, serieAway) {
+function candidatosDeMercado(mercado, serieHome, serieAway, ligaId) {
   const out = [];
   const mk = (equipo, principal, contexto, valorP, valorC, base) => {
     const vals = principal.map(valorP);
     const r = lineaSegura(vals);
     if (!r) return;
-    // Descarta líneas regaladas, muy por debajo de lo habitual (ej. +0.5 córners de un
-    // equipo que promedia 5): son "seguras" pero no sirven para apostar.
-    const orden = vals.slice().sort((a, b) => a - b);
-    const mediana = orden[Math.floor(orden.length / 2)];
-    if (r.linea + 0.5 <= 0.3 * mediana) return;
+    // Descarta líneas regaladas: por debajo del mínimo de ese mercado (y liga).
+    if (r.linea < lineaMinima(mercado.tipo, equipo === "total", ligaId)) return;
     const ctxVals = contexto.map(valorC);
     const rn = ctxVals.filter(v => v > r.linea).length;
     const rt = ctxVals.length;
@@ -148,7 +166,7 @@ function candidatosFutbol(fixture, indiceHome, indiceAway) {
       .map(e => ({ v: valorEntradaFutbol(e, m.tipo, true), vc: valorEntradaFutbol(e, m.tipo, false), rivalId: e.rivalId, fecha: e.fecha }))
       .filter(x => x.v !== null && x.vc !== null)
       .slice(0, ULTIMOS).reverse();
-    out.push(...candidatosDeMercado(m, serie(bh), serie(ba)));
+    out.push(...candidatosDeMercado(m, serie(bh), serie(ba), fixture.league && fixture.league.id));
   });
   return out;
 }
@@ -184,7 +202,7 @@ function candidatosNfl(homeId, awayId, partidosHome, partidosAway) {
       .map(({ entrada, partido }) => ({ v: valorNfl(partido, teamId, m.tipo), vc: valorNfl(partido, entrada.oponenteId, m.tipo), rivalId: entrada.oponenteId, fecha: entrada.fecha }))
       .filter(x => x.v !== null && x.vc !== null)
       .slice(0, ULTIMOS).reverse();
-    out.push(...candidatosDeMercado(m, serie(partidosHome, homeId), serie(partidosAway, awayId)));
+    out.push(...candidatosDeMercado(m, serie(partidosHome, homeId), serie(partidosAway, awayId), "nfl"));
   });
   return out;
 }
@@ -207,6 +225,6 @@ function fechaArgentina(d) {
 }
 
 module.exports = {
-  UMBRAL, ULTIMOS, MINIMO_PARTIDOS, MERCADOS_FUTBOL, MERCADOS_NFL,
+  UMBRAL, ULTIMOS, MINIMO_PARTIDOS, MERCADOS_FUTBOL, MERCADOS_NFL, MINIMOS, lineaMinima,
   candidatosFutbol, candidatosNfl, valorRealFutbol, valorNfl, statFutbol, fechaArgentina, numero
 };

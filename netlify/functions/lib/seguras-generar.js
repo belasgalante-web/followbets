@@ -24,7 +24,7 @@ const NFL_VIVO = ["Q1", "Q2", "Q3", "Q4", "OT", "HT"];
 const NFL_ANULADO = ["CANC", "PST"];
 
 // Subir VERSION cuando cambia el criterio: un día ya guardado con otra versión se rearma.
-const VERSION = 2;
+const VERSION = 3; // 3: mínimos por mercado/liga y NFL solo puntos (20/12/2026)
 function claveDia(fecha) { return `dia:${fecha}`; }
 
 async function leerDia(fecha) {
