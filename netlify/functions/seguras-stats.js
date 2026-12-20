@@ -2,7 +2,11 @@
 // de cada línea). Lee la simulación hacia atrás (bt:liga:*) y devuelve todo agregado.
 //   GET ?periodo=7 | 30 | todo   (por defecto todo)
 // Respuesta: { total:[ok,t], dias:{dia:[ok,t]} (últimos 30), ligas:{id:{nombre, m:{tipo:[ok,t]}}},
-//              equipos:{id:{n, l, L:{tipo:[ok,t]}, V:{tipo:[ok,t]}}}, generado }
+//              equipos:{id:{n, l, L:{tipo:[ok,t]}, V:{tipo:[ok,t]}}},
+//              comb:{"liga|mercadoIdx|lado|racha|etq":[ok,t]} (también con "*" en liga y/o etq), generado }
+// comb = "combinaciones parecidas" de cada línea: liga, mercado, si es del local / visitante /
+// total, racha (10 = 10/10, 9 = 9/10…) y lo que concede el rival (etiqueta). La app toma la más
+// específica que tenga suficientes casos.
 // Se guarda en caché (stats:cache:{periodo}) por 6 horas; el backtest la borra al rearmarse.
 
 const { connectLambda, getStore } = require("@netlify/blobs");
@@ -16,7 +20,7 @@ exports.handler = async function (event) {
   const store = getStore("seguras");
   try {
     const cache = await store.get(`stats:cache:${periodo}`, { type: "json" }).catch(() => null);
-    if (cache && Date.now() - new Date(cache.calculado).getTime() < 6 * 3600 * 1000) return responder(200, cache);
+    if (cache && cache.comb && Date.now() - new Date(cache.calculado).getTime() < 6 * 3600 * 1000) return responder(200, cache);
 
     const hoy = Math.floor(Date.now() / 86400000);
     const desde = periodo === "todo" ? -Infinity : hoy - Number(periodo);
@@ -24,16 +28,20 @@ exports.handler = async function (event) {
     const docs = await Promise.all(LIGAS_OBJETIVO.map(id => store.get(`bt:liga:${id}`, { type: "json" }).catch(() => null)));
 
     const sumar = (obj, k, ok) => { const a = obj[k] || (obj[k] = [0, 0]); a[0] += ok; a[1] += 1; };
-    const total = [0, 0], dias = {}, ligas = {}, equipos = {};
+    const total = [0, 0], dias = {}, ligas = {}, equipos = {}, comb = {};
     docs.forEach(doc => {
       if (!doc) return;
       const L = ligas[doc.ligaId] = { nombre: doc.nombre, m: {} };
-      doc.filas.forEach(([dia, mi, lado, teamId, ok]) => {
+      doc.filas.forEach(([dia, mi, lado, teamId, ok, n, t, etq]) => {
         if (dia >= hoy - 30) sumar(dias, dia, ok);
         if (dia < desde) return;
         const tipo = TIPOS[mi];
         total[0] += ok; total[1] += 1;
         sumar(L.m, tipo, ok);
+        if (n !== undefined && t) {
+          const racha = t === 10 ? n : Math.round(n / t * 10);
+          [[doc.ligaId, etq], [doc.ligaId, "*"], ["*", etq], ["*", "*"]].forEach(([lg, eq]) => sumar(comb, `${lg}|${mi}|${lado}|${racha}|${eq}`, ok));
+        }
         if (lado < 2 && teamId) {
           const e = equipos[teamId] || (equipos[teamId] = { n: (equiposNombres[teamId] || {}).n || String(teamId), l: doc.ligaId, L: {}, V: {} });
           sumar(lado === 0 ? e.L : e.V, tipo, ok);
@@ -41,7 +49,7 @@ exports.handler = async function (event) {
       });
     });
     const estado = await store.get("bt:estado", { type: "json" }).catch(() => null);
-    const out = { periodo, calculado: new Date().toISOString(), generado: estado && estado.generado, total, dias, ligas, equipos };
+    const out = { periodo, calculado: new Date().toISOString(), generado: estado && estado.generado, total, dias, ligas, equipos, comb };
     await store.setJSON(`stats:cache:${periodo}`, out);
     return responder(200, out);
   } catch (err) {

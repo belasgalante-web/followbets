@@ -6,8 +6,9 @@
 // sin gastar pedidos a la API.
 //
 // Se guarda por liga en el store "seguras", clave bt:liga:{id} =
-// { ligaId, nombre, generado, filas: [[dia, mercadoIdx, lado, teamId, ok], ...] }
+// { ligaId, nombre, generado, filas: [[dia, mercadoIdx, lado, teamId, ok, n, t, etq], ...] }
 //   dia = días desde 1970 (UTC) · lado 0=local 1=visitante 2=total · teamId 0 en totales
+//   n/t = racha de la línea (ej. 9 de 10) · etq = rival 0 respaldada 1 neutral 2 a contramano 3 sin dato
 // y los nombres de equipos en bt:equipos = { [id]: { n: nombre, l: ligaId } }.
 
 const { getStore } = require("@netlify/blobs");
@@ -53,7 +54,8 @@ async function backtestLiga(ligaId) {
       const lado = c.equipo === "home" ? 0 : c.equipo === "away" ? 1 : 2;
       const real = valorReal(entradaH, c.mercado, lado);
       if (real === null || real === undefined) continue;
-      filas.push([dia, TIPOS.indexOf(c.mercado), lado, lado === 0 ? p.homeId : lado === 1 ? p.awayId : 0, real > c.linea ? 1 : 0]);
+      const etq = { resp: 0, neu: 1, contra: 2 }[c.etiqueta];
+      filas.push([dia, TIPOS.indexOf(c.mercado), lado, lado === 0 ? p.homeId : lado === 1 ? p.awayId : 0, real > c.linea ? 1 : 0, c.n, c.t, etq === undefined ? 3 : etq]);
     }
   }
 

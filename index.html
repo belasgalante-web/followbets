@@ -3730,6 +3730,11 @@
     .seg-mostrando{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; color:var(--text-faint); margin:0 4px 10px; }
     .seg-mostrando b{ color:#C5D0DF; }
     .seg-mostrando button{ border:none; background:transparent; color:var(--menta-ink); font-family:'Inter',sans-serif; font-size:11.5px; font-weight:700; padding:0; cursor:pointer; }
+    .seg-esp{ margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--navy); }
+    .seg-esp-top{ display:flex; justify-content:space-between; align-items:baseline; gap:6px; font-size:11.5px; font-weight:800; margin-bottom:6px; }
+    .seg-esp-top span{ color:var(--text-dim); font-weight:600; font-size:11px; }
+    .seg-esp-barra{ display:flex; gap:2px; height:8px; border-radius:99px; overflow:hidden; }
+    .seg-esp-desc{ font-size:10.5px; color:var(--text-faint); margin-top:6px; }
     .seg-ctxs{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
     .seg-ctx{ font-size:11px; font-weight:700; padding:4px 8px; border-radius:8px; background:var(--bg-elev2); color:#C5D0DF; }
     .seg-ctx small{ color:var(--text-faint); font-weight:600; }
@@ -17883,15 +17888,46 @@
       let st=seguras.stats.todo;
       if(!st||st==="cargando"||it.partido.deporte!=="futbol") return "";
       let chips=[];
-      let lg=st.ligas[it.partido.liga&&it.partido.liga.id];
-      let a=lg&&lg.m[it.mercado];
-      if(a&&a[1]>=10){ let p=segPct(a); chips.push(`<span class="seg-ctx">${SEG_MER_LABEL[it.mercado]||it.mercadoLabel} en ${SEG_LIGA_CORTA[it.partido.liga.id]||lg.nombre} <b style="color:${segColor(p)};">${p}%</b> <small>(${a[1]})</small></span>`); }
       if(it.equipo!=="total"){
         let eqObj=it.equipo==="home"?it.partido.home:it.partido.away;
         let e=st.equipos[eqObj.id];
         if(e){ let ag=segEquipoAgg(e, it.equipo==="home"?"L":"V", "todos"); if(ag[1]>=8){ let p=segPct(ag); chips.push(`<span class="seg-ctx">${segNombre(eqObj,"futbol")} ${it.equipo==="home"?"de local":"de visitante"} <b style="color:${segColor(p)};">${p}%</b> <small>(${ag[1]})</small></span>`); } }
       }
-      return chips.length?`<div class="seg-ctxs">${chips.join("")}</div>`:"";
+      return segEsperadoHtml(it, st)+(chips.length?`<div class="seg-ctxs">${chips.join("")}</div>`:"");
+    }
+    // % esperado (diseño B, 20/12/2026): cuántas veces se cumplió / falló históricamente una
+    // línea "parecida": misma liga, mercado, lado (local / visitante / total), racha y lo que
+    // concede el rival. Si esa combinación tiene pocos casos, se va generalizando.
+    const SEG_TIPOS_IDX=["Goals","Total Shots","Shots on Goal","Corner Kicks","Cards","Fouls","Offsides"];
+    function segEsperado(it, st){
+      if(!st||!st.comb) return null;
+      let mi=SEG_TIPOS_IDX.indexOf(it.mercado); if(mi<0) return null;
+      let lado=it.equipo==="home"?0:it.equipo==="away"?1:2;
+      let racha=it.t===10?it.n:Math.round(it.n/it.t*10);
+      let etq={resp:0,neu:1,contra:2}[it.etiqueta]; if(etq===undefined) etq=3;
+      let liga=it.partido.liga&&it.partido.liga.id;
+      let niveles=[[liga,etq,true,true],[liga,"*",true,false],["*",etq,false,true],["*","*",false,false]];
+      for(let [lg,eq,conLiga,conRival] of niveles){
+        let a=st.comb[`${lg}|${mi}|${lado}|${racha}|${eq}`];
+        if(a&&a[1]>=30) return {ok:a[0], t:a[1], p:Math.round(a[0]/a[1]*100), conLiga, conRival, racha, lado};
+      }
+      return null;
+    }
+    function segEsperadoHtml(it, st){
+      let e=segEsperado(it, st);
+      if(!e) return "";
+      let ladoTxt=["equipo local","equipo visitante","total del partido"][e.lado];
+      let rivalTxt={resp:"rival que la concede",neu:"rival neutral",contra:"rival a contramano",sin:"sin dato del rival"}[it.etiqueta]||"";
+      let partes=[SEG_MER_LABEL[it.mercado]||it.mercadoLabel, ladoTxt];
+      if(e.conLiga) partes.push(SEG_LIGA_CORTA[it.partido.liga.id]?(st.ligas[it.partido.liga.id]||{}).nombre||SEG_LIGA_CORTA[it.partido.liga.id]:"esta liga");
+      else partes.push("todas las ligas");
+      partes.push(`racha ${e.racha}/10`);
+      if(e.conRival) partes.push(rivalTxt);
+      return `<div class="seg-esp">
+        <div class="seg-esp-top"><b style="color:var(--menta-ink);">Se cumple ${e.p}%</b><span>${e.t.toLocaleString('es-AR')} casos parecidos</span><b style="color:#FF8A9C;">Falla ${100-e.p}%</b></div>
+        <div class="seg-esp-barra"><i style="flex:${e.p};background:var(--menta);"></i><i style="flex:${100-e.p};background:var(--red);"></i></div>
+        <div class="seg-esp-desc">${partes.join(" · ")}</div>
+      </div>`;
     }
     function segStatsHtml(){
       let per=seguras.statsPeriodo, st=seguras.stats[per];
