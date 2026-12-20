@@ -3791,6 +3791,10 @@
     .bets-ag-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
     .bets-ag-txt b{ font-size:16px; } .bets-ag-txt small{ font-size:12.5px; color:var(--text-dim); line-height:1.35; }
     .bets-ag-chev{ color:var(--text-faint); font-size:20px; }
+
+    .bets-fila-proy{ margin-top:6px; font-size:12px; color:var(--text-dim); }
+    .bets-fila-proy b{ color:var(--text); font-weight:700; }
+    .bets-detalle:has(> .bets-detalle-acciones:first-child){ padding-top:0; }
   </style>
 </head>
 <body>
@@ -15816,6 +15820,16 @@
       renderMercados();
     }
 
+    // 19/12: la proyección que antes vivía en el desplegable, en una línea debajo de la barra.
+    function proyeccionLineaTxt(m,p,ver){
+      if(!p || p.status==='NS' || ver.estado==='sin_seguimiento' || ver.estado==='sin_dato_final' || ver.manual) return "";
+      if(['cobrada','perdida','push'].includes(ver.estado)) return "";
+      let partes=[];
+      if(ver.proyeccion!==null && ver.proyeccion!==undefined) partes.push(`cierra cerca de <b>${ver.proyeccion}</b>`);
+      if(ver.efectiva!==undefined && ver.efectiva!==null) partes.push(m.direccion==='mas' ? `necesita <b>${ver.efectiva}</b>` : `cobra si queda en <b>${ver.efectiva}</b> o menos`);
+      return partes.length ? `<div class="bets-fila-proy">${partes.join(' · ')}</div>` : "";
+    }
+
     function detalleLineaHtml(m,p,ver){
       if(p.status==='NS') return `<p class="bets-detalle-frase">El conteo arranca con el partido.</p>`;
       if(ver.estado==='sin_seguimiento') return `<p class="bets-detalle-frase">Este partido no tiene estadísticas en vivo disponibles (pasa en amistosos y algunos torneos de menor cobertura) — no podemos seguir "${m.label}" en tiempo real. Se va a liquidar igual cuando termine, si la API publica el dato final.</p>`;
@@ -15945,7 +15959,9 @@
         : ver.manual ? manualMarcadoHtml(m,i,p)
         : ver.estado==='sin_dato_final' ? marcarManualHtml(m,i)
         : (ver.estado==='sin_seguimiento' && p.status!=='NS') ? marcarSinSeguimientoHtml(m,i,p)
-        : (esLinea ? detalleLineaHtml(m,p,ver) : detalleResultadoHtml(m,p,ver));
+        // 19/12 (pedido de Daniel): sin marcador ni números repetidos — el desplegable queda solo
+        // para actuar sobre la apuesta (marcar a mano cuando corresponde, y Eliminar).
+        : "";
       let comboHtml="";
       // 19/12 (pedido de Daniel): ya no se listan las otras selecciones del boleto acá — se ven
       // en la tarjeta del boleto y en la vista "Por boleto".
@@ -16165,6 +16181,7 @@
             <span class="bets-chip ${info.clase}">${info.texto}</span>
           </div>
           ${(conRiel || numeroDerecha) ? `<div class="bets-fila-pie">${conRiel?rielHtml(m,p,ver,false):`<div class="riel riel-oculto"></div>`}${numeroDerecha?`<span class="bets-fila-numero">${numeroDerecha}</span>`:""}</div>` : ""}
+          ${conRiel?proyeccionLineaTxt(m,p,ver):""}
           ${(boletoHtml||eliminarMiniHtml)?`<div class="bets-fp-pie">${boletoHtml}${eliminarMiniHtml}</div>`:""}
           ${expandido?detalleBetsHtml(item, opts.boletos):""}
         </div>`;
@@ -16187,6 +16204,7 @@
             </div>
           </div>
           ${(conRiel || numeroDerecha) ? `<div class="bets-fila-pie">${conRiel?rielHtml(m,p,ver,false):`<div class="riel riel-oculto"></div>`}${numeroDerecha?`<span class="bets-fila-numero">${numeroDerecha}</span>`:""}</div>` : ""}
+          ${conRiel?proyeccionLineaTxt(m,p,ver):""}
           ${expandido?detalleBetsHtml(item, opts.boletos):""}
         </div>`;
     }
