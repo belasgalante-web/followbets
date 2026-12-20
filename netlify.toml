@@ -15,7 +15,7 @@
   schedule = "10 9 * * *"
 
 [functions."seguras-diario"]
-  schedule = "0 10 * * *"
+  schedule = "0 20 * * *"
 
 [functions."predictor-log-diario"]
   schedule = "30 9 * * *"

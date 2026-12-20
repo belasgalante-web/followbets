@@ -22,7 +22,8 @@ exports.handler = async function (event) {
     const inicio = Date.now();
     let doc = await leerDia(fecha);
     // Solo se genera para hoy (o si piden regenerar a mano con &generar=1).
-    if ((!doc || !doc.completo || doc.version !== VERSION) && (fecha === hoy || params.generar === "1")) {
+    const manana = fechaArgentina(new Date(Date.now() + 86400000));
+    if ((!doc || !doc.completo || doc.version !== VERSION) && (fecha === hoy || fecha === manana || params.generar === "1")) {
       doc = await generarDia(fecha, headers, 6500);
     }
     if (!doc) return responder(200, { fecha, completo: true, items: [], resumen: { ok: 0, ko: 0, total: 0 } });
