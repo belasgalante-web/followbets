@@ -3580,6 +3580,7 @@
     .tl-gol .tl-centro{ flex-direction:column; gap:2px; }
     .tl-gol .tl-ic{ color:var(--menta); }
     .tl-gol .tl-ic svg{ width:16px; height:16px; }
+    .tl-tag{ font-family:var(--font-display); font-size:12px; font-weight:800; color:#05261B; background:var(--menta); border-radius:6px; padding:1px 6px; letter-spacing:0.04em; }
     .tl-marcador{ font-family:var(--font-display); font-size:17px; font-weight:800; color:#fff; letter-spacing:-0.3px; }
     .tl-gol.en-contra.local{ background:linear-gradient(90deg, rgba(255,92,116,.18), rgba(255,92,116,.08) 50%, rgba(255,92,116,0)); }
     .tl-gol.en-contra.visita{ background:linear-gradient(90deg, rgba(255,92,116,0), rgba(255,92,116,.08) 50%, rgba(255,92,116,.18)); }
@@ -8813,10 +8814,10 @@
       document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H();
     }
     let dpH2HHoja=false;
-    function dpH2HRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H(); }
+    function dpH2HRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=esPartidoAmericano()?nflRenderH2H():dpRenderH2H(); }
     function dpH2HAbrirHoja(abrir){ dpH2HHoja=!!abrir; dpH2HRepintar(); }
     function dpH2HSet(clave, valor){
-      if(clave==='mercado'){ dpH2HMercado=valor; dpH2HLinea=null; }
+      if(clave==='mercado'){ if(esPartidoAmericano()) dpDatos._nfl.h2hMercado=valor; else dpH2HMercado=valor; dpH2HLinea=null; }
       else if(clave==='condicion') dpH2HFiltroCondicion=(valor==='misma');
       else if(clave==='arbitro') dpH2HFiltroArbitro=(valor==='mismo');
       else if(clave==='partidos') dpH2HFiltroUlt5=(valor==='ult5');
@@ -8833,15 +8834,17 @@
       if(!dpH2HHoja) return "";
       let fx=dpDatos.fixture;
       let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="dpH2HSet('${clave}','${valor}')">${txt}</button>`;
-      let mercados=(mercadosDisp.length?mercadosDisp:STAT_TYPES_EQUIPO).map(m=>op('mercado',m.tipo,m.label,m.tipo===dpH2HMercado)).join("");
-      let arbitro=fx.fixture.referee?((dpArbitroDatos&&dpArbitroDatos.nombreMostrar)||fx.fixture.referee.split(',')[0].trim()):null;
+      let amer=esPartidoAmericano();
+      let mercadoAct=amer?dpDatos._nfl.h2hMercado:dpH2HMercado;
+      let mercados=(mercadosDisp.length?mercadosDisp:(amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO)).map(m=>op('mercado',m.tipo,m.label,m.tipo===mercadoAct)).join("");
+      let arbitro=(!amer && fx.fixture.referee)?((dpArbitroDatos&&dpArbitroDatos.nombreMostrar)||fx.fixture.referee.split(',')[0].trim()):null;
       return `<div class="ln-hoja-fondo" onclick="dpH2HAbrirHoja(false)"></div>
       <div class="ln-hoja" role="dialog" aria-label="Filtros">
         <div class="ln-hoja-asa"></div>
         <div class="ln-hoja-head"><b>Filtros</b><small>enfrentamientos directos</small><button onclick="dpH2HRestablecer()">Restablecer</button></div>
         <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
         <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los cruces',!dpH2HFiltroCondicion)}${op('condicion','misma','Misma condición',dpH2HFiltroCondicion)}</div>
-        <div class="ln-hoja-ayuda">Misma condición: solo los cruces con <b>${nombreCorto(fx.teams.home.name,fx.teams.home.id)}</b> de local, como hoy</div>
+        <div class="ln-hoja-ayuda">Misma condición: solo los cruces con <b>${nombreCortoAny(fx.teams.home.name,fx.teams.home.id)}</b> de local, como hoy</div>
         ${hayArbitro?`<div class="ln-lbl">ÁRBITRO</div><div class="ln-ops">${op('arbitro','todos','Todos',!dpH2HFiltroArbitro)}${op('arbitro','mismo','Mismo árbitro',dpH2HFiltroArbitro)}</div>
         <div class="ln-hoja-ayuda">Hoy dirige <b>${arbitro}</b></div>`:""}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('partidos','todos','Todos',!dpH2HFiltroUlt5)}${op('partidos','ult5','Últimos 5',dpH2HFiltroUlt5)}</div>
@@ -8849,8 +8852,8 @@
       </div>`;
     }
     let dpH2HLinea=null;
-    function dpH2HPaso(d){ if(dpH2HLinea===null) return; dpH2HLinea=Math.max(0.5,dpH2HLinea+d); document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H(); }
-    function dpH2HElegirLinea(l){ dpH2HLinea=Number(l); document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H(); }
+    function dpH2HPaso(d){ if(dpH2HLinea===null) return; dpH2HLinea=Math.max(0.5,dpH2HLinea+d); dpH2HRepintar(); }
+    function dpH2HElegirLinea(l){ dpH2HLinea=Number(l); dpH2HRepintar(); }
     function dpCambiarH2HMercado(tipo){
       dpH2HMercado=tipo; dpH2HLinea=null;
       document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H();
@@ -9371,13 +9374,13 @@
     let dpLnLinea=null;          // null = automática según el promedio
     let dpLnHoja=false;
 
-    function dpLnRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=dpRenderLineas(); }
+    function dpLnRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=esPartidoAmericano()?nflRenderLineas():dpRenderLineas(); }
     function dpLnSet(clave, valor){
       if(clave==='contar'){ dpLnContar=valor; dpLnLinea=null; }
       else if(clave==='condicion') dpLnCondicion=valor;
       else if(clave==='cantidad') dpLnCantidad=Number(valor);
       else if(clave==='competicion'){ dpLnCompeticion=valor; dpLnLinea=null; }
-      else if(clave==='mercado'){ dpLineas2Mercado=valor; dpLnLinea=null; }
+      else if(clave==='mercado'){ if(esPartidoAmericano()) dpDatos._nfl.lineasMercado=valor; else dpLineas2Mercado=valor; dpLnLinea=null; }
       dpLnRepintar();
     }
     function dpLnAbrirHoja(abrir){ dpLnHoja=!!abrir; dpLnRepintar(); }
@@ -9524,7 +9527,9 @@
       if(!dpLnHoja) return "";
       let fx=dpDatos.fixture;
       let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="dpLnSet('${clave}','${valor}')">${txt}</button>`;
-      let mercados=(mercadosDisp.length?mercadosDisp:STAT_TYPES_EQUIPO).map(m=>op('mercado',m.tipo,m.label,m.tipo===dpLineas2Mercado)).join("");
+      let amer=esPartidoAmericano();
+      let mercadoAct=amer?dpDatos._nfl.lineasMercado:dpLineas2Mercado;
+      let mercados=(mercadosDisp.length?mercadosDisp:(amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO)).map(m=>op('mercado',m.tipo,m.label,m.tipo===mercadoAct)).join("");
       return `<div class="ln-hoja-fondo" onclick="dpLnAbrirHoja(false)"></div>
       <div class="ln-hoja" role="dialog" aria-label="Filtros">
         <div class="ln-hoja-asa"></div>
@@ -9532,8 +9537,8 @@
         <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
         <div class="ln-lbl">QUÉ CONTAR</div><div class="ln-ops">${op('contar','favor','A favor',dpLnContar==='favor')}${op('contar','contra','En contra',dpLnContar==='contra')}${op('contar','total','Total',dpLnContar==='total')}</div>
         <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}${op('condicion','misma','Misma condición',dpLnCondicion==='misma')}</div>
-        <div class="ln-hoja-ayuda">${nombreCorto(fx.teams.home.name,fx.teams.home.id)}: solo sus partidos de <b>local</b> · ${nombreCorto(fx.teams.away.name,fx.teams.away.id)}: solo de <b>visitante</b></div>
-        <div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('competicion','todas','Todas',dpLnCompeticion==='todas')}${op('competicion','misma',(fx.league&&fx.league.name)||'Misma competición',dpLnCompeticion==='misma')}</div>
+        <div class="ln-hoja-ayuda">${nombreCortoAny(fx.teams.home.name,fx.teams.home.id)}: solo sus partidos de <b>local</b> · ${nombreCortoAny(fx.teams.away.name,fx.teams.away.id)}: solo de <b>visitante</b></div>
+        ${amer?"":`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('competicion','todas','Todas',dpLnCompeticion==='todas')}${op('competicion','misma',(fx.league&&fx.league.name)||'Misma competición',dpLnCompeticion==='misma')}</div>`}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',dpLnCantidad===5)}${op('cantidad',10,'Últimos 10',dpLnCantidad===10)}${op('cantidad',20,'Últimos 20',dpLnCantidad===20)}</div>
         <button class="ln-hoja-ok" onclick="dpLnAbrirHoja(false)">Ver ${cantidad} partido${cantidad===1?"":"s"}</button>
       </div>`;
@@ -10621,6 +10626,8 @@
     async function abrirDetalleAmericano(idCompleto){
       dpDetenerActualizacionEnVivo();
       dpIdaVueltaTexto=null;
+      dpLnPorDefecto(); dpLnHoja=false; dpH2HHoja=false; dpH2HLinea=null; dpH2HVista="mercado";
+      if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
       let token=++nflTokenApertura;
       let cont=document.getElementById("detallePartidoContenido");
       let mostrarMsg=txt=>{ cont.innerHTML=`<div class="dp-wrap"><p class="partido-liga" style="text-align:center;padding:2em 0;">${txt}</p></div>`; };
@@ -11053,31 +11060,30 @@
       })();
 
       // La API manda el touchdown Y el punto extra como UN SOLO evento ("C. Hellums run for
-      // 15 yds, for a TD (D. Jones KICK)") — acá se separa en dos líneas, jugador y jugada
-      // cada una, igual que en Flashscore: "Jugador (Touchdown · Pase/Carrera)" arriba,
-      // "Pateador (Punto extra)" abajo. Mismo criterio para el gol de campo, con su pateador.
+      // 15 yds, for a TD (D. Jones KICK)"). Diseño de línea de tiempo igual a fútbol (19/12):
+      // cada anotación es una franja a todo lo ancho con la jugada y el marcador; el punto
+      // extra va en la misma franja ("XP D. Jones"). Orden cronológico: lo primero arriba.
+      let vacio=`<div></div>`;
+      let sep=(txt, clase)=>`<div class="tl-sep${clase?" "+clase:""}"><i></i><span>${txt}</span><i></i></div>`;
       function filaEvento(ev){
         let esLocal=('americano-'+ev.team.id)===fx.teams.home.id;
+        let lado=esLocal?"local":"visita";
         let c=ev.comment||"";
         let tipo=String(ev.type||"").toLowerCase();
-        let spanMarcador=(h,a)=>(hay(h)&&hay(a)) ? `<span class="dp-evento-marcador">${h}-${a}</span>` : "";
         let acu=acumulado.get(ev);
-        let marc=acu ? spanMarcador(acu.fin[0], acu.fin[1]) : (ev.score ? spanMarcador(ev.score.home, ev.score.away) : "");
+        let marcFin=acu ? [acu.fin[0],acu.fin[1]] : (ev.score && hay(ev.score.home) && hay(ev.score.away) ? [ev.score.home, ev.score.away] : null);
+        let reloj=ev.minute||"";
 
-        function fila(tag, texto, jugador, conMarcador, marcadorHtml){
-          let placa=`<span class="dp-evento-placa"><span class="dp-icono-ev dp-icono-texto">${tag}</span>${conMarcador?(marcadorHtml!==undefined?marcadorHtml:marc):""}</span>`;
-          // 18/12 (pedido de Daniel): sin paréntesis cuando la placa ya dice qué fue (XP, FG).
-          let cuerpo=jugador
-            ? `<span class="dp-evento-jugador gol">${jugador}</span>${texto?` <span class="dp-evento-asistencia">(${texto})</span>`:''}`
-            : `<span class="dp-evento-jugador">${texto}</span>`;
-          return `
-            <div class="dp-evento-fila ${esLocal?"local":"visita"}">
-              <div class="dp-evento-bloque">
-                <span class="dp-evento-minuto" style="width:38px;">${ev.minute||""}</span>
-                ${placa}
-                <span class="dp-evento-texto">${cuerpo}</span>
-              </div>
-            </div>`;
+        function franja(tag, jugador, detalle, extra){
+          let sub=[reloj, detalle].filter(Boolean).join(" · ");
+          let txt=`<div class="tl-lado ${lado}"><div class="tl-nom">${jugador||"—"}</div>${sub?`<div class="tl-sub">${sub}</div>`:""}${extra?`<div class="tl-sub">${extra}</div>`:""}</div>`;
+          let centro=`<div class="tl-centro"><span class="tl-tag">${tag}</span>${marcFin?`<span class="tl-marcador">${marcFin[0]}–${marcFin[1]}</span>`:""}</div>`;
+          return `<div class="tl-fila tl-gol ${lado}">${esLocal?txt:vacio}${centro}${esLocal?vacio:txt}</div>`;
+        }
+        function compacta(tag, jugador, detalle){
+          let txt=`<div class="tl-lado ${lado}"><div class="tl-nom">${jugador||detalle||"—"}</div>${jugador&&detalle?`<div class="tl-sub">${detalle}</div>`:""}</div>`;
+          let m=`<span class="tl-m">${reloj}</span>`, ic=`<span class="tl-ic texto">${tag}</span>`;
+          return `<div class="tl-fila">${esLocal?txt:vacio}<div class="tl-centro">${esLocal?m+ic:ic+m}</div>${esLocal?vacio:txt}</div>`;
         }
 
         // NCAA manda también "REC"/"RUSH" con otro formato de comentario: "Julian Allen 22 Yd
@@ -11093,45 +11099,37 @@
           if(jugadorTD && !jugadorTD.includes('.')) jugadorTD=dpNombreInicialApellido(jugadorTD);
           let mKicker=c.match(/\(([^()]+?)\s+KICK\)/i);
           let kicker=mKicker ? mKicker[1].trim() : null;
-          // El evento de la API trae el marcador DESPUÉS del punto extra (ej. 0-7), pero la
-          // fila del TD en sí debe mostrar el marcador en el momento del touchdown (0-6) — si
-          // el punto extra se convirtió (hay kicker), le restamos 1 al equipo que anotó para
-          // reconstruir ese marcador intermedio. Sin kicker (no hubo PAT o fue errado), el
-          // marcador del evento ya refleja solo los 6 puntos, así que se usa tal cual.
-          let marcadorTD=marc;
-          if(acu) marcadorTD=spanMarcador(acu.td[0], acu.td[1]);
-          else if(kicker && ev.score && hay(ev.score.home) && hay(ev.score.away)){
-            let h=ev.score.home-(esLocal?1:0), a=ev.score.away-(esLocal?0:1);
-            marcadorTD=spanMarcador(h,a);
-          }
-          let filaTD=fila('TD', esPase?'Pase':'Carrera', jugadorTD, true, marcadorTD);
-          let filaXP=kicker ? fila('XP','', kicker, true) : "";
-          return filaTD+filaXP;
+          let dos=/(two|2)[\s-]*(point|pt)/i.test(c) && !/fail|no good|unsuccessful/i.test(c);
+          return franja('TD', jugadorTD, esPase?"Pase":"Carrera", kicker?`XP ${kicker}`:(dos?"Conversión de 2":""));
         }
         if(tipo==='fg'){
           let mFG=c.match(/^(.+?)\s+\d+\s*Yd/i);
           let jugadorFG=mFG ? mFG[1].trim() : (ev.player && ev.player.name ? dpNombreInicialApellido(ev.player.name) : null);
-          return fila('FG','', jugadorFG, true);
+          let yd=c.match(/(\d+)\s*Yd/i);
+          return franja('FG', jugadorFG, yd?`${yd[1]} yardas`:"Gol de campo");
         }
-        // Resto de eventos (safety, intercepción, fumble...): mismo criterio general de antes.
         let et=nflEtiquetaEvento(ev);
         let jugador=nflJugadorDesdeComentario(c) || (ev.player && ev.player.name ? dpNombreInicialApellido(ev.player.name) : null);
-        return fila(et.tag, et.txt, jugador, true);
+        if(tipo.includes('safety') || /safety/i.test(c)) return franja('SF', jugador, et.txt||"Safety");
+        return compacta(et.tag, jugador, et.txt);
       }
 
-      let html="";
+      let html=sep("INICIO");
+      let hubo=false;
       for(let q=1;q<=5;q++){
-        (porCuarto[q]||[]).forEach(ev=>{ html+=filaEvento(ev); });
+        (porCuarto[q]||[]).forEach(ev=>{ html+=filaEvento(ev); hubo=true; });
         if(!cerrado(q)) continue;
         let k=q===5 ? "overtime" : "quarter_"+q;
         if(!hay(sh[k]) && !hay(sa[k])) continue;
-        // igual que "1er Tiempo" en fútbol: la barra cierra el período con su marcador (acá, los puntos de ese cuarto)
-        html+=`<div class="dp-divisor-tiempo"><span>${NFL_CUARTO_TXT[q]}</span><span class="dp-marcador-parcial">${nz(sh[k])}-${nz(sa[k])}</span></div>`;
+        // cierra el período con los puntos de ese cuarto (igual que antes)
+        html+=sep(`${NFL_CUARTO_TXT[q].toUpperCase()} · ${nz(sh[k])} – ${nz(sa[k])}`);
       }
-      (porCuarto[0]||[]).forEach(ev=>{ html+=filaEvento(ev); });
+      (porCuarto[0]||[]).forEach(ev=>{ html+=filaEvento(ev); hubo=true; });
 
-      if(!html) return `<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Todavía no hay eventos para mostrar.</p>`;
-      return html;
+      if(!hubo) return `<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Todavía no hay eventos para mostrar.</p>`;
+      if(finalizado) html+=sep(`FINAL · ${nz(sh.total)} – ${nz(sa.total)}${hayOT?" (OT)":""}`, "final");
+      else if(DP_ESTADOS_EN_VIVO.includes(estado)) html+=sep(`● EN JUEGO · ${estado==='HT'?"ENTRETIEMPO":estado}`, "vivo");
+      return `<div class="tl">${html}</div>`;
     }
 
     // ---------- Estadísticas: mismas filas local ← métrica → visitante, con barras ----------
@@ -11330,43 +11328,75 @@
       document.getElementById("dpPanelDinamico").innerHTML=nflRenderLineas();
     }
 
+    // Líneas de americano: mismo diseño que fútbol (barras contra la línea, hoja de filtros desde
+    // el mercado, la línea se mantiene al cambiar de equipo). Filtros compartidos con fútbol
+    // (dpLnContar/dpLnCondicion/dpLnCantidad/dpLnLinea); el mercado es el propio de americano.
     function nflRenderLineas(){
       let n=dpDatos._nfl;
       let fx=dpDatos.fixture;
-      let datos=n.lineasDatos[n.lineasEquipo];
+      let lado=n.lineasEquipo;
+      let datos=n.lineasDatos[lado];
+      let equipoPropio=lado==='home' ? fx.teams.home : fx.teams.away;
+      let condLado = dpLnCondicion==='misma' ? (lado==='home'?'local':'visitante') : 'todos';
+      let txtCond = dpLnCondicion==='misma' ? (lado==='home'?"Solo de local":"Solo de visitante") : "Todos los partidos";
+      let txtContar = {favor:"A favor", contra:"En contra", total:"Total del partido"}[dpLnContar];
+      let nFiltros=(dpLnContar!=='total'?1:0)+(dpLnCondicion!=='todos'?1:0)+(dpLnCantidad!==10?1:0);
+      let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
 
-      let selectorEquipos=`
-        <div class="equipo-picker">
-          <button class="${n.lineasEquipo==='home'?"activo home":""}" onclick="nflCambiarLineasEquipo('home')">${fx.teams.home.logo?`<img src="${fx.teams.home.logo}" class="equipo-picker-escudo" alt="${nombreCortoAny(fx.teams.home.name, fx.teams.home.id)}">`:nombreCortoAny(fx.teams.home.name, fx.teams.home.id)}</button>
-          <button class="${n.lineasEquipo==='away'?"activo away":""}" onclick="nflCambiarLineasEquipo('away')">${fx.teams.away.logo?`<img src="${fx.teams.away.logo}" class="equipo-picker-escudo" alt="${nombreCortoAny(fx.teams.away.name, fx.teams.away.id)}">`:nombreCortoAny(fx.teams.away.name, fx.teams.away.id)}</button>
-        </div>`;
+      let mercadosDisp=(datos&&datos.cargado&&!datos.error&&datos.pasados.length)
+        ? nflMercadosConDatos(datos.teamId, datos.pasados, datos.statsPorFixture, condLado) : [];
+      if(mercadosDisp.length && !mercadosDisp.some(m=>m.tipo===n.lineasMercado)) n.lineasMercado=mercadosDisp[0].tipo;
+      let mercadoLabel=(NFL_STAT_MERCADOS.find(m=>m.tipo===n.lineasMercado)||{label:n.lineasMercado}).label;
 
-      if(!datos || !datos.cargado){
-        return selectorEquipos+`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
-      }
-      if(datos.error){
-        return selectorEquipos+`<p class="escalera-error">No se pudo conectar con el servicio de estadísticas.</p>`;
-      }
-      if(!datos.pasados.length){
-        return selectorEquipos+`<p class="partido-liga">No hay partidos anteriores disponibles para calcular estadísticas.</p>`;
-      }
+      let escudoBtn=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="nflCambiarLineasEquipo('${l}')">${t.logo?`<img src="${t.logo}" alt="">`:nombreCortoAny(t.name,t.id).slice(0,3)}</button>`;
+      let html=`<div class="ln-top">
+          <div class="ln-eq-switch" role="group" aria-label="Cambiar de equipo">${escudoBtn('home',fx.teams.home)}${escudoBtn('away',fx.teams.away)}</div>
+          <button class="ln-mercado-btn" onclick="dpLnAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button>
+        </div>
+        <div class="ln-resumen-txt"><b>${nombreCortoAny(equipoPropio.name,equipoPropio.id)}</b> · ${txtContar} · <span${dpLnCondicion==='misma'?' style="color:var(--menta-ink);font-weight:700;"':""}>${txtCond}</span> · Últimos ${dpLnCantidad}</div>`;
 
-      let mercadosDisp=nflMercadosConDatos(datos.teamId, datos.pasados, datos.statsPorFixture, n.lineasLado);
-      if(!mercadosDisp.length){
-        return selectorEquipos+`<p class="partido-liga">No hay mercados con datos disponibles para este equipo.</p>`;
-      }
-      if(!mercadosDisp.some(s=>s.tipo===n.lineasMercado)) n.lineasMercado=mercadosDisp[0].tipo;
+      if(!datos || !datos.cargado) return html+`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
+      if(datos.error) return html+`<p class="escalera-error">No se pudo conectar con el servicio de estadísticas.</p>`;
+      if(!datos.pasados.length) return html+`<p class="partido-liga">No hay partidos anteriores disponibles para calcular estadísticas.</p>`;
 
-      let serie=nflCalcularSerieMercado(datos.teamId, datos.pasados, datos.statsPorFixture, n.lineasMercado, n.lineasLado);
-      let equipoPropio=n.lineasEquipo==='home' ? fx.teams.home : fx.teams.away;
+      let serie=nflCalcularSerieMercado(datos.teamId, datos.pasados, datos.statsPorFixture, n.lineasMercado, condLado).slice(-dpLnCantidad);
+      setTimeout(()=>lnPintarHoja(dpLnHojaHtml(mercadosDisp, serie.length)),0);
+      if(!serie.length) return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay datos con estos filtros.</p>`;
 
-      let cuerpo=renderPanelEstadisticasHTML({
-        serie, mercadosDisponibles:mercadosDisp, mercadoActual:n.lineasMercado, ladoActual:n.lineasLado,
-        fnMercado:'nflCambiarLineasMercado', fnLado:'nflCambiarLineasLado', totalPartidos:datos.pasados.length,
-        sinCronologia:true, fnNombreCorto:nombreCortoAny, equipoPropio
-      });
+      let valores=serie.map(x=>dpLnContar==='favor'?x.favor:(dpLnContar==='contra'?x.contra:x.favor+x.contra));
+      if(dpLnLinea===null) dpLnLinea=lnLineaAuto(valores);
+      let linea=dpLnLinea;
+      let arriba=valores.filter(v=>v>linea).length;
+      let pct=Math.round(arriba/valores.length*100);
+      let prom=valores.reduce((x,y)=>x+y,0)/valores.length;
+      let items=serie.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.fecha), onclick:`abrirDetallePartido('${x.fixtureId}', true)`}));
 
-      return selectorEquipos+cuerpo;
+      html+=`<div class="ln-card">
+        <div class="ln-cabecera">
+          <div class="ln-stepper">
+            <button onclick="dpLnPaso(-1)" aria-label="Bajar línea">−</button>
+            <div><div class="ln-lbl">LÍNEA</div><div class="ln-linea-val">+${lnFmt(linea)}</div></div>
+            <button onclick="dpLnPaso(1)" aria-label="Subir línea">+</button>
+          </div>
+          <div class="ln-acierto"><div><b style="color:${pct>=50?"var(--menta-ink)":"#FF8A9C"};">${arriba}</b><span> / ${valores.length}</span></div><small>por encima · <b style="color:${pct>=50?"var(--menta-ink)":"#FF8A9C"};">${pct}%</b></small></div>
+        </div>
+        ${lnBarrasHtml(items, linea)}
+        <div class="ln-stats">
+          <div><div class="ln-lbl">PROM.</div><b>${prom.toFixed(1)}</b></div>
+          <div><div class="ln-lbl">MÁX</div><b>${lnFmt(Math.max(...valores))}</b></div>
+          <div><div class="ln-lbl">MÍN</div><b>${lnFmt(Math.min(...valores))}</b></div>
+          <div><div class="ln-lbl">RACHA</div><b>${lnRachaHtml(valores, linea)}</b></div>
+        </div>
+      </div>
+      <div class="ln-card ln-escalera">
+        <div class="ln-esc-titulo"><b>Todas las líneas</b><small>tocá una para verla arriba</small></div>
+        ${lnEscaleraHtml(valores, linea, 'dpLnElegirLinea')}
+      </div>
+      <p class="ln-nota">Más viejo a la izquierda · último partido a la derecha · tocá una barra para abrir el partido</p>`;
+
+      html+=`<p class="partidos-lista-titulo-eq" style="margin-top:16px;">Partidos considerados</p>`;
+      html+=`<div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, equipoPropio, nombreCortoAny)).join("")}</div>`;
+      return html;
     }
 
     function nflRenderEstadisticas(){
@@ -11985,69 +12015,132 @@
       dpScrollMercadoActivo();
     }
 
+    // Fila de una métrica de "El cruce": porcentaje grande + tira con un segmento por cruce
+    // (del más viejo al más nuevo). fn(f) → true / false / null (sin dato: no cuenta).
+    function h2hKpiFilaHtml(crono, icono, titulo, fn){
+      let vals=crono.map(fn), eleg=vals.filter(v=>v!==null), si=eleg.filter(Boolean).length;
+      if(!eleg.length) return "";
+      let pct=Math.round(si/eleg.length*100);
+      let col=pct>=50?"var(--menta-ink)":"#FF8A9C";
+      let tira=vals.map(v=>`<i class="${v===null?"nd":v?"si":""}"></i>`).join("");
+      return `<div class="h2h-kpi">
+        <div class="h2h-kpi-top">
+          <span class="h2h-kpi-ic">${icono}</span>
+          <div class="h2h-kpi-txt"><b>${titulo}</b><small>${si} de ${eleg.length} cruces</small></div>
+          <span class="h2h-kpi-pct" style="color:${col};">${pct}%</span>
+        </div>
+        <div class="h2h-kpi-tira">${tira}</div>
+      </div>`;
+    }
+
+    // H2H de americano: mismo diseño que fútbol — dos vistas (Por mercado / El cruce), mercado y
+    // filtros en la hoja, barras apiladas contra la línea. Sin "Mismo árbitro" (no aplica acá).
     function nflRenderH2H(){
       let n=dpDatos._nfl;
       if(n.h2h===null) return `<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
       if(n.h2hFallo) return `<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudo conectar con el servicio de estadísticas.</p>`;
       let fx=dpDatos.fixture;
-
-      // Solo 2 filtros para este deporte — "Mismo árbitro" no aplica (no se muestra).
-      let html=`<div class="tend-filtros">
-        <button class="check-pill${dpH2HFiltroCondicion?" active":""}" onclick="nflToggleH2HCondicion()"><span class="check-circulo"></span>Misma condición</button>
-        <button class="check-pill${dpH2HFiltroUlt5?" active":""}" onclick="nflToggleH2HUlt5()"><span class="check-circulo"></span>Últimos 5 partidos</button>
-      </div>`;
+      let nc=nombreCortoAny;
 
       let partidos=nflH2HPartidosFiltrados(fx);
-      if(!partidos.length){
-        return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay enfrentamientos directos con datos suficientes para estos filtros.</p>`;
-      }
-
-      // ---- Historial de victorias/empates (posible en la temporada regular de NFL) ----
-      let rec=dpH2HRecord(partidos, fx);
-      if(rec.total>0){
-        html+=`<p class="h2h-conteo-titulo">Últimos ${rec.total} enfrentamientos directos</p>
-        <div class="h2h-record-header">
-          <div class="h2h-record-eq">${fx.teams.home.logo?`<img src="${fx.teams.home.logo}" alt="">`:""}${nombreCortoAny(fx.teams.home.name, fx.teams.home.id)}</div>
-          <div class="h2h-record-eq">${nombreCortoAny(fx.teams.away.name, fx.teams.away.id)}${fx.teams.away.logo?`<img src="${fx.teams.away.logo}" alt="">`:""}</div>
-        </div>
-        <div class="h2h-barra-3">
-          ${rec.vLocal>0?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} victoria${rec.vLocal===1?"":"s"}</div>`:""}
-          ${rec.empates>0?`<div class="emp" style="flex:${rec.empates};">${rec.empates} empate${rec.empates===1?"":"s"}</div>`:""}
-          ${rec.vVisitante>0?`<div class="vis" style="flex:${rec.vVisitante};">${rec.vVisitante} victoria${rec.vVisitante===1?"":"s"}</div>`:""}
-        </div>`;
-      }
-
-      // ---- Picker de mercado: Puntos + los que agreguemos, solo los que tengan datos ----
       let mercadosDisp=NFL_STAT_MERCADOS.filter(s=>partidos.some(f=>{
         let vl=nflH2HValor(f, fx.teams.home.id, s.tipo), vv=nflH2HValor(f, fx.teams.away.id, s.tipo);
         return vl!==null && vv!==null;
       }));
-      if(!mercadosDisp.length) mercadosDisp=[NFL_STAT_MERCADOS[0]]; // Puntos siempre debería tener datos; red de respaldo
+      if(!mercadosDisp.length) mercadosDisp=[NFL_STAT_MERCADOS[0]];
       if(!mercadosDisp.some(s=>s.tipo===n.h2hMercado)) n.h2hMercado=mercadosDisp[0].tipo;
+      let mercadoLabel=(NFL_STAT_MERCADOS.find(m=>m.tipo===n.h2hMercado)||{label:n.h2hMercado}).label;
+      let nFiltros=(dpH2HFiltroCondicion?1:0)+(dpH2HFiltroUlt5?1:0);
+      let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
 
-      html+=`<div class="stat-picker-eq">${mercadosDisp.map(s=>`<button class="stat-pill-eq${n.h2hMercado===s.tipo?" activo":""}" onclick="nflCambiarH2HMercado('${s.tipo}')">${s.label}</button>`).join("")}</div>`;
+      let vista=dpH2HVista==="cruce"?"cruce":"mercado";
+      let segBtn=(v,t)=>`<button class="${vista===v?"on":""}" onclick="dpH2HCambiarVista('${v}')">${t}</button>`;
+      let html=`<div class="h2h-vistas-fila"><div class="h2h-vistas">${segBtn("mercado","Por mercado")}${segBtn("cruce","El cruce")}</div></div>`;
+      if(vista==="mercado") html+=`<div class="ln-top">
+          <button class="ln-mercado-btn" onclick="dpH2HAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button>
+        </div>`;
+      setTimeout(()=>h2hPintarHoja(dpH2HHojaHtml(mercadosDisp, partidos.length, false)),0);
 
-      // ---- Resumen del mercado activo ----
-      let serie=[];
-      partidos.slice().sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date)).forEach(f=>{
-        let vLocal=nflH2HValor(f, fx.teams.home.id, n.h2hMercado), vVisit=nflH2HValor(f, fx.teams.away.id, n.h2hMercado);
-        if(vLocal===null || vVisit===null) return;
-        serie.push({fecha:f.fixture.date, local:vLocal, visitante:vVisit, total:vLocal+vVisit});
-      });
-
-      if(serie.length){
-        let locales=serie.map(s=>s.local), visitantes=serie.map(s=>s.visitante), totales=serie.map(s=>s.total);
-        let promL=dpPromedio(locales), promV=dpPromedio(visitantes), promT=dpPromedio(totales);
-        html+=`<div class="resumen-caja-eq"><div class="resumen-fila-eq">
-          <div class="resumen-item-eq"><div class="resumen-label-eq">Prom. Local</div><div class="resumen-valor-eq h2h-local">${promL!==null?promL.toFixed(1):"-"}</div><div class="resumen-minmax-mini-eq">Máx <b>${Math.max(...locales)}</b> · Mín <b>${Math.min(...locales)}</b></div></div>
-          <div class="resumen-item-eq"><div class="resumen-label-eq">Prom. Visitante</div><div class="resumen-valor-eq h2h-visitante">${promV!==null?promV.toFixed(1):"-"}</div><div class="resumen-minmax-mini-eq">Máx <b>${Math.max(...visitantes)}</b> · Mín <b>${Math.min(...visitantes)}</b></div></div>
-          <div class="resumen-item-eq"><div class="resumen-label-eq">Prom. general</div><div class="resumen-valor-eq">${promT!==null?promT.toFixed(1):"-"}</div><div class="resumen-minmax-mini-eq">Máx <b>${Math.max(...totales)}</b> · Mín <b>${Math.min(...totales)}</b></div></div>
-        </div></div>`;
+      if(!partidos.length){
+        return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay enfrentamientos directos con datos suficientes para estos filtros.</p>`;
       }
 
-      // ---- Enfrentamientos considerados: misma tabla que fútbol, mercado activo ----
-      html+=`<p class="partidos-lista-titulo-eq" style="margin-top:16px;">Enfrentamientos considerados</p>`;
-      html+=`<div class="h2h-tabla-partidos">${partidos.map(f=>h2hFilaPartidoHtml(f, (ff,id)=>nflH2HValor(ff,id,n.h2hMercado), nombreCortoAny)).join("")}</div>`;
+      if(vista==="mercado"){
+        let serie=[];
+        partidos.slice().sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date)).forEach(f=>{
+          let vLocal=nflH2HValor(f, fx.teams.home.id, n.h2hMercado), vVisit=nflH2HValor(f, fx.teams.away.id, n.h2hMercado);
+          if(vLocal===null || vVisit===null) return;
+          serie.push({f, fecha:f.fixture.date, local:vLocal, visitante:vVisit, total:vLocal+vVisit});
+        });
+        if(serie.length){
+          let totales=serie.map(x=>x.total);
+          if(dpH2HLinea===null) dpH2HLinea=lnLineaAuto(totales);
+          let linea=dpH2HLinea;
+          let arriba=totales.filter(v=>v>linea).length;
+          let pct=Math.round(arriba/totales.length*100);
+          let promL=dpPromedio(serie.map(x=>x.local)), promV=dpPromedio(serie.map(x=>x.visitante)), promT=dpPromedio(totales);
+          let items=serie.map(x=>({valor:x.total, partes:[{v:x.local,color:"var(--gold)"},{v:x.visitante,color:"var(--blue)"}],
+            logo:x.f.teams.home.logo, fecha:String(new Date(x.fecha).getMonth()+1).padStart(2,'0')+"/"+String(new Date(x.fecha).getFullYear()).slice(2), onclick:`abrirDetallePartido('${x.f.fixture.id}', true)`}));
+          html+=`<div class="ln-card">
+            <div class="ln-cabecera">
+              <div class="ln-stepper">
+                <button onclick="dpH2HPaso(-1)" aria-label="Bajar línea">−</button>
+                <div><div class="ln-lbl">LÍNEA</div><div class="ln-linea-val">+${lnFmt(linea)}</div></div>
+                <button onclick="dpH2HPaso(1)" aria-label="Subir línea">+</button>
+              </div>
+              <div class="ln-acierto"><div><b style="color:${pct>=50?"var(--menta-ink)":"#FF8A9C"};">${arriba}</b><span> / ${totales.length}</span></div><small>cruces por encima · <b style="color:#fff;">${pct}%</b></small></div>
+            </div>
+            ${lnBarrasHtml(items, linea, {alto:150})}
+            <div class="ln-leyenda"><span><i style="background:var(--gold);"></i>${nc(fx.teams.home.name,fx.teams.home.id)}</span><span><i style="background:var(--blue);"></i>${nc(fx.teams.away.name,fx.teams.away.id)}</span><span>Escudo = quién fue local</span></div>
+            <div class="ln-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+              <div><div class="ln-lbl">${nc(fx.teams.home.name,fx.teams.home.id).toUpperCase()}</div><b style="color:var(--gold);">${promL!==null?promL.toFixed(1):"-"}</b></div>
+              <div><div class="ln-lbl">${nc(fx.teams.away.name,fx.teams.away.id).toUpperCase()}</div><b style="color:var(--blue);">${promV!==null?promV.toFixed(1):"-"}</b></div>
+              <div><div class="ln-lbl">TOTAL</div><b>${promT!==null?promT.toFixed(1):"-"}</b></div>
+            </div>
+          </div>
+          <div class="ln-card ln-escalera">
+            <div class="ln-esc-titulo"><b>Todas las líneas (total)</b><small>tocá una para verla arriba</small></div>
+            ${lnEscaleraHtml(totales, linea, 'dpH2HElegirLinea')}
+          </div>`;
+        } else {
+          html+=`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay datos de este mercado en los cruces.</p>`;
+        }
+        return html;
+      }
+
+      // ---- El cruce ----
+      let rec=dpH2HRecord(partidos, fx);
+      if(rec.total>0){
+        html+=`<div class="h2h-rec">
+          ${fx.teams.home.logo?`<img src="${fx.teams.home.logo}" alt="">`:""}
+          <div class="h2h-rec-barra">
+            ${rec.vLocal>0?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} V</div>`:""}
+            ${rec.empates>0?`<div class="emp" style="flex:${rec.empates};">${rec.empates} E</div>`:""}
+            ${rec.vVisitante>0?`<div class="vis" style="flex:${rec.vVisitante};">${rec.vVisitante} V</div>`:""}
+          </div>
+          ${fx.teams.away.logo?`<img src="${fx.teams.away.logo}" alt="">`:""}
+        </div>`;
+      }
+      let crono=partidos.slice().sort((x,y)=>new Date(x.fixture.date)-new Date(y.fixture.date));
+      let pts=f=>{ let h=f.goals&&f.goals.home, a=f.goals&&f.goals.away; return (h===null||a===null||h===undefined||a===undefined)?null:[h,a]; };
+      let cerradoFn=f=>{ let p=pts(f); return p?Math.abs(p[0]-p[1])<=7:null; };
+      let ganoLocalFn=f=>{ let p=pts(f); return p?p[0]>p[1]:null; };
+      let ambos20Fn=f=>{ let p=pts(f); return p?(p[0]>=20 && p[1]>=20):null; };
+      let otFn=f=>{
+        let sc=f._scores; if(!sc || !sc.home || !sc.away) return null;
+        let oh=sc.home.overtime, oa=sc.away.overtime;
+        return (oh!==null && oh!==undefined) || (oa!==null && oa!==undefined);
+      };
+      let IC=t=>`<span style="font-family:var(--font-display);font-size:10.5px;font-weight:800;">${t}</span>`;
+      let kpis=[
+        h2hKpiFilaHtml(crono, IC("≤7"), "Partido cerrado (7 pts o menos)", cerradoFn),
+        h2hKpiFilaHtml(crono, IC("20+"), "Los dos anotan 20 o más", ambos20Fn),
+        h2hKpiFilaHtml(crono, IC("L"), "Ganó el que jugaba de local", ganoLocalFn),
+        h2hKpiFilaHtml(crono, IC("OT"), "Hubo tiempo extra", otFn)
+      ].join("");
+      if(kpis) html+=`<div class="ln-card h2h-kpis">${kpis}</div>`;
+      html+=`<p class="partidos-lista-titulo-eq" style="margin-top:16px;">Enfrentamientos</p>`;
+      html+=`<div class="h2h-tabla-partidos">${partidos.map(f=>h2hFilaPartidoHtml(f, (ff,id)=>nflH2HValor(ff,id,'Points'), nombreCortoAny)).join("")}</div>`;
       return html;
     }
 
