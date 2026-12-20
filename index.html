@@ -17597,8 +17597,10 @@
       if(seguras.cargando) return;
       seguras.cargando=true; seguras.error=false;
       try{
-        let pedir=async f=>{ let r=await fetchConReintento(`${FUNCION_SEGURAS}?fecha=${f}&_=${Date.now()}`,{cache:"no-store"}); return r.json(); };
-        let [hoy, ayer]=await Promise.all([pedir(segurasFecha(0)), (conAyer||!seguras.ayer)?pedir(segurasFecha(-1)):Promise.resolve(seguras.ayer)]);
+        let pedir=async (f,extra)=>{ let r=await fetchConReintento(`${FUNCION_SEGURAS}?fecha=${f}${extra||""}&_=${Date.now()}`,{cache:"no-store"}); return r.json(); };
+        let [hoy, ayer]=await Promise.all([pedir(segurasFecha(0)), (conAyer||!seguras.ayer)?pedir(segurasFecha(-1),"&solo=resumen"):Promise.resolve(seguras.ayer)]);
+        // Cada línea trae solo la clave de su partido: se le pega el partido completo acá.
+        if(hoy && Array.isArray(hoy.items)) hoy.items=hoy.items.filter(x=>hoy.partidos&&hoy.partidos[x.pk]).map(x=>({...x, partido:hoy.partidos[x.pk]}));
         if(hoy && !hoy.error) seguras.hoy=hoy; else seguras.error=true;
         if(ayer && !ayer.error) seguras.ayer=ayer;
         // Si la lista de hoy quedó a medio armar, se sigue armando en el servidor: volver a pedir.
@@ -17627,7 +17629,7 @@
     function segFichas(serie, linea, deporte, rival){
       return `<div class="seg-fichas">${serie.map(x=>{
         let arriba=x.v>linea;
-        return `<div class="seg-ficha ${rival?"riv":""} ${arriba?"si":""}"><img src="${segLogo(deporte,x.rivalId)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${lnFmt(x.v)}</b></div>`;
+        return `<div class="seg-ficha ${rival?"riv":""} ${arriba?"si":""}"><img src="${segLogo(deporte,x.r)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${lnFmt(x.v)}</b></div>`;
       }).join("")}</div>`;
     }
     function segEstadoPartido(it){

@@ -40,8 +40,15 @@ function numero(v) {
 }
 
 // Valor de una estadística de fútbol a partir del array crudo [{type, value}].
+// La API manda null cuando una estadística fue 0 (ej. 0 offsides) — pero también hay
+// partidos de cobertura pobre donde vienen TODAS en null. Para no leer esos como "0" se
+// exige que el partido tenga al menos posesión o remates con dato real.
+function statsConDatos(stats) {
+  if (!Array.isArray(stats)) return false;
+  return stats.some(x => (x.type === "Ball Possession" || x.type === "Total Shots") && x.value !== null && x.value !== undefined);
+}
 function statFutbol(stats, tipo) {
-  if (!Array.isArray(stats)) return null;
+  if (!statsConDatos(stats)) return null;
   const buscar = t => { const s = stats.find(x => x.type === t); return s ? s.value : undefined; };
   if (tipo === "Cards") {
     const am = buscar("Yellow Cards"), ro = buscar("Red Cards");
@@ -50,7 +57,7 @@ function statFutbol(stats, tipo) {
   }
   const v = buscar(tipo);
   if (v === undefined) return null;
-  return v === null ? 0 : numero(v); // la API manda null cuando fue 0 (ej. 0 offsides)
+  return v === null ? 0 : numero(v);
 }
 
 // Valor propio / concedido de una entrada del índice equipo:{id} de fútbol.
@@ -94,6 +101,11 @@ function candidatosDeMercado(mercado, serieHome, serieAway) {
     const vals = principal.map(valorP);
     const r = lineaSegura(vals);
     if (!r) return;
+    // Descarta líneas regaladas, muy por debajo de lo habitual (ej. +0.5 córners de un
+    // equipo que promedia 5): son "seguras" pero no sirven para apostar.
+    const orden = vals.slice().sort((a, b) => a - b);
+    const mediana = orden[Math.floor(orden.length / 2)];
+    if (r.linea + 0.5 <= 0.3 * mediana) return;
     const ctxVals = contexto.map(valorC);
     const rn = ctxVals.filter(v => v > r.linea).length;
     const rt = ctxVals.length;
@@ -101,8 +113,8 @@ function candidatosDeMercado(mercado, serieHome, serieAway) {
     const bonus = { resp: 0.06, neu: 0, contra: -0.06, sin: -0.03 }[etq];
     out.push({
       equipo, base: base || equipo, mercado: mercado.tipo, mercadoLabel: mercado.label, linea: r.linea, n: r.n, t: r.t,
-      serie: principal.map((x, i) => ({ v: vals[i], rivalId: x.rivalId, fecha: x.fecha })),
-      rival: { n: rn, t: rt, serie: contexto.map((x, i) => ({ v: ctxVals[i], rivalId: x.rivalId, fecha: x.fecha })) },
+      serie: principal.map((x, i) => ({ v: vals[i], r: x.rivalId })),
+      rival: { n: rn, t: rt, serie: contexto.map((x, i) => ({ v: ctxVals[i], r: x.rivalId })) },
       etiqueta: etq, puntaje: Math.round((wilson(r.n, r.t) + bonus) * 1000) / 1000
     });
   };

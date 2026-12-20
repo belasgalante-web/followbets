@@ -6,7 +6,7 @@
 // sigue generándola acá con un presupuesto chico; la app vuelve a pedir si completo:false.
 
 const { connectLambda } = require("@netlify/blobs");
-const { generarDia, resolverResultados, leerDia } = require("./lib/seguras-generar");
+const { generarDia, resolverResultados, leerDia, VERSION } = require("./lib/seguras-generar");
 const { fechaArgentina } = require("./lib/seguras-comun");
 
 exports.handler = async function (event) {
@@ -22,19 +22,31 @@ exports.handler = async function (event) {
     const inicio = Date.now();
     let doc = await leerDia(fecha);
     // Solo se genera para hoy (o si piden regenerar a mano con &generar=1).
-    if ((!doc || !doc.completo) && (fecha === hoy || params.generar === "1")) {
+    if ((!doc || !doc.completo || doc.version !== VERSION) && (fecha === hoy || params.generar === "1")) {
       doc = await generarDia(fecha, headers, 6500);
     }
     if (!doc) return responder(200, { fecha, completo: true, items: [], resumen: { ok: 0, ko: 0, total: 0 } });
     // Si ya se usó buena parte del tiempo armando la lista, los resultados quedan para el próximo pedido.
     if (Date.now() - inicio < 5000) doc = await resolverResultados(doc, headers, params.forzar === "1");
 
+    // Respuesta compacta: los datos del partido van una sola vez (partidos[pk]) y cada
+    // línea lo referencia; se mandan las LIMITE más seguras (la app filtra sobre esas).
     const items = [];
-    Object.values(doc.partidos).forEach(p => p.candidatos.forEach(c => items.push({ partido: p.info, ...c })));
+    const partidos = {};
+    Object.entries(doc.partidos).forEach(([pk, p]) => {
+      partidos[pk] = p.info;
+      p.candidatos.forEach(c => { const { puntaje, ...resto } = c; items.push({ pk, puntaje, ...resto }); });
+    });
     items.sort((a, b) => b.puntaje - a.puntaje || b.t - a.t);
     const ok = items.filter(x => x.resultado && x.resultado.estado === "ok").length;
     const ko = items.filter(x => x.resultado && x.resultado.estado === "ko").length;
-    return responder(200, { fecha, completo: doc.completo, generado: doc.generado, items, resumen: { ok, ko, total: items.length } });
+    const resumen = { ok, ko, total: items.length };
+    if (params.solo === "resumen") return responder(200, { fecha, completo: doc.completo, resumen });
+    const limite = Math.min(parseInt(params.limite, 10) || 250, 1000);
+    const enviados = items.slice(0, limite);
+    const pksUsados = new Set(enviados.map(x => x.pk));
+    Object.keys(partidos).forEach(pk => { if (!pksUsados.has(pk)) delete partidos[pk]; });
+    return responder(200, { fecha, completo: doc.completo, generado: doc.generado, partidos, items: enviados, resumen });
   } catch (err) {
     return responder(502, { error: "No se pudo armar Seguras del día.", detalle: err.message });
   }

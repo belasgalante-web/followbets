@@ -23,6 +23,8 @@ const NFL_FINAL = ["FT", "AOT"];
 const NFL_VIVO = ["Q1", "Q2", "Q3", "Q4", "OT", "HT"];
 const NFL_ANULADO = ["CANC", "PST"];
 
+// Subir VERSION cuando cambia el criterio: un día ya guardado con otra versión se rearma.
+const VERSION = 2;
 function claveDia(fecha) { return `dia:${fecha}`; }
 
 async function leerDia(fecha) {
@@ -77,7 +79,8 @@ async function partidosNflDelDia(fecha, headers) {
 // límite de la función; lo que falta queda para la próxima llamada (completo:false).
 async function generarDia(fecha, headers, presupuestoMs) {
   const inicio = Date.now();
-  let doc = (await leerDia(fecha)) || { fecha, generado: null, completo: false, procesados: [], partidos: {}, resultadosActualizados: null };
+  let doc = await leerDia(fecha);
+  if (!doc || doc.version !== VERSION) doc = { version: VERSION, fecha, generado: null, completo: false, procesados: [], partidos: {}, resultadosActualizados: null };
   if (doc.completo) return doc;
   const hechos = new Set(doc.procesados);
 
@@ -217,4 +220,4 @@ async function resolverResultados(doc, headers, forzar) {
   return doc;
 }
 
-module.exports = { generarDia, resolverResultados, leerDia, guardarDia, claveDia };
+module.exports = { generarDia, resolverResultados, leerDia, guardarDia, claveDia, VERSION };
