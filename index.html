@@ -9353,7 +9353,7 @@
     }
 
     function dpCambiarLineasEquipo(lado){
-      dpLineas2Equipo=lado; dpLnLinea=null;
+      dpLineas2Equipo=lado; // la línea elegida se mantiene: se compara la misma línea en los dos equipos
       document.getElementById("dpPanelDinamico").innerHTML=dpRenderLineas();
       if(!(dpLineas2Datos[lado] && dpLineas2Datos[lado].cargado)) dpCargarLineas2(lado);
     }
