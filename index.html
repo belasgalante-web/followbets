@@ -17622,7 +17622,7 @@
     // partido (escudo del rival y valor), para el equipo y para lo que concedió el rival.
     const FUNCION_SEGURAS="/.netlify/functions/seguras";
     let picksVista="mis";
-    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", hoja:false, menuDia:false, vista:"lista", stats:{}, statsPeriodo:"todo", statsTab:"liga", statsCelda:null, statsEqCond:"L", statsEqMer:"todos", cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
+    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", ocultarBajas:true, hoja:false, menuDia:false, vista:"lista", stats:{}, statsPeriodo:"todo", statsTab:"liga", statsCelda:null, statsEqCond:"L", statsEqMer:"todos", cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
 
     function picksPintarVistas(){
       let c=document.getElementById("picksVistas");
@@ -17690,9 +17690,10 @@
       let h=parseInt(new Date().toLocaleString('en-US',{hour:'2-digit',hour12:false,timeZone:'America/Argentina/Buenos_Aires'}),10)%24;
       return h<17 ? [-1,0] : [0,1];
     }
+    function segurasOcultarBajas(v){ seguras.ocultarBajas=v; seguras.mostrar=25; renderSeguras(); }
     function segurasMenuDia(){ seguras.menuDia=!seguras.menuDia; renderSeguras(); }
     function segurasAbrirHoja(v){ seguras.hoja=v; seguras.menuDia=false; renderSeguras(); }
-    function segurasLimpiar(){ seguras.filtroRes="todas"; seguras.filtroDep="todos"; seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
+    function segurasLimpiar(){ seguras.ocultarBajas=true; seguras.filtroRes="todas"; seguras.filtroDep="todos"; seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
     function segurasDia(d){ seguras.menuDia=false; seguras.dia=Number(d); seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
     function segurasFiltrar(k,v){ if(k==="res"){ seguras.filtroRes=v; seguras.mostrar=25; renderSeguras(); return; } if(k==="dep"){ seguras.filtroDep=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
     function segurasVerMas(){ seguras.mostrar+=25; renderSeguras(); }
@@ -17789,6 +17790,13 @@
       let porDep=items.filter(x=>seguras.filtroDep==="todos"||x.partido.deporte===seguras.filtroDep);
       let mercadosPresentes=new Set(porDep.map(x=>x.mercado));
       let lista=porDep.filter(x=>seguras.filtroMer==="todos"||x.mercado===seguras.filtroMer);
+      // % esperado (histórico de líneas parecidas): ordena la lista y, si está activado,
+      // oculta las combinaciones que históricamente se cumplen menos del 75%.
+      let stE=seguras.stats.todo&&seguras.stats.todo!=="cargando"?seguras.stats.todo:null;
+      let espDe=x=>{ if(x._esp===undefined) x._esp=stE?segEsperado(x, stE):null; return x._esp; };
+      let ocultadas=0;
+      if(stE && seguras.ocultarBajas){ let antes=lista.length; lista=lista.filter(x=>{ let e=espDe(x); return !e || e.p>=75; }); ocultadas=antes-lista.length; }
+      if(stE) lista=lista.slice().sort((a,b)=>{ let ea=espDe(a), eb=espDe(b); let pa=ea?ea.p:74.5, pb=eb?eb.p:74.5; return pb-pa || b.puntaje-a.puntaje; });
       let estadoDe=x=>x.resultado&&x.resultado.estado==="ok"?"ok":x.resultado&&x.resultado.estado==="ko"?"ko":"pend";
       let conteo={ok:0,ko:0,pend:0}; lista.forEach(x=>conteo[estadoDe(x)]++);
       if(seguras.filtroRes!=="todas") lista=lista.filter(x=>estadoDe(x)===seguras.filtroRes);
@@ -17811,15 +17819,16 @@
           <button class="seg-filtros-btn" onclick="segurasAbrirStats()" aria-label="Rendimiento de los bankers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-7"/></svg></button>
           <button class="seg-filtros-btn" onclick="segurasAbrirHoja(true)" aria-label="Filtros"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>${filtrosActivos?`<i></i>`:""}</button>
         </div>`;
+      let txtOcultas=ocultadas?` · <span>${ocultadas} ocultas (menos de 75%)</span>`:"";
       if(filtrosActivos){
         let partes=[];
         if(seguras.filtroRes!=="todas") partes.push({ok:"Cumplidas",ko:"No cumplidas",pend:"Pendientes"}[seguras.filtroRes]);
         if(seguras.filtroDep!=="todos") partes.push(seguras.filtroDep==="nfl"?"NFL":"Fútbol");
         if(seguras.filtroMer!=="todos") partes.push((SEG_MERCADOS_CHIP.find(m=>m.k===seguras.filtroMer)||{t:seguras.filtroMer}).t);
-        html+=`<div class="seg-mostrando">Mostrando: <b>${partes.join(" · ")}</b> <button onclick="segurasLimpiar()">Limpiar</button></div>`;
-      } else if(resumenTxt.split('<span style="margin-left:auto;">')[0]){
-        // Sin filtros: solo cómo salió ayer (lo del día ya lo muestra la barra).
-        html+=`<div class="seg-mostrando">${resumenTxt.split('<span style="margin-left:auto;">')[0]}</div>`;
+        html+=`<div class="seg-mostrando">Mostrando: <b>${partes.join(" · ")}</b>${txtOcultas} <button onclick="segurasLimpiar()">Limpiar</button></div>`;
+      } else if(resumenTxt.split('<span style="margin-left:auto;">')[0] || txtOcultas){
+        // Sin filtros: cómo salió ayer (lo del día ya lo muestra la barra) y cuántas se ocultan.
+        html+=`<div class="seg-mostrando">${resumenTxt.split('<span style="margin-left:auto;">')[0]}${txtOcultas.replace(/^ · /, resumenTxt.split('<span style="margin-left:auto;">')[0]?" · ":"")}</div>`;
       }
       // Hoja de filtros (día, resultado, deporte, mercado)
       let op=(k,v,t,on)=>`<button class="ln-op${on?" activo":""}" onclick="segurasFiltrar('${k}','${v}')">${t}</button>`;
@@ -17831,6 +17840,7 @@
           <div class="ln-lbl">RESULTADO</div><div class="ln-ops">${op("res","todas","Todas",seguras.filtroRes==="todas")}${op("res","pend","Pendientes",seguras.filtroRes==="pend")}${op("res","ok","Cumplidas",seguras.filtroRes==="ok")}${op("res","ko","No cumplidas",seguras.filtroRes==="ko")}</div>
           ${(hayNfl&&hayF)?`<div class="ln-lbl">DEPORTE</div><div class="ln-ops">${op("dep","todos","Todos",seguras.filtroDep==="todos")}${op("dep","futbol","Fútbol",seguras.filtroDep==="futbol")}${op("dep","nfl","NFL",seguras.filtroDep==="nfl")}</div>`:""}
           <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${op("mer","todos","Todos",seguras.filtroMer==="todos")}${SEG_MERCADOS_CHIP.filter(m=>mercadosPresentes.has(m.k)).map(m=>op("mer",m.k,m.t,seguras.filtroMer===m.k)).join("")}</div>
+          <div class="ln-lbl">% ESPERADO</div><div class="ln-ops">${`<button class="ln-op${seguras.ocultarBajas?" activo":""}" onclick="segurasOcultarBajas(true)">Ocultar menos de 75%</button><button class="ln-op${!seguras.ocultarBajas?" activo":""}" onclick="segurasOcultarBajas(false)">Mostrar todas</button>`}</div>
           <button class="ln-hoja-ok" onclick="segurasAbrirHoja(false)">Ver ${lista.length} línea${lista.length===1?"":"s"}</button>
         </div>`:"";
       let raiz=document.getElementById("segHojaRaiz");
