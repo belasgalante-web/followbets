@@ -3670,6 +3670,48 @@
     .h2h-rec-barra .loc{ background:var(--gold); color:#2A1C00; }
     .h2h-rec-barra .emp{ background:#75859C; color:#0B1524; }
     .h2h-rec-barra .vis{ background:var(--blue); color:#06172F; }
+
+    /* ---- Seguras del día (Picks) ---- */
+    .seg-resumen{ display:flex; gap:8px; align-items:center; font-size:12.5px; color:var(--text-dim); margin:0 2px 10px; }
+    .seg-chips{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 0 10px; }
+    .seg-chips::-webkit-scrollbar{ display:none; }
+    .seg-chip{ flex:none; border:1px solid var(--border); background:var(--bg-elev1); color:#C5D0DF; font-family:'Inter',sans-serif; font-size:12.5px; font-weight:700; padding:7px 12px; border-radius:999px; cursor:pointer; }
+    .seg-chip.on{ background:#fff; color:var(--navy); border-color:#fff; }
+    .seg-card{ background:var(--bg-elev1); border-radius:18px; padding:12px 14px; margin-bottom:10px; border:1px solid transparent; }
+    .seg-card.ok{ border-color:#1F6B50; } .seg-card.ko{ border-color:#5A2A38; }
+    .seg-cab{ display:flex; align-items:center; gap:12px; cursor:pointer; }
+    .seg-anillo{ position:relative; width:54px; height:54px; flex:none; }
+    .seg-anillo svg{ transform:rotate(-90deg); display:block; }
+    .seg-anillo > div{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+    .seg-anillo-pct{ font-size:13px; font-weight:800; color:#fff; }
+    .seg-anillo-res{ font-size:18px; font-weight:900; } .seg-anillo-res.ok{ color:var(--menta-ink); } .seg-anillo-res.ko{ color:#FF8A9C; }
+    .seg-cab-txt{ flex:1; min-width:0; }
+    .seg-partido{ display:flex; gap:6px; font-size:11.5px; color:var(--text-faint); }
+    .seg-partido > span:first-child{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .seg-est{ margin-left:auto; flex:none; font-weight:700; color:var(--text-dim); }
+    .seg-est.vivo{ color:#FF8A9C; } .seg-est.fin{ color:var(--menta-ink); }
+    .seg-titulo{ font-size:16.5px; font-weight:800; color:#fff; margin-top:3px; line-height:1.25; }
+    .seg-linea{ color:var(--gold); } .seg-mer{ font-size:13.5px; font-weight:600; color:#C5D0DF; }
+    .seg-badges{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:5px; }
+    .seg-badge{ font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; }
+    .seg-badge.resp{ color:var(--menta-ink); background:rgba(0,212,154,.14); }
+    .seg-badge.neu{ color:#C5D0DF; background:var(--bg-elev3); }
+    .seg-badge.contra{ color:#FF8A9C; background:rgba(255,92,116,.14); }
+    .seg-res{ font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; }
+    .seg-res.ok{ color:var(--menta-ink); background:rgba(0,212,154,.15); }
+    .seg-res.ko{ color:#FF8A9C; background:rgba(255,92,116,.15); }
+    .seg-res.vivo{ color:#FF8A9C; background:#3A1E28; }
+    .seg-fila-tit{ display:flex; justify-content:space-between; gap:8px; font-size:11.5px; margin:11px 0 5px; color:#C5D0DF; }
+    .seg-fila-tit span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .seg-fila-tit b{ color:#fff; flex:none; } .seg-fila-tit.riv, .seg-fila-tit.riv b{ color:var(--text-dim); }
+    .seg-fichas{ display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:3px; }
+    .seg-ficha{ display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 0; border-radius:7px; background:rgba(255,92,116,.12); }
+    .seg-ficha img{ width:15px; height:15px; object-fit:contain; }
+    .seg-ficha b{ font-size:12px; font-weight:800; color:#FF8A9C; }
+    .seg-ficha.si{ background:rgba(0,212,154,.14); } .seg-ficha.si b{ color:var(--menta-ink); }
+    .seg-ficha.riv{ background:var(--bg-elev2); } .seg-ficha.riv b{ color:var(--text-faint); }
+    .seg-ficha.riv.si{ background:rgba(91,157,255,.15); } .seg-ficha.riv.si b{ color:#9CC3FF; }
+    .seg-ver-mas{ width:100%; border:1px solid var(--border); background:var(--bg-elev1); color:var(--menta-ink); font-family:'Inter',sans-serif; font-weight:700; font-size:14px; padding:12px; border-radius:14px; cursor:pointer; margin:4px 0 8px; }
     .h2h-kpis{ padding:6px 14px; }
     .h2h-vistas-fila{ display:flex; align-items:center; gap:8px; margin:4px 0 10px; }
     .h2h-vistas{ flex:1; display:flex; background:var(--bg-elev1); border-radius:999px; padding:4px; }
@@ -3985,7 +4027,9 @@
     </section>
 
     <section id="seccionTipster" style="display:none;">
+      <div id="picksVistas"></div>
       <div id="tipsterContenido"></div>
+      <div id="segurasContenido" style="display:none;"></div>
     </section>
 
     <section id="seccionStats" style="display:none;">
@@ -4499,8 +4543,11 @@
       document.getElementById("tabBtnTipster").classList.toggle("active",tab==='tipster');
       document.getElementById("tabBtnStats").classList.toggle("active",tab==='stats');
       if(tab==='bank') renderBank();
+      if(tab==='tipster') picksPintarVistas();
       if(tab==='tipster' && !tipsterCargado) cargarTipsterPicks();
       else if(tab==='tipster') renderTipster();
+      if(tab==='tipster' && picksVista==='seguras') segurasAbrir();
+      if(tab!=='tipster') segurasDetenerRefresco();
       if(tab==='stats') renderStatsPortada();
 
       document.getElementById("navInferiorPartidos").style.display=tab==='partidos'?"flex":"none";
@@ -17507,6 +17554,164 @@
             <div><div class="tip-rank-metrica-label">ROI</div><div class="tip-rank-metrica-valor ${t.roiPct!==null?(t.roiPct>=0?"green":"red"):""}">${t.roiPct!==null?(t.roiPct>=0?"+":"")+t.roiPct.toFixed(1)+"%":"—"}</div></div>
           </div>
         </div>`).join("");
+    }
+
+
+    // =================== SEGURAS DEL DÍA (Picks) ===================
+    // Lista que arma el backend (seguras-diario.js a las 7:00 + seguras.js): por equipo y
+    // mercado, la línea más alta superada en >=80% de sus últimos 10 partidos en la misma
+    // condición. Diseño elegido por Daniel el 20/12/2026: ranking con anillo + fichas por
+    // partido (escudo del rival y valor), para el equipo y para lo que concedió el rival.
+    const FUNCION_SEGURAS="/.netlify/functions/seguras";
+    let picksVista="mis";
+    let seguras={hoy:null, ayer:null, cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
+
+    function picksPintarVistas(){
+      let c=document.getElementById("picksVistas");
+      if(!c) return;
+      let b=(v,t)=>`<button class="${picksVista===v?"on":""}" onclick="picksCambiarVista('${v}')">${t}</button>`;
+      c.innerHTML=`<div class="h2h-vistas-fila" style="margin:0 0 12px;"><div class="h2h-vistas">${b("mis","Mis picks")}${b("seguras","Seguras del día")}</div></div>`;
+      document.getElementById("tipsterContenido").style.display=picksVista==="mis"?"":"none";
+      document.getElementById("segurasContenido").style.display=picksVista==="seguras"?"":"none";
+    }
+    function picksCambiarVista(v){
+      picksVista=v;
+      trackearEvento('picks-vista', v);
+      picksPintarVistas();
+      if(v==="seguras") segurasAbrir(); else segurasDetenerRefresco();
+    }
+    function segurasDetenerRefresco(){ if(seguras.timer){ clearInterval(seguras.timer); seguras.timer=null; } }
+    function segurasFecha(offsetDias){
+      let d=new Date(Date.now()+offsetDias*86400000);
+      return d.toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'});
+    }
+    function segurasAbrir(){
+      renderSeguras();
+      segurasCargar(true);
+      segurasDetenerRefresco();
+      seguras.timer=setInterval(()=>{
+        if(document.body.dataset.tab==='tipster' && picksVista==='seguras' && !document.hidden) segurasCargar(false);
+      }, 120000);
+    }
+    async function segurasCargar(conAyer){
+      if(seguras.cargando) return;
+      seguras.cargando=true; seguras.error=false;
+      try{
+        let pedir=async f=>{ let r=await fetchConReintento(`${FUNCION_SEGURAS}?fecha=${f}&_=${Date.now()}`,{cache:"no-store"}); return r.json(); };
+        let [hoy, ayer]=await Promise.all([pedir(segurasFecha(0)), (conAyer||!seguras.ayer)?pedir(segurasFecha(-1)):Promise.resolve(seguras.ayer)]);
+        if(hoy && !hoy.error) seguras.hoy=hoy; else seguras.error=true;
+        if(ayer && !ayer.error) seguras.ayer=ayer;
+        // Si la lista de hoy quedó a medio armar, se sigue armando en el servidor: volver a pedir.
+        if(hoy && hoy.completo===false && seguras.reintentos<8){ seguras.reintentos++; setTimeout(()=>{ seguras.cargando=false; segurasCargar(false); }, 1200); }
+        else seguras.reintentos=0;
+      }catch(e){ seguras.error=true; }
+      seguras.cargando=false;
+      renderSeguras();
+    }
+    function segurasFiltrar(k,v){ if(k==="dep"){ seguras.filtroDep=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
+    function segurasVerMas(){ seguras.mostrar+=25; renderSeguras(); }
+
+    const SEG_MERCADOS_CHIP=[
+      {k:"Goals",t:"Goles"},{k:"Total Shots",t:"Remates"},{k:"Shots on Goal",t:"Al arco"},{k:"Corner Kicks",t:"Córners"},
+      {k:"Cards",t:"Tarjetas"},{k:"Fouls",t:"Faltas"},{k:"Offsides",t:"Offsides"},
+      {k:"Points",t:"Puntos"},{k:"Passing Yards",t:"Yardas de pase"},{k:"Rushing Yards",t:"Yardas de carrera"}
+    ];
+    function segLogo(deporte,id){ return deporte==="nfl"?`https://media.api-sports.io/american-football/teams/${id}.png`:`https://media.api-sports.io/football/teams/${id}.png`; }
+    function segNombre(eq,deporte){ return deporte==="nfl"?nflNombreCorto(eq.nombre):nombreCorto(eq.nombre, eq.id); }
+    function segAnillo(pct, res){
+      let r=22, C=2*Math.PI*r, d=C*pct/100;
+      let centro=`<b class="seg-anillo-pct">${pct}%</b>`;
+      if(res && (res.estado==="ok"||res.estado==="ko")) centro=`<b class="seg-anillo-res ${res.estado}">${res.estado==="ok"?"✓":"✗"}</b>`;
+      return `<div class="seg-anillo"><svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--bg-elev3)" stroke-width="5"/><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--menta)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${d.toFixed(1)} ${C.toFixed(1)}"/></svg><div>${centro}</div></div>`;
+    }
+    function segFichas(serie, linea, deporte, rival){
+      return `<div class="seg-fichas">${serie.map(x=>{
+        let arriba=x.v>linea;
+        return `<div class="seg-ficha ${rival?"riv":""} ${arriba?"si":""}"><img src="${segLogo(deporte,x.rivalId)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${lnFmt(x.v)}</b></div>`;
+      }).join("")}</div>`;
+    }
+    function segEstadoPartido(it){
+      let r=it.resultado, ko=new Date(it.partido.kickoff);
+      if(r && (r.estado==="ok"||r.estado==="ko")) return `<span class="seg-est fin">FINAL</span>`;
+      if(r && r.estado==="vivo") return `<span class="seg-est vivo">● EN JUEGO</span>`;
+      if(r && r.estado==="anulado") return `<span class="seg-est">SUSPENDIDO</span>`;
+      if(ko.getTime()<=Date.now()) return `<span class="seg-est vivo">● EN JUEGO</span>`;
+      return `<span class="seg-est">${ko.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Argentina/Buenos_Aires'})}</span>`;
+    }
+    function segTarjetaHtml(it){
+      let p=it.partido, dep=p.deporte;
+      let pct=Math.round(it.n/it.t*100);
+      let eqObj=it.equipo==="home"?p.home:it.equipo==="away"?p.away:null;
+      let baseObj=it.base==="away"?p.away:p.home, otroObj=it.base==="away"?p.home:p.away;
+      let condBase=it.base==="away"?"de visitante":"de local", condOtro=it.base==="away"?"de local":"de visitante";
+      let titulo=eqObj?segNombre(eqObj,dep):"Total";
+      let r=it.resultado;
+      let badge={resp:["Respaldada","resp"],neu:["Neutral","neu"],contra:["A contramano","contra"],sin:["Sin dato del rival","neu"]}[it.etiqueta]||["",""];
+      let resHtml="";
+      if(r && r.estado==="ok") resHtml=`<span class="seg-res ok">✓ Se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
+      else if(r && r.estado==="ko") resHtml=`<span class="seg-res ko">✗ No se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
+      else if(r && r.estado==="vivo") resHtml=`<span class="seg-res vivo">● ${r.cumplida?"ya cumplida · ":""}lleva ${lnFmt(r.valor)}</span>`;
+      let filaTit=(txt, frac, riv)=>`<div class="seg-fila-tit${riv?" riv":""}"><span>${txt}</span><b>${frac}</b></div>`;
+      let titPrincipal=eqObj?`${segNombre(baseObj,dep)} ${condBase}`:`Partidos de ${segNombre(baseObj,dep)} ${condBase} (total)`;
+      let titRival=eqObj?`${segNombre(otroObj,dep)} ${condOtro} · sus rivales`:`Partidos de ${segNombre(otroObj,dep)} ${condOtro} (total)`;
+      let idAbrir=dep==="nfl"?`americano-${p.id}`:p.id;
+      return `<div class="seg-card${r&&r.estado==="ok"?" ok":""}${r&&r.estado==="ko"?" ko":""}">
+        <div class="seg-cab" onclick="abrirDetallePartido('${idAbrir}')">
+          ${segAnillo(pct, r)}
+          <div class="seg-cab-txt">
+            <div class="seg-partido"><span>${segNombre(p.home,dep)} – ${segNombre(p.away,dep)}</span>${segEstadoPartido(it)}</div>
+            <div class="seg-titulo">${titulo} <span class="seg-linea">+${lnFmt(it.linea)}</span> <span class="seg-mer">${it.mercadoLabel}</span></div>
+            <div class="seg-badges">${badge[0]?`<span class="seg-badge ${badge[1]}">${badge[0]}</span>`:""}${resHtml}</div>
+          </div>
+        </div>
+        ${filaTit(titPrincipal, `${it.n}/${it.t}`, false)}
+        ${segFichas(it.serie, it.linea, dep, false)}
+        ${it.rival && it.rival.t ? filaTit(titRival, `${it.rival.n}/${it.rival.t}`, true)+segFichas(it.rival.serie, it.linea, dep, true) : ""}
+      </div>`;
+    }
+    function renderSeguras(){
+      let c=document.getElementById("segurasContenido");
+      if(!c) return;
+      let hoy=seguras.hoy;
+      if(!hoy){
+        c.innerHTML=seguras.error?`<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudo cargar Seguras del día.</p>`:`<p class="partido-liga" style="text-align:center;padding:2em 0;">Buscando las líneas más seguras del día…</p>`;
+        return;
+      }
+      let res=x=>x.resultado&&(x.resultado.estado==="ok"||x.resultado.estado==="ko");
+      let resumenTxt="";
+      if(seguras.ayer && seguras.ayer.resumen){
+        let a=seguras.ayer.resumen, tot=a.ok+a.ko;
+        if(tot) resumenTxt+=`<span>Ayer <b style="color:var(--menta-ink);">${a.ok} de ${tot}</b> cumplidas · ${Math.round(a.ok/tot*100)}%</span>`;
+      }
+      let hr=hoy.resumen||{ok:0,ko:0};
+      if(hr.ok+hr.ko) resumenTxt+=`<span style="margin-left:auto;">Hoy <b style="color:#fff;">${hr.ok} de ${hr.ok+hr.ko}</b></span>`;
+
+      let items=hoy.items||[];
+      let hayNfl=items.some(x=>x.partido.deporte==="nfl"), hayF=items.some(x=>x.partido.deporte==="futbol");
+      let porDep=items.filter(x=>seguras.filtroDep==="todos"||x.partido.deporte===seguras.filtroDep);
+      let mercadosPresentes=new Set(porDep.map(x=>x.mercado));
+      let lista=porDep.filter(x=>seguras.filtroMer==="todos"||x.mercado===seguras.filtroMer);
+      // Pendientes y en juego primero (por seguridad); las ya resueltas, al final.
+      lista=lista.filter(x=>!res(x)).concat(lista.filter(res));
+
+      let chip=(k,v,t,on)=>`<button class="seg-chip${on?" on":""}" onclick="segurasFiltrar('${k}','${v}')">${t}</button>`;
+      let chipsDep=(hayNfl&&hayF)?[chip("dep","todos","Todos",seguras.filtroDep==="todos"),chip("dep","futbol","Fútbol",seguras.filtroDep==="futbol"),chip("dep","nfl","NFL",seguras.filtroDep==="nfl")].join(""):"";
+      let chipsMer=[chip("mer","todos","Todos los mercados",seguras.filtroMer==="todos")].concat(SEG_MERCADOS_CHIP.filter(m=>mercadosPresentes.has(m.k)).map(m=>chip("mer",m.k,m.t,seguras.filtroMer===m.k))).join("");
+
+      let html=`${resumenTxt?`<div class="seg-resumen">${resumenTxt}</div>`:""}
+        ${chipsDep?`<div class="seg-chips">${chipsDep}</div>`:""}
+        <div class="seg-chips">${chipsMer}</div>`;
+      if(!items.length){
+        html+=`<p class="partido-liga" style="text-align:center;padding:2em 0;">${hoy.completo===false?"Armando la lista del día…":"Hoy no hay líneas que pasen el 80% en las ligas que seguimos."}</p>`;
+      } else if(!lista.length){
+        html+=`<p class="partido-liga" style="text-align:center;padding:2em 0;">No hay líneas para este filtro.</p>`;
+      } else {
+        html+=lista.slice(0,seguras.mostrar).map(segTarjetaHtml).join("");
+        if(lista.length>seguras.mostrar) html+=`<button class="seg-ver-mas" onclick="segurasVerMas()">Ver más (${lista.length-seguras.mostrar})</button>`;
+        html+=`<p class="ln-nota">Fichas: escudo del rival de ese partido · más viejo a la izquierda · en verde/azul, los que superaron la línea</p>`;
+      }
+      if(hoy.completo===false && items.length) html+=`<p class="ln-nota">Todavía se están sumando partidos…</p>`;
+      c.innerHTML=html;
     }
 
     function renderTipster(){
