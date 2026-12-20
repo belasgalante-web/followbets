@@ -9466,8 +9466,7 @@
       let escudoBtn=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="dpCambiarLineasEquipo('${l}')">${t.logo?`<img src="${t.logo}" alt="">`:nombreCorto(t.name,t.id).slice(0,3)}</button>`;
       let html=`<div class="ln-top">
           <div class="ln-eq-switch" role="group" aria-label="Cambiar de equipo">${escudoBtn('home',fx.teams.home)}${escudoBtn('away',fx.teams.away)}</div>
-          <button class="ln-mercado-btn" onclick="dpLnAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}</button>
-          <button class="ln-filtros-btn" onclick="dpLnAbrirHoja(true)">${SLID}Filtros${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>
+          <button class="ln-mercado-btn" onclick="dpLnAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button>
         </div>
         <div class="ln-resumen-txt"><b>${nombreCorto(equipoPropio.name,equipoPropio.id)}</b> · ${txtContar} · <span${dpLnCondicion==='misma'?' style="color:var(--menta-ink);font-weight:700;"':""}>${txtCond}</span>${dpLnCompeticion==='misma'?` · <span style="color:var(--menta-ink);font-weight:700;">${nombreComp}</span>`:""} · Últimos ${dpLnCantidad}</div>`;
 
