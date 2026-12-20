@@ -15947,7 +15947,9 @@
         : (ver.estado==='sin_seguimiento' && p.status!=='NS') ? marcarSinSeguimientoHtml(m,i,p)
         : (esLinea ? detalleLineaHtml(m,p,ver) : detalleResultadoHtml(m,p,ver));
       let comboHtml="";
-      if(item.comboId && item.hermanos.length){
+      // 19/12 (pedido de Daniel): ya no se listan las otras selecciones del boleto acá — se ven
+      // en la tarjeta del boleto y en la vista "Por boleto".
+      if(false && item.comboId && item.hermanos.length){
         let filas=item.hermanos.map(l=>{
           let info=VEREDICTO_INFO[l.ver.estado];
           return `<div class="bets-leg">
@@ -16119,7 +16121,6 @@
               ${b.cuota?`<span class="bets-boleto-cuota">@${Number(b.cuota).toFixed(2).replace('.',',')}</span>`:''}
             </span>
             <span class="bets-boleto-puntos">${b.legs.map(l=>`<span class="${betsPuntoBoleto(l.estado)}"></span>`).join('')}</span>
-            <span class="bets-boleto-estado ${e.clase}">${e.txt}</span>
             ${(b.importe||cobroNum)?`<span class="bets-boleto-montos">
               <span class="bets-boleto-monto apostado"><small>Apostado</small><b>${b.importe?formatoMoneda(b.importe):'—'}</b></span>
               <span class="bets-boleto-monto cobro${e.cerrada&&e.clase==='riesgo'?' tachado':''}"><small>${e.cerrada&&e.clase==='ok'?'Cobrado':'Cobrás'}</small><b>${cobroNum?formatoMoneda(cobroNum):'—'}</b></span>
