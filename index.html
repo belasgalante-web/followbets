@@ -3670,6 +3670,12 @@
     .h2h-rec-barra .emp{ background:#75859C; color:#0B1524; }
     .h2h-rec-barra .vis{ background:var(--blue); color:#06172F; }
     .h2h-kpis{ padding:6px 14px; }
+    .h2h-vistas-fila{ display:flex; align-items:center; gap:8px; margin:4px 0 10px; }
+    .h2h-vistas{ flex:1; display:flex; background:var(--bg-elev1); border-radius:999px; padding:4px; }
+    .h2h-vistas button{ flex:1; border:none; background:transparent; color:#C5D0DF; font-family:'Inter',sans-serif; font-size:14px; font-weight:700; padding:9px 0; border-radius:999px; cursor:pointer; }
+    .h2h-vistas button.on{ background:#fff; color:var(--navy); }
+    .h2h-filtros-ic{ position:relative; flex:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--border); background:var(--bg-elev1); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .h2h-filtros-ic .ln-badge{ position:absolute; top:-4px; right:-4px; }
     .h2h-kpi{ padding:10px 0; }
     .h2h-kpi + .h2h-kpi{ border-top:1px solid var(--border); }
     .h2h-kpi-top{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
@@ -7330,7 +7336,7 @@
 
     async function abrirDetallePartido(fixtureId, apilar){
       if(apilar && dpDatos) dpPila.push(dpDatos.fixture.fixture.id);
-      dpLineas2Equipo="home"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null}; dpLnPorDefecto(); dpLnLinea=null; dpLnHoja=false; dpH2HHoja=false; dpH2HLinea=null; if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
+      dpLineas2Equipo="home"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null}; dpLnPorDefecto(); dpLnLinea=null; dpLnHoja=false; dpH2HHoja=false; dpH2HLinea=null; dpH2HVista="mercado"; if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
       dpArbitroDatos=null; dpArbitroFiltroUltimos10=false; dpArbitroFiltroEstaLiga=false;
       dpPredictorEstado="inicial"; dpPredictorDatos=null; dpPredictorExplicaAbierta=false; dpMercadoActivo="resultado";
       nflPredictorEstado="inicial"; nflPredictorDatos=null; nflPredictorExplicaAbierta=false; nflMercadoActivo="ganador";
@@ -8923,6 +8929,8 @@
       return STAT_TYPES_EQUIPO.filter(s=>dpH2HSerieMercado(partidos, fx, s.tipo).length>0);
     }
 
+    let dpH2HVista="mercado";
+    function dpH2HCambiarVista(v){ dpH2HVista=v; dpH2HHoja=false; let c=document.getElementById('lnHojaRaiz'); if(c) c.innerHTML=''; renderDetallePartido(); }
     function dpRenderH2H(){
       if(!dpDatos._h2hCargado){
         return `<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
@@ -8949,7 +8957,15 @@
         dpH2HFiltroArbitro?verde("Mismo árbitro"):null,
         dpH2HFiltroUlt5?verde("Últimos 5"):null
       ].filter(Boolean).join(" · ");
-      let html=`<div class="ln-top">
+      // Dos vistas: "Por mercado" (selector, gráfico y otras líneas) y "El cruce" (récord,
+      // porcentajes generales y la lista de enfrentamientos).
+      let vista=dpH2HVista==="cruce"?"cruce":"mercado";
+      let segBtn=(v,t)=>`<button class="${vista===v?"on":""}" onclick="dpH2HCambiarVista('${v}')">${t}</button>`;
+      let html=`<div class="h2h-vistas-fila">
+          <div class="h2h-vistas">${segBtn("mercado","Por mercado")}${segBtn("cruce","El cruce")}</div>
+          ${vista==="cruce"?`<button class="h2h-filtros-ic" onclick="dpH2HAbrirHoja(true)" aria-label="Filtros">${SLID}${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>`:""}
+        </div>`;
+      if(vista==="mercado") html+=`<div class="ln-top">
           <button class="ln-mercado-btn" onclick="dpH2HAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button>
         </div>`;
       setTimeout(()=>h2hPintarHoja(dpH2HHojaHtml(mercadosTop, partidos.length, hayArbitroConfirmado)),0);
@@ -8960,12 +8976,12 @@
       }
 
       // ---- Bloque 1: H2H histórico ----
-      let kpisHtml="";
+      let kpisHtml="", recHtml="";
       let rec=dpH2HRecord(partidos, fx);
       if(rec.total>0){
         // Récord compacto en una sola fila (escudo · barra · escudo), sin título, para que el
         // gráfico principal entre sin scrollear.
-        html+=`<div class="h2h-rec">
+        recHtml=`<div class="h2h-rec">
           ${fx.teams.home.logo?`<img src="${fx.teams.home.logo}" alt="">`:""}
           <div class="h2h-rec-barra">
             ${rec.vLocal>0?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} V</div>`:""}
@@ -8993,7 +9009,8 @@
         };
         let filaKpi=(icono, titulo, fn)=>{
           let vals=crono.map(fn), eleg=vals.filter(v=>v!==null), si=eleg.filter(Boolean).length;
-          let pct=eleg.length?Math.round(si/eleg.length*100):null;
+          if(!eleg.length) return ""; // sin datos para esta métrica → no se muestra la fila
+          let pct=Math.round(si/eleg.length*100);
           let col=pct===null?"var(--text-dim)":pct>=50?"var(--menta-ink)":"#FF8A9C";
           let tira=vals.map(v=>`<i class="${v===null?"nd":v?"si":""}"></i>`).join("");
           return `<div class="h2h-kpi">
@@ -9008,11 +9025,36 @@
         let IC_PELOTA=`<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="8"></circle><path d="M10 6.5l3 2.2-1.1 3.6H8.1L7 8.7z"></path></svg>`;
         let IC_TARJ=`<span style="position:relative;width:16px;height:16px;display:block;"><i style="position:absolute;left:1px;top:2px;width:9px;height:13px;border-radius:2px;background:#F5B800;transform:rotate(-10deg);"></i><i style="position:absolute;left:6px;top:1px;width:9px;height:13px;border-radius:2px;background:var(--red);transform:rotate(8deg);"></i></span>`;
         // Van debajo del gráfico, en una sola tarjeta.
-        kpisHtml=`<div class="ln-card h2h-kpis">${filaKpi(IC_PELOTA,"Ambos marcan",bttsFn)}${filaKpi(IC_TARJ,"Ambos reciben tarjeta",tarjFn)}</div>`;
+        let masGolesFn=f=>{
+          let gl=f.goals&&f.goals.home, gv=f.goals&&f.goals.away;
+          if(gl===null || gv===null || gl===undefined || gv===undefined) return null;
+          return gl+gv>2;
+        };
+        let golPTFn=f=>{
+          let ht=f.score&&f.score.halftime;
+          if(!ht || ht.home===null || ht.away===null || ht.home===undefined || ht.away===undefined) return null;
+          return ht.home+ht.away>0;
+        };
+        let rojaFn=f=>{
+          let tarjL=dpH2HValor(f, fx.teams.home.id, 'Yellow Cards'), roL=dpH2HValor(f, fx.teams.home.id, 'Red Cards');
+          let tarjV=dpH2HValor(f, fx.teams.away.id, 'Yellow Cards'), roV=dpH2HValor(f, fx.teams.away.id, 'Red Cards');
+          // Sin ningún dato de tarjetas de ninguno de los dos → se excluye.
+          if(tarjL===null && roL===null && tarjV===null && roV===null) return null;
+          return (roL||0)+(roV||0)>0;
+        };
+        let IC_ROJA=`<i style="display:block;width:10px;height:14px;border-radius:2px;background:var(--red);"></i>`;
+        let IC_1T=`<span style="font-family:var(--font-display);font-size:11px;font-weight:800;">1T</span>`;
+        kpisHtml=`<div class="ln-card h2h-kpis">
+          ${filaKpi(IC_PELOTA,"Ambos marcan",bttsFn)}
+          ${filaKpi(IC_PELOTA,"Más de 2.5 goles",masGolesFn)}
+          ${filaKpi(IC_1T,"Gol en el primer tiempo",golPTFn)}
+          ${filaKpi(IC_TARJ,"Ambos reciben tarjeta",tarjFn)}
+          ${filaKpi(IC_ROJA,"Tarjeta roja en el partido",rojaFn)}
+        </div>`;
       }
 
       // ---- Bloque 2: mercado, resumen y cronología (base = pestaña Líneas) ----
-      let mercadosDisp=dpH2HMercadosConDatos(partidos, fx);
+      let mercadosDisp=vista==="mercado"?dpH2HMercadosConDatos(partidos, fx):[];
       if(mercadosDisp.length){
         if(!mercadosDisp.some(s=>s.tipo===dpH2HMercado)) dpH2HMercado=mercadosDisp[0].tipo;
 
@@ -9047,7 +9089,6 @@
               <div><div class="ln-lbl">TOTAL</div><b>${promT!==null?promT.toFixed(1):"-"}</b></div>
             </div>
           </div>
-          ${kpisHtml}
           <div class="ln-card ln-escalera">
             <div class="ln-esc-titulo"><b>Todas las líneas (total)</b><small>tocá una para verla arriba</small></div>
             ${lnEscaleraHtml(totales, linea, 'dpH2HElegirLinea')}
@@ -9061,10 +9102,14 @@
       // (nunca fijo al local de hoy), valor más alto con fondo verde, más bajo con fondo rojo,
       // iguales en gris. Antes eran 2 filas fijas de goles/amarillas/rojas sin importar el
       // mercado elegido arriba — ahora reflejan la selección real de mercado.
-      html+=`<p class="partidos-lista-titulo-eq" style="margin-top:16px;">Enfrentamientos considerados</p>`;
-      html+=`<div class="h2h-tabla-partidos">${partidos.map(f=>
-        h2hFilaPartidoHtml(f, (ff,id)=>dpH2HValor(ff,id,dpH2HMercado), nombreCorto)
-      ).join("")}</div>`;
+      // Solo en "El cruce", con el resultado del partido (goles).
+      if(vista==="cruce"){
+        html+=recHtml+kpisHtml;
+        html+=`<p class="partidos-lista-titulo-eq" style="margin-top:16px;">Enfrentamientos</p>`;
+        html+=`<div class="h2h-tabla-partidos">${partidos.map(f=>
+          h2hFilaPartidoHtml(f, (ff,id)=>dpH2HValor(ff,id,'Goals'), nombreCorto)
+        ).join("")}</div>`;
+      }
 
       return html;
     }
