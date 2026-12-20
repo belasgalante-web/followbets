@@ -3532,6 +3532,52 @@
     .segmento-btn.active{ background:#fff; color:var(--navy); box-shadow:none; }
     .nav-inferior-btn{ background:transparent; }
 
+
+    /* ===== Registrar apuesta: dos columnas (20/12, opción A) ===== */
+    .modal:has(.reg2col){ display:flex; flex-direction:column; height:calc(100vh - var(--header-h) - 12px); height:calc(100dvh - var(--header-h) - 12px); overflow:hidden; }
+    .modal:has(.reg2col) > *{ flex-shrink:0; }
+    .modal:has(.reg2col) h2{ font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:4px; }
+    .modal:has(.reg2col) > .partido-liga{ margin:0 0 2px; }
+    .modal:has(.reg2col) .form-compacta{ gap:6px; margin-top:6px; }
+    .modal:has(.reg2col) .modal-botones{ padding-top:0.6em; }
+    .modal:has(.reg2col) .btn-finalizar-combinada{ margin-bottom:calc(0.8em + env(safe-area-inset-bottom, 0)); }
+    .reg2col{ display:flex; gap:10px; margin-top:6px; flex:1 1 auto !important; min-height:220px; }
+    .reg-riel{ width:76px; flex-shrink:0; display:flex; flex-direction:column; gap:5px; overflow-y:auto; scrollbar-width:none; padding-bottom:8px; }
+    .reg-riel::-webkit-scrollbar{ display:none; }
+    .reg-riel-grupo{ font-size:9px; font-weight:800; letter-spacing:0.09em; color:var(--text-faint); text-align:center; margin:6px 0 1px; }
+    .reg-riel-grupo:first-child{ margin-top:0; }
+    .reg-riel-btn{ flex-shrink:0; background:var(--bg-elev1); border:none; border-radius:12px; padding:7px 2px 6px; color:var(--text-dim); display:flex; flex-direction:column; align-items:center; gap:2px; font-family:'Inter',sans-serif; font-size:10.5px; font-weight:600; line-height:1.15; cursor:pointer; }
+    .reg-riel-btn .ic{ font-size:14px; font-weight:800; color:var(--text); line-height:1.2; }
+    .reg-riel-btn.activo{ background:#fff; color:var(--navy); font-weight:700; }
+    .reg-riel-btn.activo .ic{ color:var(--navy); }
+    .reg-panel{ flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; overflow-y:auto; padding-bottom:8px; scrollbar-width:none; }
+    .reg-panel::-webkit-scrollbar{ display:none; }
+    .reg-titulo{ font-family:var(--font-display); font-size:18px; font-weight:800; color:var(--text); }
+    .reg-oculto{ display:none !important; }
+    .reg-panel .form-compacta, .reg-panel #camposDinamicosForm{ display:flex; flex-direction:column; gap:10px; }
+    .reg-panel .fila-doble{ flex-direction:column; gap:10px; }
+    .reg-panel .campo-mini label{ display:block; margin-bottom:5px; }
+    .reg-tiles{ display:flex; gap:6px; }
+    .reg-tiles button{ flex:1; min-width:0; background:var(--bg-elev1); border:none; border-radius:12px; padding:8px 4px 7px; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--text-dim); font-family:'Inter',sans-serif; font-size:11.5px; font-weight:700; cursor:pointer; }
+    .reg-tiles button span:last-child{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .reg-tiles img{ width:22px; height:22px; object-fit:contain; }
+    .reg-tile-ic{ font-size:16px; height:22px; line-height:22px; }
+    .reg-tiles button.activo{ background:#fff; color:var(--navy); }
+    .reg-seg{ display:flex; background:var(--bg-elev1); border-radius:12px; padding:3px; gap:2px; }
+    .reg-seg button{ flex:1 1 auto; min-width:0; height:34px; border:none; border-radius:9px; background:transparent; color:var(--text-dim); font-family:'Inter',sans-serif; font-weight:700; font-size:13px; padding:0 2px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .reg-seg button.activo{ background:#fff; color:var(--navy); }
+    .reg-chips, .reg-atajos{ display:flex; flex-wrap:wrap; gap:6px; }
+    .reg-chips button, .reg-atajos button{ height:32px; padding:0 12px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-dim); font-family:'Inter',sans-serif; font-size:12.5px; font-weight:600; cursor:pointer; }
+    .reg-chips button.activo, .reg-atajos button.activo{ background:#fff; border-color:#fff; color:var(--navy); font-weight:700; }
+    .reg-stepper{ display:flex; align-items:center; gap:6px; background:var(--bg-elev1); border-radius:14px; padding:5px; }
+    .reg-stepper button{ width:40px; height:40px; flex-shrink:0; border-radius:50%; border:none; background:var(--bg-elev3); color:var(--text); font-size:20px; font-weight:700; cursor:pointer; }
+    .reg-stepper input, .modal .reg-stepper input{ flex:1; min-width:0; text-align:center; background:transparent !important; border:none !important; min-height:40px; font-family:var(--font-display); font-size:26px; font-weight:800; color:var(--gold) !important; padding:0; }
+    .reg-panel .segmentado-vertical .segmento-btn{ min-height:42px; }
+    .reg-casas{ margin-top:2px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .reg-casas::-webkit-scrollbar{ display:none; }
+    .reg-casas button{ flex-shrink:0; }
+    .reg-casas button{ height:30px; padding:0 10px; font-size:12px; }
+
     /* Games */
     .fp-fav-estrella{ color:#3A4B66; }
     .fp-accion-mas:hover{ background:rgba(0,212,154,0.24); }
@@ -4840,26 +4886,215 @@
     // 19/12 rediseño: el tipo de apuesta se elige con pastillas a la vista en vez del
     // desplegable. El <select> sigue existiendo (oculto) y es el que manda: las pastillas
     // solo le cambian el valor y llaman a cambiarCategoriaForm, igual que antes.
+    // 20/12 rediseño "dos columnas" (opción A): a la izquierda un riel de mercados agrupados
+    // (Partido / Estadísticas / Otros); a la derecha solo lo que hace falta del mercado elegido,
+    // todo con botones. Los <select>/<input> originales siguen existiendo (ocultos o adentro de
+    // los controles nuevos) y son los que lee leerLegDesdeFormulario — no cambia qué se guarda.
+    const REG_STATS_RIEL=[["Goals","⚽","Goles"],["Corner Kicks","⚑","Córners"],["Cards","▮","Tarjetas"],["Total Shots","➶","Remates"],["Shots on Goal","◎","Al arco"],["Fouls","✋","Faltas"]];
+    const REG_STATS_MAS=["Offsides","Yellow Cards","Red Cards","Throwins","Goal Kicks","Goalkeeper Saves"];
+    const REG_ETIQ_STAT={"Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos"};
+    // Línea sugerida [partido, equipo] para arrancar el contador (se puede cambiar con − / +).
+    const REG_LINEA_DEF={"Goals":[2.5,1.5],"Corner Kicks":[9.5,4.5],"Total Shots":[22.5,10.5],"Shots on Goal":[7.5,3.5],"Fouls":[22.5,11.5],"Cards":[4.5,2.5],"Yellow Cards":[4.5,1.5],"Red Cards":[0.5,0.5],"Throwins":[40.5,20.5],"Goal Kicks":[16.5,8.5],"Goalkeeper Saves":[5.5,2.5],"Offsides":[3.5,1.5],"Points":[44.5,21.5]};
+    const REG_LINEA_DEF_JUG={"Goals":0.5,"Assists":0.5,"Total Shots":1.5,"Shots on Goal":0.5,"Cards":0.5,"Fouls":1.5,"Goalkeeper Saves":2.5,"TD Anotados":0.5,"Total Yards":59.5,"Passing Yards":224.5,"Rushing Yards":49.5,"Receiving Yards":44.5,"Passing Attempts":29.5,"Rushing Attempts":12.5};
+    function regItemsRiel(p){
+      if(p._deporte==='americano') return [
+        ["PARTIDO",[{cat:"sin_empate",ic:"🏆",t:"Ganador"},{cat:"handicap",ic:"±",t:"Hándicap"}]],
+        ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"🏈",t:"Puntos"}]],
+        ["OTROS",[{cat:"jugador",ic:"👤",t:"Jugador"}]]
+      ];
+      let otros=[{cat:"ambos_equipos",ic:"⇄",t:"Ambos"},{cat:"comparacion",ic:"⚖",t:"Compará"},{cat:"jugador",ic:"👤",t:"Jugador"}];
+      if(wizard.destino!=='tipster') otros.push({cat:"clasifica",ic:"🏆",t:"Clasifica"});
+      return [
+        ["PARTIDO",[{cat:"resultado",ic:"1X2",t:"Resultado"},{cat:"doble_oportunidad",ic:"½",t:"Doble op."},{cat:"sin_empate",ic:"≠",t:"Sin empate"},{cat:"handicap",ic:"±",t:"Hándicap"},{cat:"handicap_asiatico",ic:"±¼",t:"Asiático"},{cat:"gana_algun_tiempo",ic:"⏱",t:"Gana un tiempo"}]],
+        ["ESTADÍSTICAS",[...REG_STATS_RIEL.map(([m,ic,t])=>({cat:"linea",m,ic,t})),{cat:"linea",m:"mas",ic:"＋",t:"Más"}]],
+        ["OTROS",otros]
+      ];
+    }
+    function regItemActivo(it){
+      let pp=wizard.partidoElegido||{};
+      if(it.cat!==(wizard.categoria||(pp._deporte==='americano'?'sin_empate':'resultado'))) return false;
+      if(it.cat!=='linea') return true;
+      let m=wizard.mercadoLinea||'Goals';
+      return it.m==='mas' ? REG_STATS_MAS.includes(m) : it.m===m;
+    }
     function wizardChipsCategoria(){
+      let riel=document.getElementById("regRiel");
+      let p=wizard && wizard.partidoElegido;
+      if(!riel || !p) return;
+      let grupos=regItemsRiel(p);
+      riel.innerHTML=grupos.map(([g,items])=>`<div class="reg-riel-grupo">${g}</div>`+items.map(it=>
+        `<button type="button" class="reg-riel-btn${regItemActivo(it)?' activo':''}" onclick="regElegirMercado('${it.cat}','${it.m||''}')"><span class="ic">${it.ic}</span><span>${it.t}</span></button>`).join("")).join("");
+      let act=riel.querySelector('.reg-riel-btn.activo');
+      if(act && act.scrollIntoView && !riel.dataset.listo){ riel.dataset.listo="1"; let top=act.offsetTop-riel.offsetTop-60; if(top>0) riel.scrollTop=top; }
+    }
+    function regElegirMercado(cat, m){
       let sel=document.getElementById("selectCategoria");
-      if(!sel || sel.dataset.chips) return;
-      sel.dataset.chips="1";
+      if(sel) sel.value=cat;
+      if(cat==='linea'){
+        if(m==='mas') m=REG_STATS_MAS.includes(wizard.mercadoLinea)?wizard.mercadoLinea:REG_STATS_MAS[0];
+        wizard.mercadoLinea=m;
+      }
+      cambiarCategoriaForm(cat);
+      wizardChipsCategoria();
+    }
+    function regTituloActual(p){
+      for(let [,items] of regItemsRiel(p)) for(let it of items) if(regItemActivo(it)){
+        if(it.cat==='linea') return it.m==='mas' ? 'Más estadísticas' : it.t;
+        return {resultado:'Resultado (1X2)',doble_oportunidad:'Doble oportunidad',sin_empate:(p._deporte==='americano'?'Ganador':'Apuesta sin empate'),handicap:'Hándicap',handicap_asiatico:'Hándicap asiático',gana_algun_tiempo:'Gana algún tiempo',ambos_equipos:'Ambos equipos',comparacion:'¿Quién hace más?',jugador:'Jugadores',clasifica:'Campeón / Clasifica'}[it.cat]||it.t;
+      }
+      return '';
+    }
+    // Convierte un <select> en botones. El select queda oculto y sigue mandando.
+    function regSelectABotones(sel, clase, etiqueta, filtro){
+      if(!sel || sel.dataset.botones) return null;
+      sel.dataset.botones="1";
       sel.style.display="none";
       let cont=document.createElement("div");
-      cont.className="wiz-cats";
+      cont.className=clase;
       [...sel.options].forEach(o=>{
+        if(filtro && !filtro(o)) return;
         let b=document.createElement("button");
         b.type="button";
-        b.className="wiz-cat"+(o.value===sel.value?" activo":"");
-        b.textContent=o.textContent;
+        b.className=(o.value===sel.value?"activo":"");
+        b.innerHTML=etiqueta?etiqueta(o):o.textContent;
         b.onclick=()=>{
           sel.value=o.value;
           [...cont.children].forEach(x=>x.classList.toggle("activo",x===b));
-          cambiarCategoriaForm(o.value);
+          sel.dispatchEvent(new Event("change"));
         };
         cont.appendChild(b);
       });
       sel.insertAdjacentElement("afterend",cont);
+      return cont;
+    }
+    function regFmt(v){ return String(Math.round(v*100)/100).replace('.',','); }
+    function regPonerEtiqueta(el, txt){ let c=el&&el.closest('.campo-mini'); let l=c&&c.querySelector('label'); if(l) l.textContent=txt; }
+    // Contador − / + alrededor del input (la línea, o el hándicap con signo) + atajos.
+    function regStepper(input, paso, atajos, conSigno){
+      if(!input || input.dataset.stepper) return;
+      input.dataset.stepper="1";
+      let caja=document.createElement("div");
+      caja.className="reg-stepper";
+      let menos=document.createElement("button"); menos.type="button"; menos.textContent="−";
+      let mas=document.createElement("button"); mas.type="button"; mas.textContent="+";
+      input.parentNode.insertBefore(caja,input);
+      caja.append(menos,input,mas);
+      let fila=document.createElement("div");
+      fila.className="reg-atajos";
+      caja.insertAdjacentElement("afterend",fila);
+      let pintar=()=>{
+        let v=parseDecimal(input.value);
+        [...fila.children].forEach(b=>b.classList.toggle("activo",!isNaN(v)&&Math.abs(Number(b.dataset.v)-v)<1e-9));
+      };
+      let poner=v=>{ input.value=(conSigno&&v>0?'+':'')+regFmt(v); input.dataset.tocado="1"; pintar(); };
+      let mover=d=>{
+        let v=parseDecimal(input.value);
+        if(isNaN(v)) v=conSigno?0:(Number(input.dataset.def)||0.5)-d;
+        v=Math.round((v+d)*100)/100;
+        if(!conSigno && v<0.5) v=0.5;
+        poner(v);
+      };
+      menos.onclick=()=>mover(-paso);
+      mas.onclick=()=>mover(paso);
+      input.addEventListener("input",()=>{ input.dataset.tocado="1"; pintar(); });
+      fila.innerHTML=atajos.map(v=>`<button type="button" data-v="${v}">${conSigno&&v>0?'+':''}${regFmt(v)}</button>`).join("");
+      [...fila.children].forEach(b=>b.onclick=()=>poner(Number(b.dataset.v)));
+      pintar();
+    }
+    function regAtajosAlrededor(d){
+      let out=[];
+      for(let k=-2;k<=2;k++){ let v=d+k*(d>=20?2:1); if(v>=0.5) out.push(Math.round(v*10)/10); }
+      return out;
+    }
+    function regPrepararLinea(p, alcanceSel, tipo, esJugador){
+      let input=document.getElementById("inputLineaForm");
+      if(!input) return;
+      let def=esJugador ? (REG_LINEA_DEF_JUG[tipo]||0.5)
+        : ((REG_LINEA_DEF[tipo]||[2.5,1.5])[alcanceSel==='partido'?0:1]);
+      input.dataset.def=def;
+      if(!input.dataset.tocado) input.value=regFmt(def);
+      regPonerEtiqueta(input,'Línea');
+      let caja=input.closest('.reg-stepper'); let fila=caja&&caja.nextElementSibling&&caja.nextElementSibling.classList.contains('reg-atajos')?caja.nextElementSibling:null;
+      if(!input.dataset.stepper) regStepper(input, 1, regAtajosAlrededor(def), false);
+      else if(fila && !input.dataset.tocado){
+        let nuevos=regAtajosAlrededor(def);
+        fila.innerHTML=nuevos.map(v=>`<button type="button" data-v="${v}" class="${v===def?'activo':''}">${regFmt(v)}</button>`).join("");
+        [...fila.children].forEach(b=>b.onclick=()=>{ input.value=regFmt(Number(b.dataset.v)); input.dataset.tocado="1"; [...fila.children].forEach(x=>x.classList.toggle('activo',x===b)); });
+      }
+    }
+    function regEscudo(url){ return url?`<img src="${url}" alt="" onerror="this.style.visibility='hidden'">`:`<span class="reg-tile-ic">⚑</span>`; }
+    function regEnriquecer(){
+      let p=wizard && wizard.partidoElegido;
+      let cont=document.getElementById("camposDinamicosForm");
+      if(!p || !cont) return;
+      let cat=wizard.categoria||'resultado';
+      let tit=document.getElementById("regTitulo");
+      if(tit) tit.textContent=regTituloActual(p);
+      let americano=p._deporte==='americano';
+      // Período → segmentado
+      let per=document.getElementById("selectPeriodo");
+      if(per){
+        regPonerEtiqueta(per,'Período');
+        let corto={partido:americano?'Total':"90'",'1T':'1T','2T':'2T',H1:'1ªM',H2:'2ªM',Q1:'Q1',Q2:'Q2',Q3:'Q3',Q4:'Q4'};
+        regSelectABotones(per,"reg-seg",o=>corto[o.value]||o.textContent);
+      }
+      let tiles=(sel,conPartido)=>regSelectABotones(sel,"reg-tiles",o=>{
+        if(o.value==='partido') return `<span class="reg-tile-ic">⚖</span><span>Partido</span>`;
+        let local=o.value==='local';
+        return `${regEscudo(local?p.homeLogo:p.awayLogo)}<span>${abrevNombre(local?p.homeName:p.awayName)}</span>`;
+      });
+      if(cat==='linea'){
+        let mer=document.getElementById("selectMercado");
+        if(mer){
+          let m=wizard.mercadoLinea || (americano?'Points':'Goals');
+          if(![...mer.options].some(o=>o.value===m)) m=mer.options[0].value;
+          wizard.mercadoLinea=m;
+          mer.value=m;
+          if(REG_STATS_MAS.includes(m)){
+            regPonerEtiqueta(mer,'Estadística');
+            let c=regSelectABotones(mer,"reg-chips",o=>REG_ETIQ_STAT[o.value]||o.textContent,o=>REG_STATS_MAS.includes(o.value));
+            mer.addEventListener("change",()=>{ wizard.mercadoLinea=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,document.getElementById("selectAlcance").value,mer.value,false); });
+          } else mer.closest('.campo-mini').classList.add('reg-oculto');
+        }
+        let alc=document.getElementById("selectAlcance");
+        if(alc){
+          regPonerEtiqueta(alc,'De quién');
+          tiles(alc);
+          alc.addEventListener("change",()=>regPrepararLinea(p,alc.value,wizard.mercadoLinea,false));
+          regPrepararLinea(p,alc.value,wizard.mercadoLinea,false);
+        }
+      } else if(cat==='jugador'){
+        let alc=document.getElementById("selectAlcanceJugador");
+        if(alc){ regPonerEtiqueta(alc,'Equipo'); tiles(alc); }
+        let mer=document.getElementById("selectMercado");
+        if(mer){
+          regPonerEtiqueta(mer,'Estadística');
+          if(wizard.mercadoJugador && [...mer.options].some(o=>o.value===wizard.mercadoJugador)) mer.value=wizard.mercadoJugador;
+          regSelectABotones(mer,"reg-chips",o=>REG_ETIQ_STAT[o.value]||o.textContent);
+          mer.addEventListener("change",()=>{ wizard.mercadoJugador=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,null,mer.value,true); });
+          regPrepararLinea(p,null,mer.value,true);
+        }
+      } else if(cat==='comparacion'){
+        let mer=document.getElementById("selectMercado");
+        if(mer){ regPonerEtiqueta(mer,'Estadística'); regSelectABotones(mer,"reg-chips",o=>REG_ETIQ_STAT[o.value]||o.textContent); }
+      } else if(cat==='ambos_equipos'){
+        let mer=document.getElementById("selectMercadoAmbos");
+        if(mer){ regPonerEtiqueta(mer,'¿De qué?'); regSelectABotones(mer,"reg-seg"); }
+      } else if(cat==='handicap' || cat==='handicap_asiatico'){
+        let inp=document.getElementById("inputHandicapForm");
+        if(inp){
+          regPonerEtiqueta(inp,'Hándicap del equipo elegido');
+          let asi=cat==='handicap_asiatico';
+          regStepper(inp, asi?0.25:0.5, asi?[-1.5,-1,-0.5,0,0.5,1,1.5]:[-2.5,-1.5,-0.5,0.5,1.5,2.5], true);
+        }
+      }
+    }
+    // Casa de apuestas: botones en vez del desplegable.
+    function regCasasABotones(){
+      ["inputCasaForm","inputCasaCombo","inputCasaTipster"].forEach(id=>{
+        let sel=document.getElementById(id);
+        if(sel) regSelectABotones(sel,"reg-chips reg-casas",o=>o.value===''?'Ninguna':o.textContent);
+      });
     }
 
     function cambiarCategoriaForm(categoria){
@@ -5048,6 +5283,7 @@
           </div>`;
       }
       cont.innerHTML=html;
+      regEnriquecer();
       if(categoria==='jugador') cargarJugadoresWizardSiHaceFalta();
       if(categoria==='clasifica') cargarSerieClasifica();
     }
@@ -5683,8 +5919,11 @@
         html+=`
           <h2>${p.homeName} vs ${p.awayName}</h2>
           ${esCombo?`<p class="partido-liga" style="color:var(--gold);">🎫 Combinada · selección ${(comboEnArmado?comboEnArmado.length:0)+1}</p>`:""}
-          <div class="form-compacta">
-            <div class="campo-mini">
+          <div class="reg2col">
+            <div class="reg-riel" id="regRiel"></div>
+            <div class="reg-panel">
+            <div class="reg-titulo" id="regTitulo"></div>
+            <div class="campo-mini reg-oculto">
               <label for="selectCategoria">Tipo de apuesta</label>
               <select id="selectCategoria" onchange="cambiarCategoriaForm(this.value)">
                 ${p._deporte==='americano' ? `
@@ -5708,6 +5947,9 @@
               </select>
             </div>
             <div id="camposDinamicosForm"></div>
+            </div>
+          </div>
+          <div class="form-compacta">
             ${esCombo?"":`
             <div class="fila-doble">
               <div class="campo-mini">
@@ -5746,6 +5988,7 @@
       cont.innerHTML=html;
       if(wizard.paso===1){ let el=document.getElementById("inputEquipoWizard"); if(el) el.focus(); }
       wizardChipsCategoria();
+      regCasasABotones();
       if(wizard.paso!==1 && wizard.paso!==2 && wizard.paso!=="preguntar" && wizard.paso!=="finalizar_combo" && wizard.paso!=="elegir_siguiente"){
         let defaultCategoria = (wizard.partidoElegido && wizard.partidoElegido._deporte==='americano') ? "sin_empate" : "resultado";
         wizard.categoria=wizard.categoria||defaultCategoria;
