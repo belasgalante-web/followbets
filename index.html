@@ -17564,7 +17564,7 @@
     // partido (escudo del rival y valor), para el equipo y para lo que concedió el rival.
     const FUNCION_SEGURAS="/.netlify/functions/seguras";
     let picksVista="mis";
-    let seguras={datos:{}, ayerResumen:null, dia:0, cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
+    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
 
     function picksPintarVistas(){
       let c=document.getElementById("picksVistas");
@@ -17628,7 +17628,7 @@
       return h<17 ? [-1,0] : [0,1];
     }
     function segurasDia(d){ seguras.dia=Number(d); seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
-    function segurasFiltrar(k,v){ if(k==="dep"){ seguras.filtroDep=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
+    function segurasFiltrar(k,v){ if(k==="res"){ seguras.filtroRes=v; seguras.mostrar=25; renderSeguras(); return; } if(k==="dep"){ seguras.filtroDep=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
     function segurasVerMas(){ seguras.mostrar+=25; renderSeguras(); }
 
     const SEG_MERCADOS_CHIP=[
@@ -17718,6 +17718,9 @@
       let porDep=items.filter(x=>seguras.filtroDep==="todos"||x.partido.deporte===seguras.filtroDep);
       let mercadosPresentes=new Set(porDep.map(x=>x.mercado));
       let lista=porDep.filter(x=>seguras.filtroMer==="todos"||x.mercado===seguras.filtroMer);
+      let estadoDe=x=>x.resultado&&x.resultado.estado==="ok"?"ok":x.resultado&&x.resultado.estado==="ko"?"ko":"pend";
+      let conteo={ok:0,ko:0,pend:0}; lista.forEach(x=>conteo[estadoDe(x)]++);
+      if(seguras.filtroRes!=="todas") lista=lista.filter(x=>estadoDe(x)===seguras.filtroRes);
       // Pendientes y en juego primero (por seguridad); las ya resueltas, al final.
       lista=lista.filter(x=>!res(x)).concat(lista.filter(res));
 
@@ -17725,9 +17728,14 @@
       let chipsDep=(hayNfl&&hayF)?[chip("dep","todos","Todos",seguras.filtroDep==="todos"),chip("dep","futbol","Fútbol",seguras.filtroDep==="futbol"),chip("dep","nfl","NFL",seguras.filtroDep==="nfl")].join(""):"";
       let chipsMer=[chip("mer","todos","Todos los mercados",seguras.filtroMer==="todos")].concat(SEG_MERCADOS_CHIP.filter(m=>mercadosPresentes.has(m.k)).map(m=>chip("mer",m.k,m.t,seguras.filtroMer===m.k))).join("");
 
+      let chipsRes=[chip("res","todas","Todas",seguras.filtroRes==="todas"),
+        chip("res","pend",`Pendientes · ${conteo.pend}`,seguras.filtroRes==="pend"),
+        chip("res","ok",`✓ Cumplidas · ${conteo.ok}`,seguras.filtroRes==="ok"),
+        chip("res","ko",`✗ No cumplidas · ${conteo.ko}`,seguras.filtroRes==="ko")].join("");
       let html=`${selDia}${resumenTxt?`<div class="seg-resumen">${resumenTxt}</div>`:""}
         ${chipsDep?`<div class="seg-chips">${chipsDep}</div>`:""}
-        <div class="seg-chips">${chipsMer}</div>`;
+        <div class="seg-chips">${chipsMer}</div>
+        <div class="seg-chips">${chipsRes}</div>`;
       if(!items.length){
         html+=`<p class="partido-liga" style="text-align:center;padding:2em 0;">${hoy.completo===false?"Armando la lista del día…":(seguras.dia===-1?"No hay líneas bankers guardadas para ese día.":"No hay líneas que pasen el 80% en las ligas que seguimos.")}</p>`;
       } else if(!lista.length){
