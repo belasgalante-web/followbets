@@ -3795,6 +3795,10 @@
     .bets-fila-proy{ margin-top:6px; font-size:12px; color:var(--text-dim); }
     .bets-fila-proy b{ color:var(--text); font-weight:700; }
     .bets-detalle:has(> .bets-detalle-acciones:first-child){ padding-top:0; }
+
+    /* Games (19/12): filas de partido un poco más altas */
+    .fila-partido{ padding:8px 2px 8px 0; row-gap:4px; }
+    .fp-nombre, .fp-marcador{ line-height:21px; }
   </style>
 </head>
 <body>
@@ -3843,10 +3847,10 @@
       </div>
     </div>
     <div id="navInferiorPartidos" class="nav-inferior" style="display:none;">
-    <button class="nav-inferior-btn" id="navBtnFavoritos" onclick="cambiarVistaPartidos('favoritos')">
+    <button class="nav-inferior-btn active" id="navBtnFavoritos" onclick="cambiarVistaPartidos('favoritos')">
       <span class="nav-inferior-estrella">★</span>Favoritos
     </button>
-    <button class="nav-inferior-btn active" id="navBtnTodos" onclick="cambiarVistaPartidos('todos')">
+    <button class="nav-inferior-btn" id="navBtnTodos" onclick="cambiarVistaPartidos('todos')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Todos
     </button>
     <button class="nav-inferior-btn" id="navBtnEnVivo" onclick="cambiarVistaPartidos('envivo')">
@@ -3877,7 +3881,7 @@
       </div>
       <div class="popup-filtros-grupo">
         <p class="popup-filtros-label">Mostrar ligas</p>
-        <div class="popup-filtros-segmento" id="segmentoLigas">
+        <div class="popup-filtros-segmento segmento-bloqueado" id="segmentoLigas">
           <span class="active" id="segLigasPrincipales" onclick="elegirFiltroLigas('principales')">Principales</span>
           <span id="segLigasTodas" onclick="elegirFiltroLigas('todas')">Todas</span>
         </div>
@@ -4167,7 +4171,7 @@
     let diaSeleccionadoIdx=0;
     let partidosPorDia={};
     let soloPrincipales=false;
-    let vistaPartidos="todos";
+    let vistaPartidos="favoritos"; // 19/12: Favoritos siempre por defecto (pedido de Daniel)
     let partidosFavoritos=new Set();
     let equiposPreferidos=new Set(); // ids con el mismo criterio que ligasFavoritas: número para fútbol, texto ("americano-1") para fútbol americano
     // Nombre y escudo de cada equipo preferido, para poder mostrar sus chips en "Equipos favoritos"
@@ -4444,6 +4448,11 @@
 
     function cambiarTab(tab){
       trackearEvento('tab', tab);
+      // 19/12: cada vez que se vuelve a Games desde otra pestaña, arranca en Favoritos.
+      let tabAnterior=document.body.dataset.tab;
+      if(tab==='partidos' && tabAnterior && tabAnterior!=='partidos' && typeof vistaPartidos!=='undefined' && vistaPartidos!=='favoritos'){
+        setTimeout(()=>cambiarVistaPartidos('favoritos'),0);
+      }
       if(typeof betsAgregarAbierto!=='undefined' && betsAgregarAbierto) betsAbrirAgregar(false);
       document.body.dataset.tab=tab;
       if(typeof ajustarAlturaHeader==='function') ajustarAlturaHeader();
@@ -19332,8 +19341,7 @@
 
       if(!mercados.length){
         cambiarTab("partidos");
-        let hayFavoritosHoy=(partidosDia.lista||[]).some(f=>partidosFavoritos.has(String(f.fixture.id)));
-        if(hayFavoritosHoy) cambiarVistaPartidos("favoritos");
+        cambiarVistaPartidos("favoritos");
       } else if(intervaloPartidosDia){
         // la precarga dejó un sondeo corriendo para Partidos, pero el usuario se queda en Apuestas: lo cortamos
         clearInterval(intervaloPartidosDia);
