@@ -3691,6 +3691,7 @@
     .seg-est{ margin-left:auto; flex:none; font-weight:700; color:var(--text-dim); }
     .seg-est.vivo{ color:#FF8A9C; } .seg-est.fin{ color:var(--menta-ink); }
     .seg-titulo{ font-size:16.5px; font-weight:800; color:#fff; margin-top:3px; line-height:1.25; }
+    .seg-pron{ font-size:15px; font-weight:800; margin-top:1px; line-height:1.25; }
     .seg-linea{ color:var(--gold); } .seg-mer{ font-size:13.5px; font-weight:600; color:#C5D0DF; }
     .seg-badges{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:5px; }
     .seg-badge{ font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; }
@@ -17669,7 +17670,10 @@
         if(pideResumenAyer) pedidos.push(pedir(segurasFecha(-1)));
         let res=await Promise.all(pedidos);
         // Cada línea trae solo la clave de su partido: se le pega el partido completo acá.
-        let unir=d=>{ if(d && Array.isArray(d.items)) d.items=d.items.filter(x=>d.partidos&&d.partidos[x.pk]).map(x=>({...x, partido:d.partidos[x.pk]})); return d; };
+        // Sin información en vivo (Daniel, 20/12/2026): mientras el partido se juega, la línea
+        // se trata como pendiente; recién al terminar se marca cumplida o no.
+        let sinVivo=r=>(r && (r.estado==="vivo" || r.enVivo))?null:r;
+        let unir=d=>{ if(d && Array.isArray(d.items)) d.items=d.items.filter(x=>d.partidos&&d.partidos[x.pk]).map(x=>({...x, resultado:sinVivo(x.resultado), partido:d.partidos[x.pk]})); return d; };
         let incompleto=false;
         dias.forEach((off,i)=>{
           let d=unir(res[i]);
@@ -17719,12 +17723,9 @@
     }
     function segEstadoPartido(it){
       let r=it.resultado, ko=new Date(it.partido.kickoff);
-      if(r && r.enVivo) return `<span class="seg-est vivo">● EN JUEGO</span>`;
       if(r && (r.estado==="ok"||r.estado==="ko")) return `<span class="seg-est fin">FINAL</span>`;
-      if(r && r.estado==="vivo") return `<span class="seg-est vivo">● EN JUEGO</span>`;
       if(r && r.estado==="anulado") return `<span class="seg-est">SUSPENDIDO</span>`;
-      if(ko.getTime()<=Date.now()) return `<span class="seg-est vivo">● EN JUEGO</span>`;
-      return `<span class="seg-est">${ko.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Argentina/Buenos_Aires'})}</span>`;
+      return `<span class="seg-est">${ko.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Argentina/Buenos_Aires'})}</span>`;
     }
     function segTarjetaHtml(it){
       let p=it.partido, dep=p.deporte;
@@ -17736,10 +17737,8 @@
       let r=it.resultado;
       let badge={resp:["Respaldada","resp"],neu:["Neutral","neu"],contra:["A contramano","contra"],sin:["Sin dato del rival","neu"]}[it.etiqueta]||["",""];
       let resHtml="";
-      if(r && r.estado==="ok" && r.enVivo) resHtml=`<span class="seg-res ok">✓ Ya cumplida · lleva ${lnFmt(r.valor)}</span>`;
-      else if(r && r.estado==="ok") resHtml=`<span class="seg-res ok">✓ Se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
+      if(r && r.estado==="ok") resHtml=`<span class="seg-res ok">✓ Se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
       else if(r && r.estado==="ko") resHtml=`<span class="seg-res ko">✗ No se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
-      else if(r && r.estado==="vivo") resHtml=`<span class="seg-res vivo">● ${r.cumplida?"ya cumplida · ":""}lleva ${lnFmt(r.valor)}</span>`;
       let filaTit=(txt, frac, riv)=>`<div class="seg-fila-tit${riv?" riv":""}"><span>${txt}</span><b>${frac}</b></div>`;
       let titPrincipal=eqObj?`${segNombre(baseObj,dep)} ${condBase}`:`Partidos de ${segNombre(baseObj,dep)} ${condBase} (total)`;
       let titRival=eqObj?`${segNombre(otroObj,dep)} ${condOtro} · sus rivales`:`Partidos de ${segNombre(otroObj,dep)} ${condOtro} (total)`;
@@ -17749,8 +17748,9 @@
           ${segAnillo(pct, r)}
           <div class="seg-cab-txt">
             <div class="seg-partido"><span>${segNombre(p.home,dep)} – ${segNombre(p.away,dep)}</span>${segEstadoPartido(it)}</div>
-            <div class="seg-titulo">${titulo} <span class="seg-linea">+${lnFmt(it.linea)}</span> <span class="seg-mer">${it.mercadoLabel}</span></div>
-            <div class="seg-badges">${badge[0]?`<span class="seg-badge ${badge[1]}">${badge[0]}</span>`:""}${resHtml}</div>
+            <div class="seg-titulo">${titulo}</div>
+            <div class="seg-pron"><span class="seg-linea">+${lnFmt(it.linea)}</span> <span class="seg-mer">${it.mercadoLabel}</span></div>
+            ${resHtml?`<div class="seg-badges">${resHtml}</div>`:""}
           </div>
         </div>
         ${segContextoHtml(it)}
