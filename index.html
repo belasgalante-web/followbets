@@ -17564,7 +17564,7 @@
     // partido (escudo del rival y valor), para el equipo y para lo que concedió el rival.
     const FUNCION_SEGURAS="/.netlify/functions/seguras";
     let picksVista="mis";
-    let seguras={hoy:null, manana:null, ayer:null, dia:"hoy", cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
+    let seguras={datos:{}, ayerResumen:null, dia:0, cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
 
     function picksPintarVistas(){
       let c=document.getElementById("picksVistas");
@@ -17598,22 +17598,36 @@
       seguras.cargando=true; seguras.error=false;
       try{
         let pedir=async (f,extra)=>{ let r=await fetchConReintento(`${FUNCION_SEGURAS}?fecha=${f}${extra||""}&_=${Date.now()}`,{cache:"no-store"}); return r.json(); };
-        // Siempre se pueden ver el día en curso y el siguiente (las de mañana se arman a las 17:00).
-        let [hoy, manana, ayer]=await Promise.all([pedir(segurasFecha(0)), pedir(segurasFecha(1)), (conAyer||!seguras.ayer)?pedir(segurasFecha(-1),"&solo=resumen"):Promise.resolve(seguras.ayer)]);
+        // Siempre se ven 2 días: antes de las 17:00, ayer y hoy; desde las 17:00 (cuando ya
+        // están armadas las de mañana), hoy y mañana. Pedido de Daniel, 20/12/2026.
+        let dias=segurasDias();
+        let pedidos=dias.map(off=>pedir(segurasFecha(off)));
+        let pideResumenAyer=!dias.includes(-1);
+        if(pideResumenAyer) pedidos.push(pedir(segurasFecha(-1),"&solo=resumen"));
+        let res=await Promise.all(pedidos);
         // Cada línea trae solo la clave de su partido: se le pega el partido completo acá.
         let unir=d=>{ if(d && Array.isArray(d.items)) d.items=d.items.filter(x=>d.partidos&&d.partidos[x.pk]).map(x=>({...x, partido:d.partidos[x.pk]})); return d; };
-        hoy=unir(hoy); manana=unir(manana);
-        if(hoy && !hoy.error) seguras.hoy=hoy; else seguras.error=true;
-        if(manana && !manana.error) seguras.manana=manana;
-        if(ayer && !ayer.error) seguras.ayer=ayer;
+        let incompleto=false;
+        dias.forEach((off,i)=>{
+          let d=unir(res[i]);
+          if(d && !d.error){ seguras.datos[off]=d; if(d.completo===false) incompleto=true; }
+          else if(off===0) seguras.error=true;
+        });
+        if(pideResumenAyer){ let r=res[res.length-1]; if(r && !r.error) seguras.ayerResumen=r.resumen; }
+        else if(seguras.datos[-1]) seguras.ayerResumen=seguras.datos[-1].resumen;
+        if(!dias.includes(seguras.dia)) seguras.dia=0;
         // Si alguna lista quedó a medio armar, se sigue armando en el servidor: volver a pedir.
-        if(((hoy && hoy.completo===false) || (manana && manana.completo===false)) && seguras.reintentos<8){ seguras.reintentos++; setTimeout(()=>{ seguras.cargando=false; segurasCargar(false); }, 1200); }
+        if(incompleto && seguras.reintentos<8){ seguras.reintentos++; setTimeout(()=>{ seguras.cargando=false; segurasCargar(false); }, 1200); }
         else seguras.reintentos=0;
       }catch(e){ seguras.error=true; }
       seguras.cargando=false;
       renderSeguras();
     }
-    function segurasDia(d){ seguras.dia=d; seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
+    function segurasDias(){
+      let h=parseInt(new Date().toLocaleString('en-US',{hour:'2-digit',hour12:false,timeZone:'America/Argentina/Buenos_Aires'}),10)%24;
+      return h<17 ? [-1,0] : [0,1];
+    }
+    function segurasDia(d){ seguras.dia=Number(d); seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
     function segurasFiltrar(k,v){ if(k==="dep"){ seguras.filtroDep=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
     function segurasVerMas(){ seguras.mostrar+=25; renderSeguras(); }
 
@@ -17679,21 +17693,25 @@
       let c=document.getElementById("segurasContenido");
       if(!c) return;
       let fechaTxt=off=>{ let d=new Date(Date.now()+off*86400000); return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',timeZone:'America/Argentina/Buenos_Aires'}); };
-      let diaBtn=(d,t)=>`<button class="seg-chip${seguras.dia===d?" on":""}" onclick="segurasDia('${d}')">${t}</button>`;
-      let selDia=`<div class="seg-chips">${diaBtn("hoy",`Hoy ${fechaTxt(0)}`)}${diaBtn("manana",`Mañana ${fechaTxt(1)}`)}</div>`;
-      let hoy=seguras.dia==="manana"?seguras.manana:seguras.hoy;
+      let dias=segurasDias();
+      if(!dias.includes(seguras.dia)) seguras.dia=0;
+      let nombreDia={"-1":"Ayer","0":"Hoy","1":"Mañana"};
+      let diaBtn=off=>`<button class="seg-chip${seguras.dia===off?" on":""}" onclick="segurasDia(${off})">${nombreDia[off]} ${fechaTxt(off)}</button>`;
+      let selDia=`<div class="seg-chips">${dias.map(diaBtn).join("")}</div>`;
+      let hoy=seguras.datos[seguras.dia];
       if(!hoy){
         c.innerHTML=selDia+(seguras.error?`<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudieron cargar las líneas bankers.</p>`:`<p class="partido-liga" style="text-align:center;padding:2em 0;">Buscando las líneas bankers…</p>`);
         return;
       }
       let res=x=>x.resultado&&(x.resultado.estado==="ok"||x.resultado.estado==="ko");
       let resumenTxt="";
-      if(seguras.dia==="hoy" && seguras.ayer && seguras.ayer.resumen){
-        let a=seguras.ayer.resumen, tot=a.ok+a.ko;
+      // Resumen del día que se está mirando (y, en Hoy, cómo salió ayer).
+      if(seguras.dia===0 && seguras.ayerResumen){
+        let a=seguras.ayerResumen, tot=a.ok+a.ko;
         if(tot) resumenTxt+=`<span>Ayer <b style="color:var(--menta-ink);">${a.ok} de ${tot}</b> cumplidas · ${Math.round(a.ok/tot*100)}%</span>`;
       }
       let hr=hoy.resumen||{ok:0,ko:0};
-      if(seguras.dia==="hoy" && hr.ok+hr.ko) resumenTxt+=`<span style="margin-left:auto;">Hoy <b style="color:#fff;">${hr.ok} de ${hr.ok+hr.ko}</b></span>`;
+      if(seguras.dia!==1 && hr.ok+hr.ko) resumenTxt+=`<span style="margin-left:auto;">${nombreDia[seguras.dia]} <b style="color:#fff;">${hr.ok} de ${hr.ok+hr.ko}</b> cumplidas${seguras.dia===-1?` · ${Math.round(hr.ok/(hr.ok+hr.ko)*100)}%`:""}</span>`;
 
       let items=hoy.items||[];
       let hayNfl=items.some(x=>x.partido.deporte==="nfl"), hayF=items.some(x=>x.partido.deporte==="futbol");
@@ -17711,7 +17729,7 @@
         ${chipsDep?`<div class="seg-chips">${chipsDep}</div>`:""}
         <div class="seg-chips">${chipsMer}</div>`;
       if(!items.length){
-        html+=`<p class="partido-liga" style="text-align:center;padding:2em 0;">${hoy.completo===false?"Armando la lista del día…":"No hay líneas que pasen el 80% en las ligas que seguimos."}</p>`;
+        html+=`<p class="partido-liga" style="text-align:center;padding:2em 0;">${hoy.completo===false?"Armando la lista del día…":(seguras.dia===-1?"No hay líneas bankers guardadas para ese día.":"No hay líneas que pasen el 80% en las ligas que seguimos.")}</p>`;
       } else if(!lista.length){
         html+=`<p class="partido-liga" style="text-align:center;padding:2em 0;">No hay líneas para este filtro.</p>`;
       } else {
