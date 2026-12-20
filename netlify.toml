@@ -14,6 +14,9 @@
 [functions."partidos-scan"]
   schedule = "10 9 * * *"
 
+[functions."seguras-backtest-diario"]
+  schedule = "40 10 * * *"
+
 [functions."seguras-diario"]
   schedule = "0 20 * * *"
 
