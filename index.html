@@ -4021,12 +4021,15 @@
     .pl-fila{ padding:5px 0; border-bottom:1px solid var(--border); cursor:pointer; }
     .pl-fila.abierta{ background:var(--bg-elev2); border-radius:10px 10px 0 0; border-bottom-color:transparent; }
     .pl-nombre{ font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:2px; }
-    .pl-c{ height:26px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; }
+    .pl-c{ position:relative; height:26px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; }
     .pl-c.si{ background:rgba(0,212,154,0.22); color:var(--menta-ink); }
     .pl-c.no{ background:rgba(255,92,116,0.18); color:#FF8A9C; }
-    .pl-c.poco{ background:var(--bg-elev2); color:var(--text-faint); font-weight:600; box-shadow:inset 0 0 0 1px var(--border); }
+    .pl-c.poco{ background:transparent; color:var(--text-faint); font-weight:600; box-shadow:inset 0 0 0 1px var(--border); opacity:.75; }
     .pl-c.nj{ background:var(--bg-elev1); color:var(--text-faint); font-weight:500; }
-    .pl-pct{ text-align:right; font-family:var(--font-display); font-size:13px; padding-right:2px; }
+    .pl-pct{ text-align:right; font-family:var(--font-display); font-size:13px; padding-right:2px; line-height:1.05; }
+    .pl-pct small{ display:block; font-family:var(--font-body, inherit); font-size:9px; font-weight:600; color:var(--text-faint); }
+    .pl-s{ position:absolute; top:1px; right:2px; font-style:normal; font-size:7.5px; font-weight:800; line-height:1; opacity:.85; }
+    .pl-c.poco .pl-s{ opacity:.7; }
     .pl-detalle{ background:var(--bg-elev2); border-radius:0 0 12px 12px; padding:10px 12px 12px; margin-bottom:6px; }
     .pl-ficha{ background:none; border:none; padding:0; margin-top:10px; color:var(--menta-ink); font-weight:700; font-size:13px; cursor:pointer; }
   </style>
@@ -14585,12 +14588,12 @@
       {id:'duel', nombre:'Duelos ganados', linea:3.5, v:s=>s.duels&&s.duels.won},
       {id:'offs', nombre:'Offsides', linea:0.5, v:s=>s.offsides}
     ];
-    let plMercado='tiros', plLinea=null, plMin=60, plLado='todos', plComp='todas', plCantidad=10, plHoja=false, plAbierto=null;
-    function plPorDefecto(){ plMercado='tiros'; plLinea=null; plMin=60; plLado='todos'; plComp='todas'; plCantidad=10; plHoja=false; plAbierto=null; }
+    let plMercado='tiros', plLinea=null, plTitular=true, plLado='todos', plComp='todas', plCantidad=10, plHoja=false, plAbierto=null;
+    function plPorDefecto(){ plMercado='tiros'; plLinea=null; plTitular=true; plLado='todos'; plComp='todas'; plCantidad=10; plHoja=false; plAbierto=null; }
     function plMerc(){ return PL_MERCADOS.find(m=>m.id===plMercado)||PL_MERCADOS[0]; }
     function plSet(clave, valor){
       if(clave==='mercado'){ plMercado=valor; plLinea=null; }
-      else if(clave==='min') plMin=Number(valor);
+      else if(clave==='titular') plTitular=(valor==='1');
       else if(clave==='lado') plLado=valor;
       else if(clave==='comp') plComp=valor;
       else if(clave==='cantidad') plCantidad=Number(valor);
@@ -14629,16 +14632,16 @@
       }).sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date)).slice(-plCantidad);
 
       let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
-      let nFiltros=(plMin!==60?1:0)+(plLado!=='todos'?1:0)+(plComp!=='todas'?1:0)+(plCantidad!==10?1:0);
+      let nFiltros=(!plTitular?1:0)+(plLado!=='todos'?1:0)+(plComp!=='todas'?1:0)+(plCantidad!==10?1:0);
       let resaltar=t=>`<span style="color:var(--menta-ink);font-weight:700;">${t}</span>`;
       let comp=comps.find(c=>c.id===plComp);
-      let txtMin=plMin? `Más de ${plMin} min` : "Cualquier minutaje";
+      let txtTit=plTitular? "Solo de titular" : "Titular y suplente";
       let txtLado={todos:"Todos los partidos", local:"Solo de local", visitante:"Solo de visitante"}[plLado];
       let html=`<div class="pl-top">
           <button class="ln-mercado-btn" onclick="plAbrirHoja(true)"><span>${merc.nombre}</span>${CHEV}${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>
           <div class="pl-stepper"><button onclick="plPaso(-1)" aria-label="Bajar línea">−</button><b>+${lnFmt(linea)}</b><button onclick="plPaso(1)" aria-label="Subir línea">+</button></div>
         </div>
-        <div class="ln-resumen-txt">${plMin!==60?resaltar(txtMin):txtMin} · ${plLado!=='todos'?resaltar(txtLado):txtLado}${comp?` · ${resaltar(comp.nombre)}`:""} · Últimos ${plCantidad}</div>`;
+        <div class="ln-resumen-txt">${!plTitular?resaltar(txtTit):txtTit} · ${plLado!=='todos'?resaltar(txtLado):txtLado}${comp?` · ${resaltar(comp.nombre)}`:""} · Últimos ${plCantidad}</div>`;
       plPintarHoja(plHojaHtml(comps, partidos.length));
       if(!partidos.length){ cont.innerHTML=html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay partidos con datos de jugadores con estos filtros.</p>`; return; }
 
@@ -14652,7 +14655,8 @@
           let min=(st && st.games && st.games.minutes)||0;
           if(!min) return {jugo:false};
           let v=Number(merc.v(st))||0;
-          return {jugo:true, min, v, cuenta:min>plMin || (plMin===0)};
+          let sup=!!(st.games && st.games.substitute);
+          return {jugo:true, min, v, sup, cuenta:!plTitular || !sup};
         });
         let contadas=celdas.filter(c=>c.jugo&&c.cuenta);
         if(!contadas.length) return null;
@@ -14669,13 +14673,14 @@
       }).join("");
       let cuerpo=filas.map(x=>{
         let c=x.pct>=0.5?"var(--menta-ink)":"#FF8A9C";
-        let celdas=x.celdas.map(k=>!k.jugo?`<span class="pl-c nj">–</span>`:(!k.cuenta?`<span class="pl-c poco" title="${k.min}′">${lnFmt(k.v)}</span>`:`<span class="pl-c ${k.v>linea?"si":"no"}">${lnFmt(k.v)}</span>`)).join("");
+        let S=k=>k.sup?`<i class="pl-s">S</i>`:"";
+        let celdas=x.celdas.map(k=>!k.jugo?`<span class="pl-c nj">–</span>`:(!k.cuenta?`<span class="pl-c poco" title="Suplente · ${k.min}′">${lnFmt(k.v)}${S(k)}</span>`:`<span class="pl-c ${k.v>linea?"si":"no"}" title="${k.sup?"Suplente":"Titular"} · ${k.min}′">${lnFmt(k.v)}${S(k)}</span>`)).join("");
         let abierto=String(plAbierto)===String(x.j.id);
-        let fila=`<div class="pl-fila${abierto?" abierta":""}" style="${cols}" onclick="plToggle('${x.j.id}')"><span class="pl-nombre">${plNombreCorto(x.j.name)}</span>${celdas}<b class="pl-pct" style="color:${c};">${Math.round(x.pct*100)}%</b></div>`;
+        let fila=`<div class="pl-fila${abierto?" abierta":""}" style="${cols}" onclick="plToggle('${x.j.id}')"><span class="pl-nombre">${plNombreCorto(x.j.name)}</span>${celdas}<b class="pl-pct" style="color:${c};">${Math.round(x.pct*100)}%<small>${x.arriba}/${x.contadas.length}</small></b></div>`;
         return fila+(abierto?plDetalleHtml(x, partidos, linea):"");
       }).join("");
       html+=`<div class="pl-tabla"><div class="pl-cab" style="${cols}"><span class="ln-lbl">JUGADOR</span>${cab}<span class="ln-lbl" style="text-align:right;">%</span></div>${cuerpo}</div>
-        <p class="ln-nota">Verde: pasó la línea · rojo: no · número gris: jugó ${plMin} minutos o menos (no cuenta) · –: no jugó · tocá un jugador para ver su detalle, o un escudo para abrir el partido</p>`;
+        <p class="ln-nota">Verde: pasó la línea · rojo: no · S: entró desde el banco${plTitular?" (apagado: no cuenta con «Solo de titular»)":""} · –: no entró · el % sale de los partidos que cuentan · tocá un jugador para ver su detalle, o un escudo para abrir el partido</p>`;
       cont.innerHTML=html;
     }
 
@@ -14715,7 +14720,7 @@
         <div class="ln-hoja-asa"></div>
         <div class="ln-hoja-head"><b>Filtros</b><small></small><button onclick="plRestablecer()">Restablecer</button></div>
         <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${PL_MERCADOS.map(m=>op('mercado',m.id,m.nombre,m.id===plMercado)).join("")}</div>
-        <div class="ln-lbl">MINUTOS JUGADOS</div><div class="ln-ops">${op('min',0,'Cualquiera',plMin===0)}${op('min',45,'Más de 45',plMin===45)}${op('min',60,'Más de 60',plMin===60)}</div>
+        <div class="ln-lbl">PARTIDOS DEL JUGADOR</div><div class="ln-ops">${op('titular','1','Solo de titular',plTitular)}${op('titular','0','Titular y suplente',!plTitular)}</div>
         <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('lado','todos','Todos',plLado==='todos')}${op('lado','local','Local',plLado==='local')}${op('lado','visitante','Visitante',plLado==='visitante')}</div>
         ${comps.length>1?`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('comp','todas','Todas',plComp==='todas')}${comps.map(c=>op('comp',c.id,c.nombre,plComp===c.id)).join("")}</div>`:""}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',plCantidad===5)}${op('cantidad',10,'Últimos 10',plCantidad===10)}</div>
