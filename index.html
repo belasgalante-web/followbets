@@ -14723,10 +14723,7 @@
         let fila=`<div class="pl-fila${abierto?" abierta":""}" style="${cols}" onclick="plToggle('${x.j.id}')"><span class="pl-nombre">${plNombreCorto(x.j.nombre)}</span>${celdas}<b class="pl-pct" style="color:${c};">${Math.round(x.pct*100)}%<small>${x.arriba}/${x.contadas.length}</small></b></div>`;
         return fila+(abierto?plDetalleHtml(x, partidos, linea):"");
       }).join("");
-      let notaS=F.conTitular?` · S: entró desde el banco${titular?" (apagado: no cuenta con «Solo de titular»)":""}`:"";
-      let notaNJ=nfl?"–: no figura en ese partido (no jugó o no tuvo ninguna estadística)":"–: no entró";
-      html+=`<div class="pl-tabla"><div class="pl-cab" style="${cols}"><span class="ln-lbl">JUGADOR</span>${cab}<span class="ln-lbl" style="text-align:right;">%</span></div>${cuerpo}</div>
-        <p class="ln-nota">Verde: pasó la línea · rojo: no${notaS} · ${notaNJ} · el % sale de los partidos que cuentan · tocá un jugador para ver su detalle, o un escudo para abrir el partido</p>`;
+      html+=`<div class="pl-tabla"><div class="pl-cab" style="${cols}"><span class="ln-lbl">JUGADOR</span>${cab}<span class="ln-lbl" style="text-align:right;">%</span></div>${cuerpo}</div>`;
       cont.innerHTML=html;
     }
 
