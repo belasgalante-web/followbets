@@ -826,7 +826,7 @@ exports.handler = async function (event) {
     if (action === "nfl-roster") {
       if (!params.team) return respond(400, { error: "Falta el parámetro 'team'." });
       try {
-        const { claveNflIndiceEquipoJugadores, claveNflIndiceJugador, claveNflPerfilJugador } = require("./lib/nfl-historico");
+        const { claveNflIndiceEquipoJugadores, claveNflIndiceJugador, claveNflPerfilJugador, claveNflIndiceEquipo } = require("./lib/nfl-historico");
         const storeHist = getStore("nfl-historico");
         const teamId = Number(params.team);
 
@@ -862,11 +862,20 @@ exports.handler = async function (event) {
             nombre: perfil.nombre || null,
             imagen: imagenesValidas.get(playerId) || null,
             posicion: perfil.posicion || null,
-            ...calcularStatsRosterJugadorNFL(entradas)
+            ...calcularStatsRosterJugadorNFL(entradas),
+            // 21/12: valores partido por partido para la tabla de calor del Roster (mismo
+            // diseño que Plantel de fútbol). Solo los partidos en que el jugador figura.
+            porPartido: entradas.map(e => ({ gameId: e.gameId, v: valoresPartidoNFL(e) }))
           };
         }).filter(j => j.nombre); // sin nombre = perfil roto/nunca completado, no sirve mostrarlo
 
-        return respond(200, { season, jugadores });
+        // Partidos del equipo en la temporada (columnas de la tabla), del más viejo al más nuevo.
+        const listaEquipo = (await storeHist.get(claveNflIndiceEquipo(teamId), { type: "json" }).catch(() => null)) || [];
+        const partidosEquipo = listaEquipo.filter(e => Number(e.season) === season)
+          .sort((x, y) => new Date(x.fecha) - new Date(y.fecha))
+          .map(e => ({ gameId: e.gameId, fecha: e.fecha, week: e.week, oponenteId: e.oponenteId, esLocal: e.esLocal }));
+
+        return respond(200, { season, jugadores, partidosEquipo });
       } catch (err) {
         return respond(502, { error: "No se pudo calcular el Roster.", detalle: err.message });
       }
@@ -1089,6 +1098,21 @@ function ratingNFL(comp, att, yds, td, int) {
   const c = clampNFL((td / att) * 20, 0, 2.375);
   const d = clampNFL(2.375 - ((int / att) * 25), 0, 2.375);
   return redondear1NFL(((a + b + c + d) / 6) * 100);
+}
+
+// Valores de UN partido para los mercados de jugador del Roster (tabla de calor). 0 si el
+// jugador figura en el partido pero no tuvo esa faceta.
+function valoresPartidoNFL(e) {
+  const n = (cat, campo) => numDeNFL(statValorNFL(e, cat, campo)) || 0;
+  const compAtt = statValorNFL(e, "pase", "comp att");
+  const comp = (typeof compAtt === "string" && compAtt.includes("/")) ? (Number(compAtt.split("/")[0]) || 0) : 0;
+  return {
+    pyds: n("pase", "yards"), comp, ptd: n("pase", "passing touch downs"), int: n("pase", "interceptions"),
+    ryds: n("corrida", "yards"), acar: n("corrida", "total rushes"),
+    recyds: n("recepcion", "yards"), rec: n("recepcion", "total receptions"), tgt: n("recepcion", "targets"),
+    td: n("corrida", "rushing touch downs") + n("recepcion", "receiving touch downs"),
+    sacks: n("defensa", "sacks"), tack: n("defensa", "tackles")
+  };
 }
 
 function calcularStatsRosterJugadorNFL(entradas) {

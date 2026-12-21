@@ -14588,9 +14588,27 @@
       {id:'duel', nombre:'Duelos ganados', linea:3.5, v:s=>s.duels&&s.duels.won},
       {id:'offs', nombre:'Offsides', linea:0.5, v:s=>s.offsides}
     ];
-    let plMercado='tiros', plLinea=null, plTitular=true, plLado='todos', plComp='todas', plCantidad=10, plHoja=false, plAbierto=null;
-    function plPorDefecto(){ plMercado='tiros'; plLinea=null; plTitular=true; plLado='todos'; plComp='todas'; plCantidad=10; plHoja=false; plAbierto=null; }
-    function plMerc(){ return PL_MERCADOS.find(m=>m.id===plMercado)||PL_MERCADOS[0]; }
+    // Americano (21/12): mismos mercados que valoresPartidoNFL() en football.js. "paso" = de a
+    // cuánto mueven − y + (yardas de a 5/10).
+    const PL_MERCADOS_NFL=[
+      {id:'pyds', nombre:'Yardas de pase', linea:224.5, paso:10},
+      {id:'comp', nombre:'Pases completos', linea:20.5},
+      {id:'ptd', nombre:'TD de pase', linea:1.5},
+      {id:'int', nombre:'Intercepciones lanzadas', linea:0.5},
+      {id:'ryds', nombre:'Yardas de carrera', linea:49.5, paso:5},
+      {id:'acar', nombre:'Acarreos', linea:12.5},
+      {id:'recyds', nombre:'Yardas de recepción', linea:44.5, paso:5},
+      {id:'rec', nombre:'Recepciones', linea:3.5},
+      {id:'tgt', nombre:'Targets', linea:4.5},
+      {id:'td', nombre:'TD anotados', linea:0.5},
+      {id:'sacks', nombre:'Sacks', linea:0.5},
+      {id:'tack', nombre:'Tackles', linea:4.5}
+    ];
+    let plMercado=null, plLinea=null, plTitular=true, plLado='todos', plComp='todas', plCantidad=10, plHoja=false, plAbierto=null;
+    function plPorDefecto(){ plMercado=null; plLinea=null; plTitular=true; plLado='todos'; plComp='todas'; plCantidad=10; plHoja=false; plAbierto=null; }
+    function plEsNFL(){ return !!(equipoActual && equipoActual._deporte==='americano'); }
+    function plLista(){ return plEsNFL()?PL_MERCADOS_NFL:PL_MERCADOS; }
+    function plMerc(){ let L=plLista(); return L.find(m=>m.id===plMercado)||(plEsNFL()?L.find(m=>m.id==='recyds'):L[0]); }
     function plSet(clave, valor){
       if(clave==='mercado'){ plMercado=valor; plLinea=null; }
       else if(clave==='titular') plTitular=(valor==='1');
@@ -14600,99 +14618,127 @@
       plRender();
     }
     function plAbrirHoja(abrir){ plHoja=!!abrir; plRender(); }
-    function plPaso(d){ plLinea=Math.max(0.5,(plLinea===null?plMerc().linea:plLinea)+d); plRender(); }
+    function plPaso(d){ let m=plMerc(); plLinea=Math.max(0.5,(plLinea===null?m.linea:plLinea)+d*(m.paso||1)); plRender(); }
     function plRestablecer(){ plPorDefecto(); plRender(); }
     function plToggle(id){ plAbierto=(String(plAbierto)===String(id))?null:String(id); plRender(); }
     function plPintarHoja(html){
       let raiz=document.getElementById("plHojaRaiz");
       if(!raiz){ raiz=document.createElement("div"); raiz.id="plHojaRaiz"; document.body.appendChild(raiz); }
-      raiz.innerHTML=(plHoja && equipoActual && equipoTabActual==='plantel')?html:"";
+      raiz.innerHTML=(plHoja && equipoActual && (equipoTabActual==='plantel' || equipoTabActual==='roster'))?html:"";
+    }
+
+    // Fuente de datos común: columnas (partidos) y jugadores con su valor en cada una.
+    //   partidos: [{id, local, logo, fecha, onclick, liga}]  (más viejo → más nuevo)
+    //   jugadores: [{id, nombre, esArquero, porPartido:{[id]:{v, sup}}}]  (sin entrada = no entró)
+    function plFuenteFutbol(merc){
+      let stats=equipoDatos.statsPorFixture||{}, eqId=String(equipoActual.id);
+      let todos=(equipoDatos.pasados||[]).filter(f=>{ let d=stats[f.fixture.id]; return d && (d.players||[]).some(p=>p.team && String(p.team.id)===eqId) && !dpEsAmistosoDeClub(f); });
+      let partidos=todos.map(f=>{ let local=String(f.teams.home.id)===eqId; let r=local?f.teams.away:f.teams.home;
+        return {id:String(f.fixture.id), local, logo:r.logo, fecha:f.fixture.date, liga:f.league?{id:String(f.league.id), nombre:f.league.name}:null, onclick:`abrirDetallePartido('${f.fixture.id}', true)`}; });
+      let jugadores=(equipoDatos.plantel||[]).map(j=>{
+        let pp={};
+        todos.forEach(f=>{
+          let eq=(stats[f.fixture.id].players||[]).find(p=>p.team && String(p.team.id)===eqId);
+          let jug=eq && (eq.players||[]).find(p=>String(p.player.id)===String(j.id));
+          let st=jug && jug.statistics && jug.statistics[0];
+          let min=(st && st.games && st.games.minutes)||0;
+          if(min) pp[String(f.fixture.id)]={v:Number(merc.v(st))||0, sup:!!(st.games && st.games.substitute), min};
+        });
+        return {id:String(j.id), nombre:j.name, esArquero:j.position==='Goalkeeper', porPartido:pp, ficha:`abrirPantallaJugador('${j.id}')`};
+      });
+      return {partidos, jugadores, conTitular:true};
+    }
+    function plFuenteNFL(merc){
+      let partidos=(equipoDatos.rosterPartidos||[]).map(p=>({id:String(p.gameId), local:!!p.esLocal, fecha:p.fecha, liga:null,
+        logo:`https://media.api-sports.io/american-football/teams/${p.oponenteId}.png`, onclick:`abrirDetallePartido('americano-${p.gameId}', true)`}));
+      let jugadores=(equipoDatos.rosterJugadores||[]).map(j=>{
+        let pp={}; (j.porPartido||[]).forEach(x=>{ pp[String(x.gameId)]={v:Number(x.v && x.v[merc.id])||0, sup:false}; });
+        return {id:String(j.playerId), nombre:j.nombre, porPartido:pp, ficha:`abrirPantallaJugadorAmericano('${j.playerId}')`};
+      });
+      return {partidos, jugadores, conTitular:false};
     }
 
     function plRender(){
       let cont=document.getElementById("equipoContenido");
       if(!cont || !equipoActual) return;
-      let plantel=equipoDatos.plantel||[];
-      if(!plantel.length){ plPintarHoja(""); cont.innerHTML=`<p class="partido-liga">No se pudo obtener el plantel de este equipo.</p>`; return; }
-      let merc=plMerc();
+      let nfl=plEsNFL();
+      if(!nfl && !(equipoDatos.plantel||[]).length){ plPintarHoja(""); cont.innerHTML=`<p class="partido-liga">No se pudo obtener el plantel de este equipo.</p>`; return; }
+      let merc=plMerc(); plMercado=merc.id;
       let linea=plLinea===null?merc.linea:plLinea;
-      let stats=equipoDatos.statsPorFixture||{};
-      let eqId=String(equipoActual.id);
-      // Partidos con datos de jugadores, del más viejo al más nuevo
-      let todos=(equipoDatos.pasados||[]).filter(f=>{ let d=stats[f.fixture.id]; return d && (d.players||[]).some(p=>p.team && String(p.team.id)===eqId) && !dpEsAmistosoDeClub(f); });
+      let F=nfl?plFuenteNFL(merc):plFuenteFutbol(merc);
+      let titular=F.conTitular && plTitular;
       let comps=[], vistos={};
-      todos.forEach(f=>{ if(f.league && !vistos[f.league.id]){ vistos[f.league.id]=1; comps.push({id:String(f.league.id), nombre:f.league.name}); } });
+      F.partidos.forEach(p=>{ if(p.liga && !vistos[p.liga.id]){ vistos[p.liga.id]=1; comps.push(p.liga); } });
       if(plComp!=='todas' && !comps.some(c=>c.id===plComp)) plComp='todas';
-      let partidos=todos.filter(f=>{
-        let local=String(f.teams.home.id)===eqId;
-        if(plLado==='local' && !local) return false;
-        if(plLado==='visitante' && local) return false;
-        if(plComp!=='todas' && String(f.league&&f.league.id)!==plComp) return false;
+      let partidos=F.partidos.filter(p=>{
+        if(plLado==='local' && !p.local) return false;
+        if(plLado==='visitante' && p.local) return false;
+        if(plComp!=='todas' && (!p.liga || p.liga.id!==plComp)) return false;
         return true;
-      }).sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date)).slice(-plCantidad);
+      }).sort((a,b)=>new Date(a.fecha)-new Date(b.fecha)).slice(-plCantidad);
 
       let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
-      let nFiltros=(!plTitular?1:0)+(plLado!=='todos'?1:0)+(plComp!=='todas'?1:0)+(plCantidad!==10?1:0);
+      let nFiltros=(F.conTitular && !plTitular?1:0)+(plLado!=='todos'?1:0)+(plComp!=='todas'?1:0)+(plCantidad!==10?1:0);
       let resaltar=t=>`<span style="color:var(--menta-ink);font-weight:700;">${t}</span>`;
       let comp=comps.find(c=>c.id===plComp);
-      let txtTit=plTitular? "Solo de titular" : "Titular y suplente";
       let txtLado={todos:"Todos los partidos", local:"Solo de local", visitante:"Solo de visitante"}[plLado];
+      let partesRes=[];
+      if(F.conTitular) partesRes.push(!plTitular?resaltar("Titular y suplente"):"Solo de titular");
+      partesRes.push(plLado!=='todos'?resaltar(txtLado):txtLado);
+      if(comp) partesRes.push(resaltar(comp.nombre));
+      partesRes.push(`Últimos ${plCantidad}`);
       let html=`<div class="pl-top">
           <button class="ln-mercado-btn" onclick="plAbrirHoja(true)"><span>${merc.nombre}</span>${CHEV}${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>
           <div class="pl-stepper"><button onclick="plPaso(-1)" aria-label="Bajar línea">−</button><b>+${lnFmt(linea)}</b><button onclick="plPaso(1)" aria-label="Subir línea">+</button></div>
         </div>
-        <div class="ln-resumen-txt">${!plTitular?resaltar(txtTit):txtTit} · ${plLado!=='todos'?resaltar(txtLado):txtLado}${comp?` · ${resaltar(comp.nombre)}`:""} · Últimos ${plCantidad}</div>`;
-      plPintarHoja(plHojaHtml(comps, partidos.length));
+        <div class="ln-resumen-txt">${partesRes.join(" · ")}</div>`;
+      plPintarHoja(plHojaHtml(comps, partidos.length, F.conTitular));
       if(!partidos.length){ cont.innerHTML=html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay partidos con datos de jugadores con estos filtros.</p>`; return; }
 
-      // Por jugador: una celda por partido
-      let filas=plantel.map(j=>{
-        if(merc.soloArqueros && j.position!=='Goalkeeper') return null;
-        let celdas=partidos.map(f=>{
-          let eq=(stats[f.fixture.id].players||[]).find(p=>p.team && String(p.team.id)===eqId);
-          let jug=eq && (eq.players||[]).find(p=>String(p.player.id)===String(j.id));
-          let st=jug && jug.statistics && jug.statistics[0];
-          let min=(st && st.games && st.games.minutes)||0;
-          if(!min) return {jugo:false};
-          let v=Number(merc.v(st))||0;
-          let sup=!!(st.games && st.games.substitute);
-          return {jugo:true, min, v, sup, cuenta:!plTitular || !sup};
+      let filas=F.jugadores.map(j=>{
+        if(merc.soloArqueros && !j.esArquero) return null;
+        let celdas=partidos.map(p=>{
+          let x=j.porPartido[p.id];
+          if(!x) return {jugo:false};
+          return {jugo:true, v:x.v, sup:x.sup, min:x.min, cuenta:!titular || !x.sup};
         });
         let contadas=celdas.filter(c=>c.jugo&&c.cuenta);
         if(!contadas.length) return null;
+        // Americano: el que nunca tuvo esa faceta (ej. un liniero en "Recepciones") no aparece.
+        if(nfl && !contadas.some(c=>c.v>0)) return null;
         let arriba=contadas.filter(c=>c.v>linea).length;
         return {j, celdas, contadas, arriba, pct:arriba/contadas.length};
       }).filter(Boolean).sort((a,b)=>b.pct-a.pct || b.contadas.length-a.contadas.length);
 
-      if(!filas.length){ cont.innerHTML=html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Ningún jugador del plantel tiene partidos con estos filtros.</p>`; return; }
+      if(!filas.length){ cont.innerHTML=html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Ningún jugador tiene partidos con estos filtros.</p>`; return; }
 
       let cols=`grid-template-columns:minmax(78px,2fr) repeat(${partidos.length},minmax(0,1fr)) 38px;`;
-      let cab=partidos.map(f=>{
-        let local=String(f.teams.home.id)===eqId; let r=local?f.teams.away:f.teams.home;
-        return `<span class="pl-col" onclick="abrirDetallePartido('${f.fixture.id}', true)">${r.logo?`<img src="${r.logo}" alt="">`:`<em></em>`}<small>${local?"L":"V"}</small></span>`;
-      }).join("");
+      let cab=partidos.map(p=>`<span class="pl-col" onclick="${p.onclick}">${p.logo?`<img src="${p.logo}" alt="">`:`<em></em>`}<small>${p.local?"L":"V"}</small></span>`).join("");
       let cuerpo=filas.map(x=>{
         let c=x.pct>=0.5?"var(--menta-ink)":"#FF8A9C";
         let S=k=>k.sup?`<i class="pl-s">S</i>`:"";
-        let celdas=x.celdas.map(k=>!k.jugo?`<span class="pl-c nj">–</span>`:(!k.cuenta?`<span class="pl-c poco" title="Suplente · ${k.min}′">${lnFmt(k.v)}${S(k)}</span>`:`<span class="pl-c ${k.v>linea?"si":"no"}" title="${k.sup?"Suplente":"Titular"} · ${k.min}′">${lnFmt(k.v)}${S(k)}</span>`)).join("");
+        let tt=k=>F.conTitular?`${k.sup?"Suplente":"Titular"} · ${k.min}′`:"";
+        let celdas=x.celdas.map(k=>!k.jugo?`<span class="pl-c nj">–</span>`:(!k.cuenta?`<span class="pl-c poco" title="${tt(k)}">${lnFmt(k.v)}${S(k)}</span>`:`<span class="pl-c ${k.v>linea?"si":"no"}" title="${tt(k)}">${lnFmt(k.v)}${S(k)}</span>`)).join("");
         let abierto=String(plAbierto)===String(x.j.id);
-        let fila=`<div class="pl-fila${abierto?" abierta":""}" style="${cols}" onclick="plToggle('${x.j.id}')"><span class="pl-nombre">${plNombreCorto(x.j.name)}</span>${celdas}<b class="pl-pct" style="color:${c};">${Math.round(x.pct*100)}%<small>${x.arriba}/${x.contadas.length}</small></b></div>`;
+        let fila=`<div class="pl-fila${abierto?" abierta":""}" style="${cols}" onclick="plToggle('${x.j.id}')"><span class="pl-nombre">${plNombreCorto(x.j.nombre)}</span>${celdas}<b class="pl-pct" style="color:${c};">${Math.round(x.pct*100)}%<small>${x.arriba}/${x.contadas.length}</small></b></div>`;
         return fila+(abierto?plDetalleHtml(x, partidos, linea):"");
       }).join("");
+      let notaS=F.conTitular?` · S: entró desde el banco${titular?" (apagado: no cuenta con «Solo de titular»)":""}`:"";
+      let notaNJ=nfl?"–: no figura en ese partido (no jugó o no tuvo ninguna estadística)":"–: no entró";
       html+=`<div class="pl-tabla"><div class="pl-cab" style="${cols}"><span class="ln-lbl">JUGADOR</span>${cab}<span class="ln-lbl" style="text-align:right;">%</span></div>${cuerpo}</div>
-        <p class="ln-nota">Verde: pasó la línea · rojo: no · S: entró desde el banco${plTitular?" (apagado: no cuenta con «Solo de titular»)":""} · –: no entró · el % sale de los partidos que cuentan · tocá un jugador para ver su detalle, o un escudo para abrir el partido</p>`;
+        <p class="ln-nota">Verde: pasó la línea · rojo: no${notaS} · ${notaNJ} · el % sale de los partidos que cuentan · tocá un jugador para ver su detalle, o un escudo para abrir el partido</p>`;
       cont.innerHTML=html;
     }
 
     // "Exequiel Zenón" → "E. Zenón" (la columna de nombres es angosta)
-    function plNombreCorto(n){ if(!n) return ""; let p=n.trim().split(/\s+/); if(p.length<2 || /\.$/.test(p[0])) return n; return `${p[0][0]}. ${p[p.length-1]}`; }
+    function plNombreCorto(n){ if(!n) return ""; let p=n.trim().split(/\s+/); if(p.length>2 && /^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(p[p.length-1])) p.pop(); if(p.length<2 || /\.$/.test(p[0])) return p.join(" "); return `${p[0][0]}. ${p[p.length-1]}`; }
 
     function plDetalleHtml(x, partidos, linea){
       let items=[], vals=[];
       x.celdas.forEach((k,i)=>{
         if(!k.jugo || !k.cuenta) return;
-        let f=partidos[i]; let local=String(f.teams.home.id)===String(equipoActual.id); let r=local?f.teams.away:f.teams.home;
-        items.push({valor:k.v, logo:r.logo, fecha:lnFechaCorta(f.fixture.date), onclick:`abrirDetallePartido('${f.fixture.id}', true)`}); vals.push(k.v);
+        let p=partidos[i];
+        items.push({valor:k.v, logo:p.logo, fecha:lnFechaCorta(p.fecha), onclick:p.onclick}); vals.push(k.v);
       });
       let pctDe=a=>{ if(!a.length) return "—"; return Math.round(a.filter(v=>v>linea).length/a.length*100)+"%"; };
       let colDe=a=>(a.length && a.filter(v=>v>linea).length/a.length>=0.5)?"var(--menta-ink)":"#FF8A9C";
@@ -14708,19 +14754,19 @@
           <div><div class="ln-lbl">MEDIANA</div><b>${lnFmt(mediana)}</b></div>
         </div>
         ${lnBarrasHtml(items, linea, {alto:120})}
-        <button class="pl-ficha" onclick="abrirPantallaJugador('${x.j.id}')">Ver ficha del jugador →</button>
+        <button class="pl-ficha" onclick="${x.j.ficha}">Ver ficha del jugador →</button>
       </div>`;
     }
 
-    function plHojaHtml(comps, cantidad){
+    function plHojaHtml(comps, cantidad, conTitular){
       if(!plHoja) return "";
       let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="plSet('${clave}','${valor}')">${txt}</button>`;
       return `<div class="ln-hoja-fondo" onclick="plAbrirHoja(false)"></div>
       <div class="ln-hoja" role="dialog" aria-label="Filtros">
         <div class="ln-hoja-asa"></div>
         <div class="ln-hoja-head"><b>Filtros</b><small></small><button onclick="plRestablecer()">Restablecer</button></div>
-        <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${PL_MERCADOS.map(m=>op('mercado',m.id,m.nombre,m.id===plMercado)).join("")}</div>
-        <div class="ln-lbl">PARTIDOS DEL JUGADOR</div><div class="ln-ops">${op('titular','1','Solo de titular',plTitular)}${op('titular','0','Titular y suplente',!plTitular)}</div>
+        <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${plLista().map(m=>op('mercado',m.id,m.nombre,m.id===plMercado)).join("")}</div>
+        ${conTitular?`<div class="ln-lbl">PARTIDOS DEL JUGADOR</div><div class="ln-ops">${op('titular','1','Solo de titular',plTitular)}${op('titular','0','Titular y suplente',!plTitular)}</div>`:""}
         <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('lado','todos','Todos',plLado==='todos')}${op('lado','local','Local',plLado==='local')}${op('lado','visitante','Visitante',plLado==='visitante')}</div>
         ${comps.length>1?`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('comp','todas','Todas',plComp==='todas')}${comps.map(c=>op('comp',c.id,c.nombre,plComp===c.id)).join("")}</div>`:""}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',plCantidad===5)}${op('cantidad',10,'Últimos 10',plCantidad===10)}</div>
@@ -14984,6 +15030,7 @@
         let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-roster&team=${idApi}&_=${Date.now()}`,{cache:"no-store"});
         let d=await r.json();
         equipoDatos.rosterJugadores=d.jugadores||[];
+        equipoDatos.rosterPartidos=d.partidosEquipo||[];
         equipoDatos.rosterCargado=true;
       }catch(e){
         document.getElementById("equipoContenido").innerHTML=`<p class="escalera-error">No se pudo conectar con el servicio de estadísticas.</p>`;
@@ -15050,7 +15097,8 @@
 
     const ICONO_SILUETA_ROSTER_NFL=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>`;
 
-    function renderRosterEquipoAmericano(){
+    function renderRosterEquipoAmericano(){ plRender(); }
+    function renderRosterEquipoAmericanoViejo(){
       let boton=ROSTER_NFL_BOTONES.find(b=>b.tipo===nflRosterBotonActual)||ROSTER_NFL_BOTONES[0];
       let lista=nflFiltrarYOrdenarRoster(equipoDatos.rosterJugadores||[], boton);
       let html=`<div class="stat-picker-eq">${ROSTER_NFL_BOTONES.map(b=>`<button class="stat-pill-eq${nflRosterBotonActual===b.tipo?" activo":""}" onclick="cambiarBotonRosterAmericano('${b.tipo}')">${b.nombre}</button>`).join("")}</div>`;
