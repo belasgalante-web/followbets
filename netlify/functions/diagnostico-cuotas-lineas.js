@@ -8,12 +8,21 @@
 // Uso: ?equipo1=Bayern&equipo2=Bodo             (busca el próximo NS entre esos equipos, hoy o en los próximos 7 días)
 //      ?fixtureId=1234567                        (si ya se tiene el id)
 // Gasta 1-2 pedidos del plan.
+//
+// 21/12 — Prueba de lectura de la página pública de Betano Argentina (pedido explícito de Daniel):
+//      ?fuente=betano                 → pide la portada de www.betano.bet.ar desde Netlify
+//      ?fuente=betano&ruta=/sport/futbol/   (cualquier ruta del sitio)
+// Devuelve estado HTTP, encabezados clave, señales de bloqueo (captcha / país) y si la página
+// trae el JSON embebido (window["initial_state"]). Solo lectura; no usa cuenta; si hay captcha
+// o bloqueo, solo lo informa (no intenta saltarlo). No gasta pedidos del plan.
 
 const BASE_URL = "https://v3.football.api-sports.io";
 const PALABRAS_CLAVE = ["goal", "corner", "card", "shot"]; // Goles/Córners/Tarjetas/Tiros — en inglés, como vienen los nombres de mercado
 const CASAS_PREFERIDAS = ["bet365", "marathonbet", "pinnacle"];
 
 exports.handler = async function (event) {
+  const q = event.queryStringParameters || {};
+  if (q.fuente === "betano") return salida(await probarBetano(q.ruta || "/"));
   const API_KEY = process.env.API_FOOTBALL_KEY;
   if (!API_KEY) return salida({ error: "Falta API_FOOTBALL_KEY." });
   const headers = { "x-apisports-key": API_KEY };
@@ -76,6 +85,28 @@ exports.handler = async function (event) {
     return salida({ error: e.message });
   }
 };
+
+async function probarBetano(ruta) {
+  const url = "https://www.betano.bet.ar" + ruta;
+  const inicio = Date.now();
+  try {
+    const r = await fetch(url, { redirect: "manual", headers: {
+      "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+      "Accept": "text/html,application/json;q=0.9,*/*;q=0.8", "Accept-Language": "es-AR,es;q=0.9" } });
+    const texto = await r.text();
+    const bajo = texto.toLowerCase();
+    const enc = {};
+    ["server", "location", "content-type", "cf-ray", "cf-mitigated"].forEach(h => { const v = r.headers.get(h); if (v) enc[h] = v; });
+    const m = texto.match(/window\["initial_state"\]\s*=\s*(\{[\s\S]*?\})\s*<\/script>/);
+    let estadoInicial = null;
+    if (m) { try { estadoInicial = { claves: Object.keys(JSON.parse(m[1])), largo: m[1].length }; } catch (e) { estadoInicial = { error: "no parsea", largo: m[1].length }; } }
+    return {
+      url, status: r.status, ms: Date.now() - inicio, encabezados: enc, largo: texto.length,
+      señales: { splashBloqueoPais: bajo.includes("splash-screen"), challenge: /challenge|captcha|datadome/.test(bajo), initial_state: !!m },
+      estadoInicial, inicio_html: texto.slice(0, 400)
+    };
+  } catch (e) { return { url, error: e.message }; }
+}
 
 function salida(obj) {
   return { statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(obj, null, 2) };

@@ -21,7 +21,7 @@ comportamiento de producción.
 - **diagnostico-busqueda-jugador.js** — JSON crudo de `/players?search=`. `?q=Messi`
 - **diagnostico-contar-resultado.js** — cuenta claves `log:resultado:` en Blobs, paginando bien.
 - **diagnostico-cuotas-historicas.js** — confirma si la API todavía tiene cuotas pre-partido de un partido ya terminado. `?equipo1=&equipo2=&fecha=`
-- **diagnostico-cuotas-lineas.js** — catálogo de mercados de cuotas (Predictor de Líneas) para un partido no iniciado. `?equipo1=&equipo2=`
+- **diagnostico-cuotas-lineas.js** — catálogo de mercados de cuotas (Predictor de Líneas) para un partido no iniciado. `?equipo1=&equipo2=` Desde 21/12, `?fuente=betano&ruta=/...` prueba si la página pública de Betano Argentina responde desde Netlify (estado, señales de bloqueo, JSON embebido).
 - **diagnostico-elo.js** — ranking Elo de todos los equipos de una liga en un momento puntual.
 - **diagnostico-equipo-id.js** — crudo de `/teams?id=X`. `?id=`
 - **diagnostico-jugador-no-jugo.js** — para UN jugador puntual: compara si está en `/fixtures/lineups` (Formaciones) vs si tiene estadísticas en `/fixtures?ids=` (lo que usa la ficha del jugador). Confirma huecos de datos de la API a nivel jugador. `?equipo1=&equipo2=&jugador=&fecha=`
