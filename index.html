@@ -13923,7 +13923,7 @@
       if(String(teamId).startsWith('americano-')) return abrirPantallaEquipoAmericano(teamId);
       document.getElementById("overlayEquipo").style.display="flex";
       equipoActual={id:teamId, _deporte:'futbol'};
-      equipoTabActual="fixture";
+      equipoTabActual="fixture"; eqLnPorDefecto();
       equipoDatos={};
       document.getElementById("equipoHeaderContenido").innerHTML=`<div class="equipo-header"><div class="equipo-volver" onclick="cerrarPantallaEquipo()">← Volver</div><p class="partido-liga">Cargando…</p></div>`;
       document.getElementById("equipoContenido").innerHTML="";
@@ -13964,7 +13964,7 @@
     async function abrirPantallaEquipoAmericano(teamId){
       document.getElementById("overlayEquipo").style.display="flex";
       equipoActual={id:teamId, _deporte:'americano'};
-      equipoTabActual="fixture";
+      equipoTabActual="fixture"; eqLnPorDefecto();
       equipoDatos={};
       nflRosterBotonActual='pases';
       document.getElementById("equipoHeaderContenido").innerHTML=`<div class="equipo-header"><div class="equipo-volver" onclick="cerrarPantallaEquipo()">← Volver</div><p class="partido-liga">Cargando…</p></div>`;
@@ -14055,6 +14055,7 @@
 
     function cerrarPantallaEquipo(){
       document.getElementById("overlayEquipo").style.display="none";
+      eqLnHoja=false; eqLnPintarHoja("");
       equipoActual=null; equipoDatos={};
     }
 
@@ -14096,6 +14097,7 @@
 
     function cambiarTabEquipo(tab){
       equipoTabActual=tab;
+      eqLnHoja=false; eqLnPintarHoja("");
       renderEquipoHeader();
       document.getElementById("equipoScrollReal").scrollTop=0;
       if(equipoActual._deporte==='americano'){
@@ -14646,22 +14648,7 @@
       return calcularSerieEstadisticasGenerico(equipoActual.id, equipoDatos.pasados, equipoDatos.statsPorFixture, estadEquipoMercado, estadEquipoLado);
     }
 
-    function renderEstadisticasEquipo(){
-      let mercadosDisp=mercadosConDatosGenerico(equipoActual.id, equipoDatos.pasados, equipoDatos.statsPorFixture, estadEquipoLado, STAT_TYPES_EQUIPO);
-      if(!mercadosDisp.length){
-        document.getElementById("equipoContenido").innerHTML=`<p class="partido-liga">No hay mercados con datos disponibles para este equipo.</p>`;
-        return;
-      }
-      if(!mercadosDisp.some(s=>s.tipo===estadEquipoMercado)) estadEquipoMercado=mercadosDisp[0].tipo;
-
-      let serie=serieEstadisticasEquipo();
-      let html=renderPanelEstadisticasHTML({
-        serie, mercadosDisponibles:mercadosDisp, mercadoActual:estadEquipoMercado, ladoActual:estadEquipoLado,
-        fnMercado:'cambiarMercadoEstadEquipo', fnLado:'cambiarLadoEstadEquipo', totalPartidos:(equipoDatos.pasados||[]).length,
-        equipoPropio:{id:equipoActual.id, name:equipoActual.nombre, logo:equipoActual.escudo}
-      });
-      document.getElementById("equipoContenido").innerHTML=html;
-    }
+    function renderEstadisticasEquipo(){ eqLnRender(); }
 
     // ---------- Estadísticas de equipo — fútbol americano (mismo panel que "Líneas" de la
     // ficha de partido, pero para un solo equipo fijo: sin selector local/visitante de partido,
@@ -14696,22 +14683,127 @@
     function cambiarMercadoEstadEquipoAmericano(tipo){ nflEstadEquipoMercado=tipo; renderEstadisticasEquipoAmericano(); dpScrollMercadoActivoEq(); }
     function cambiarLadoEstadEquipoAmericano(lado){ nflEstadEquipoLado=lado; renderEstadisticasEquipoAmericano(); }
 
-    function renderEstadisticasEquipoAmericano(){
-      let mercadosDisp=nflMercadosConDatos(equipoActual.id, equipoDatos.pasados, equipoDatos.statsPorFixture, nflEstadEquipoLado);
+    function renderEstadisticasEquipoAmericano(){ eqLnRender(); }
+
+    // ---------- Estadísticas de la ficha de equipo con el diseño de "Líneas" (21/12) ----------
+    // Mismo diseño que la pestaña Líneas de la ficha de partido (lnBarrasHtml, lnEscaleraHtml,
+    // hoja de filtros .ln-hoja), adaptado a un solo equipo: sin cambio de equipo, condición
+    // Todos/Local/Visitante y competición a elegir entre las que jugó. Sirve para fútbol y americano.
+    let eqLnMercado=null, eqLnContar="total", eqLnLado="todos", eqLnCompeticion="todas", eqLnCantidad=10, eqLnLinea=null, eqLnHoja=false;
+    function eqLnPorDefecto(){ eqLnMercado=null; eqLnContar="total"; eqLnLado="todos"; eqLnCompeticion="todas"; eqLnCantidad=10; eqLnLinea=null; eqLnHoja=false; }
+    function eqLnSet(clave, valor){
+      if(clave==='contar'){ eqLnContar=valor; eqLnLinea=null; }
+      else if(clave==='lado'){ eqLnLado=valor; eqLnLinea=null; }
+      else if(clave==='cantidad') eqLnCantidad=Number(valor);
+      else if(clave==='competicion'){ eqLnCompeticion=valor; eqLnLinea=null; }
+      else if(clave==='mercado'){ eqLnMercado=valor; eqLnLinea=null; }
+      eqLnRender();
+    }
+    function eqLnAbrirHoja(abrir){ eqLnHoja=!!abrir; eqLnRender(); }
+    function eqLnPaso(delta){ if(eqLnLinea===null) return; eqLnLinea=Math.max(0.5, eqLnLinea+delta); eqLnRender(); }
+    function eqLnElegirLinea(l){ eqLnLinea=Number(l); eqLnRender(); }
+    function eqLnRestablecer(){ eqLnPorDefecto(); eqLnRender(); }
+    function eqLnPintarHoja(html){
+      let raiz=document.getElementById("eqLnHojaRaiz");
+      if(!raiz){ raiz=document.createElement("div"); raiz.id="eqLnHojaRaiz"; document.body.appendChild(raiz); }
+      raiz.innerHTML=(eqLnHoja && equipoActual && equipoTabActual==='estadisticas')?html:"";
+    }
+
+    function eqLnRender(){
+      let cont=document.getElementById("equipoContenido");
+      if(!cont || !equipoActual) return;
+      let amer=equipoActual._deporte==='americano';
+      let catalogo=amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO;
+      let nc=amer?nombreCortoAny:nombreCorto;
+      let equipoPropio={id:equipoActual.id, name:equipoActual.nombre, logo:equipoActual.escudo};
+      let pasados=equipoDatos.pasados||[];
+      let stats=equipoDatos.statsPorFixture||{};
+      // Competiciones jugadas (solo fútbol; entre los partidos que tienen estadísticas)
+      let comps=[];
+      if(!amer){
+        let vistos={};
+        pasados.forEach(f=>{ if(f.league && stats[f.fixture.id] && !vistos[f.league.id]){ vistos[f.league.id]=1; comps.push({id:String(f.league.id), nombre:f.league.name}); } });
+        if(eqLnCompeticion!=='todas' && !comps.some(c=>c.id===eqLnCompeticion)) eqLnCompeticion='todas';
+      }
+      let base=(eqLnCompeticion!=='todas') ? pasados.filter(f=>f.league && String(f.league.id)===eqLnCompeticion) : pasados;
+      let mercadosDisp=amer ? nflMercadosConDatos(equipoActual.id, base, stats, eqLnLado)
+                            : mercadosConDatosGenerico(equipoActual.id, base, stats, eqLnLado, STAT_TYPES_EQUIPO);
+      if(mercadosDisp.length && !mercadosDisp.some(m=>m.tipo===eqLnMercado)) eqLnMercado=(mercadosDisp.find(m=>m.tipo===(amer?"Points":"Goals"))||mercadosDisp[0]).tipo;
+      let mercadoLabel=(catalogo.find(m=>m.tipo===eqLnMercado)||{label:eqLnMercado||"Mercado"}).label;
+      let txtContar={favor:"A favor", contra:"En contra", total:"Total del partido"}[eqLnContar];
+      let txtLado={todos:"Todos los partidos", local:"Solo de local", visitante:"Solo de visitante"}[eqLnLado];
+      let comp=comps.find(c=>c.id===eqLnCompeticion);
+      let nFiltros=(eqLnContar!=='total'?1:0)+(eqLnLado!=='todos'?1:0)+(eqLnCantidad!==10?1:0)+(eqLnCompeticion!=='todas'?1:0);
+      let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+      let resaltar=t=>`<span style="color:var(--menta-ink);font-weight:700;">${t}</span>`;
+      let html=`<div class="ln-top">
+          <button class="ln-mercado-btn" onclick="eqLnAbrirHoja(true)"><span>${mercadoLabel}</span>${CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button>
+        </div>
+        <div class="ln-resumen-txt">${txtContar} · ${eqLnLado!=='todos'?resaltar(txtLado):txtLado}${comp?` · ${resaltar(comp.nombre)}`:""} · Últimos ${eqLnCantidad}</div>`;
+
       if(!mercadosDisp.length){
-        document.getElementById("equipoContenido").innerHTML=`<p class="partido-liga">No hay mercados con datos disponibles para este equipo.</p>`;
+        eqLnPintarHoja(eqLnHojaHtml(mercadosDisp, comps, 0));
+        cont.innerHTML=html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay datos con estos filtros.</p>`;
         return;
       }
-      if(!mercadosDisp.some(s=>s.tipo===nflEstadEquipoMercado)) nflEstadEquipoMercado=mercadosDisp[0].tipo;
+      let serie=(amer ? nflCalcularSerieMercado(equipoActual.id, base, stats, eqLnMercado, eqLnLado)
+                      : calcularSerieEstadisticasGenerico(equipoActual.id, base, stats, eqLnMercado, eqLnLado)).slice(-eqLnCantidad);
+      eqLnPintarHoja(eqLnHojaHtml(mercadosDisp, comps, serie.length));
+      if(!serie.length){ cont.innerHTML=html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">No hay datos con estos filtros.</p>`; return; }
 
-      let serie=nflCalcularSerieMercado(equipoActual.id, equipoDatos.pasados, equipoDatos.statsPorFixture, nflEstadEquipoMercado, nflEstadEquipoLado);
-      let html=renderPanelEstadisticasHTML({
-        serie, mercadosDisponibles:mercadosDisp, mercadoActual:nflEstadEquipoMercado, ladoActual:nflEstadEquipoLado,
-        fnMercado:'cambiarMercadoEstadEquipoAmericano', fnLado:'cambiarLadoEstadEquipoAmericano', totalPartidos:(equipoDatos.pasados||[]).length,
-        sinCronologia:true, fnNombreCorto:nombreCortoAny,
-        equipoPropio:{id:equipoActual.id, name:equipoActual.nombre, logo:equipoActual.escudo}
-      });
-      document.getElementById("equipoContenido").innerHTML=html;
+      let valores=serie.map(x=>eqLnContar==='favor'?x.favor:(eqLnContar==='contra'?x.contra:x.favor+x.contra));
+      if(eqLnLinea===null) eqLnLinea=lnLineaAuto(valores);
+      let linea=eqLnLinea;
+      let arriba=valores.filter(v=>v>linea).length;
+      let pct=Math.round(arriba/valores.length*100);
+      let prom=valores.reduce((x,y)=>x+y,0)/valores.length;
+      let items=serie.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.fecha), onclick:`abrirDetallePartido('${x.fixtureId}', true)`}));
+      let color=pct>=50?"var(--menta-ink)":"#FF8A9C";
+      html+=`<div class="ln-card">
+        <div class="ln-cabecera">
+          <div class="ln-stepper">
+            <button onclick="eqLnPaso(-1)" aria-label="Bajar línea">−</button>
+            <div><div class="ln-lbl">LÍNEA</div><div class="ln-linea-val">+${lnFmt(linea)}</div></div>
+            <button onclick="eqLnPaso(1)" aria-label="Subir línea">+</button>
+          </div>
+          <div class="ln-acierto"><div><b style="color:${color};">${arriba}</b><span> / ${valores.length}</span></div><small>por encima · <b style="color:${color};">${pct}%</b></small></div>
+        </div>
+        ${lnBarrasHtml(items, linea)}
+        <div class="ln-stats">
+          <div><div class="ln-lbl">PROM.</div><b>${prom.toFixed(1)}</b></div>
+          <div><div class="ln-lbl">MÁX</div><b>${lnFmt(Math.max(...valores))}</b></div>
+          <div><div class="ln-lbl">MÍN</div><b>${lnFmt(Math.min(...valores))}</b></div>
+          <div><div class="ln-lbl">RACHA</div><b>${lnRachaHtml(valores, linea)}</b></div>
+        </div>
+      </div>
+      <div class="ln-card ln-escalera">
+        <div class="ln-esc-titulo"><b>Todas las líneas</b><small>tocá una para verla arriba</small></div>
+        ${lnEscaleraHtml(valores, linea, 'eqLnElegirLinea')}
+      </div>
+      <p class="ln-nota">Más viejo a la izquierda · último partido a la derecha · tocá una barra para abrir el partido</p>`;
+      html+=`<p class="partidos-lista-titulo-eq" style="margin-top:16px;">Partidos considerados</p>`;
+      html+=`<div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, equipoPropio, nc)).join("")}</div>`;
+      cont.innerHTML=html;
+    }
+
+    function eqLnHojaHtml(mercadosDisp, comps, cantidad){
+      if(!eqLnHoja) return "";
+      let amer=equipoActual._deporte==='americano';
+      let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="eqLnSet('${clave}','${valor}')">${txt}</button>`;
+      let mercados=(mercadosDisp.length?mercadosDisp:(amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO)).map(m=>op('mercado',m.tipo,m.label,m.tipo===eqLnMercado)).join("");
+      let compHtml=(!amer && comps.length>1)
+        ? `<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('competicion','todas','Todas',eqLnCompeticion==='todas')}${comps.map(c=>op('competicion',c.id,c.nombre,eqLnCompeticion===c.id)).join("")}</div>` : "";
+      return `<div class="ln-hoja-fondo" onclick="eqLnAbrirHoja(false)"></div>
+      <div class="ln-hoja" role="dialog" aria-label="Filtros">
+        <div class="ln-hoja-asa"></div>
+        <div class="ln-hoja-head"><b>Filtros</b><small></small><button onclick="eqLnRestablecer()">Restablecer</button></div>
+        <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
+        <div class="ln-lbl">QUÉ CONTAR</div><div class="ln-ops">${op('contar','favor','A favor',eqLnContar==='favor')}${op('contar','contra','En contra',eqLnContar==='contra')}${op('contar','total','Total',eqLnContar==='total')}</div>
+        <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('lado','todos','Todos',eqLnLado==='todos')}${op('lado','local','Local',eqLnLado==='local')}${op('lado','visitante','Visitante',eqLnLado==='visitante')}</div>
+        ${compHtml}
+        <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',eqLnCantidad===5)}${op('cantidad',10,'Últimos 10',eqLnCantidad===10)}${op('cantidad',20,'Últimos 20',eqLnCantidad===20)}</div>
+        <button class="ln-hoja-ok" onclick="eqLnAbrirHoja(false)">Ver ${cantidad} partido${cantidad===1?"":"s"}</button>
+      </div>`;
     }
 
     // ---------- Roster NFL (5 botones de grupo de estadísticas) ----------
