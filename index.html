@@ -3993,6 +3993,18 @@
     /* Games (19/12): filas de partido un poco más altas */
     .fila-partido{ padding:8px 2px 8px 0; row-gap:4px; }
     .fp-nombre, .fp-marcador{ line-height:21px; }
+  
+    /* ===== Selector de deportes S3 (20/12): botones cuadrados con pelotas en silueta ===== */
+    .fila-deportes{ background:none; border-radius:0; overflow:visible; justify-content:space-between; padding:0 2px; }
+    .deporte-btn, .deporte-btn:not(:last-child){
+      flex:none; width:46px; height:46px; padding:0; border:none; border-radius:15px;
+      background:var(--navy-chip); color:#fff; --ds-costura:#22324A;
+    }
+    .deporte-btn svg{ width:26px; height:26px; }
+    .deporte-btn .ds-b{ fill:currentColor; stroke:none; }
+    .deporte-btn .ds-s{ stroke:var(--ds-costura); }
+    .deporte-btn.active{ background:var(--menta); color:var(--navy); --ds-costura:var(--menta); border:none; }
+    .deporte-btn.proximo{ opacity:1; background:rgba(255,255,255,0.04); color:#3A4B62; --ds-costura:#142338; }
   </style>
 </head>
 <body>
@@ -7597,6 +7609,15 @@
       <ellipse cx="9.2" cy="8" rx="2" ry="1.2" fill="#fff" opacity="0.6" transform="rotate(-25 9.2 8)"></ellipse>
     </svg>`;
 
+
+    // Selector de deportes de Games (rediseño S3, 20/12): pelotas en silueta. El relleno usa
+    // currentColor y las costuras var(--ds-costura), así cada estado del botón las pinta.
+    const ICONO_SEL_FUTBOL=`<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.3" class="ds-b"/><g class="ds-s"><path d="M12 8.2l3.6 2.6-1.4 4.2H9.8l-1.4-4.2z"/><path d="M12 8.2V3.2M15.6 10.8l4.8-1.5M14.2 15l2.9 4M9.8 15l-2.9 4M8.4 10.8L3.6 9.3"/></g></svg>`;
+    const ICONO_SEL_AMERICANO=`<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-40 12 12)"><path d="M2.5 12C5 6.5 19 6.5 21.5 12 19 17.5 5 17.5 2.5 12z" class="ds-b"/><path d="M8 12h8M10 10.6v2.8M12 10.6v2.8M14 10.6v2.8" class="ds-s"/></g></svg>`;
+    const ICONO_SEL_BASQUET=`<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.3" class="ds-b"/><path class="ds-s" d="M12 3v18M3 12h18M5.6 5.6c3.4 3.6 3.4 9.2 0 12.8M18.4 5.6c-3.4 3.6-3.4 9.2 0 12.8"/></svg>`;
+    const ICONO_SEL_TENIS=`<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.3" class="ds-b"/><path class="ds-s" d="M5 6.3c3.5 3.2 3.5 8.2 0 11.4M19 6.3c-3.5 3.2-3.5 8.2 0 11.4"/></svg>`;
+    const ICONO_SEL_BEISBOL=`<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.3" class="ds-b"/><g class="ds-s"><path d="M7.2 4.6c2.3 4 2.3 10.8 0 14.8M16.8 4.6c-2.3 4-2.3 10.8 0 14.8"/><path stroke-width="1.2" d="M8.2 7.6l1.4-.4M8.8 10.6l1.4-.1M8.8 13.6l1.4.1M8.2 16.4l1.4.4M15.8 7.6l-1.4-.4M15.2 10.6l-1.4-.1M15.2 13.6l-1.4.1M15.8 16.4l-1.4.4"/></g></svg>`;
+
     const ICONOS_DEPORTE={futbol:ICONO_DEPORTE_FUTBOL, americano:ICONO_DEPORTE_AMERICANO, basquet:ICONO_DEPORTE_BASQUET, tenis:ICONO_DEPORTE_TENIS, beisbol:ICONO_DEPORTE_BEISBOL};
     function iconoDeporte(clave){ return ICONOS_DEPORTE[clave||'futbol'] || ICONO_DEPORTE_FUTBOL; }
 
@@ -7604,11 +7625,11 @@
       let cont=document.getElementById("filaDeportes");
       if(!cont) return;
       cont.innerHTML=`
-        <button class="deporte-btn${deportesActivos.has('futbol')?" active":""}" onclick="toggleDeporte('futbol')" aria-label="Fútbol" title="Fútbol">${ICONO_DEPORTE_FUTBOL}</button>
-        <button class="deporte-btn${deportesActivos.has('americano')?" active":""}" onclick="toggleDeporte('americano')" aria-label="Fútbol Americano" title="Fútbol Americano">${ICONO_DEPORTE_AMERICANO}</button>
-        <button class="deporte-btn proximo" aria-label="Básquet (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_DEPORTE_BASQUET}</button>
-        <button class="deporte-btn proximo" aria-label="Tenis (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_DEPORTE_TENIS}</button>
-        <button class="deporte-btn proximo" aria-label="Béisbol (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_DEPORTE_BEISBOL}</button>
+        <button class="deporte-btn${deportesActivos.has('futbol')?" active":""}" onclick="toggleDeporte('futbol')" aria-label="Fútbol" title="Fútbol">${ICONO_SEL_FUTBOL}</button>
+        <button class="deporte-btn${deportesActivos.has('americano')?" active":""}" onclick="toggleDeporte('americano')" aria-label="Fútbol Americano" title="Fútbol Americano">${ICONO_SEL_AMERICANO}</button>
+        <button class="deporte-btn proximo" aria-label="Básquet (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_BASQUET}</button>
+        <button class="deporte-btn proximo" aria-label="Tenis (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_TENIS}</button>
+        <button class="deporte-btn proximo" aria-label="Béisbol (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_BEISBOL}</button>
       `;
     }
 
