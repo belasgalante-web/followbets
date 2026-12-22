@@ -8016,6 +8016,7 @@
     function dpIrATab(tab){
       trackearEvento('partido-tab', tab);
       if(dpLnHoja||dpH2HHoja){ dpLnHoja=false; dpH2HHoja=false; let r=document.getElementById('lnHojaRaiz'); if(r) r.innerHTML=''; }
+      if(arbEstado.dp.hoja){ arbEstado.dp.hoja=false; arbPintarHoja('dp',""); }
       dpTabActual=tab;
       if(esPartidoAmericano()){ dpDatos._nfl.fallo={}; dpDatos._nfl.posFallo=false; }
       renderDetallePartido();
@@ -8146,7 +8147,22 @@
           </div>
         </div>`;
 
+      // La barra de pestañas se vuelve a dibujar en cada cambio: se guarda cuánto estaba
+      // corrida para que no vuelva al principio (21/12) y se asegura que la activa se vea.
+      let tabsViejas=document.querySelector("#detallePartidoContenido .dp-tabs");
+      let scrollTabs=tabsViejas?tabsViejas.scrollLeft:0;
       document.getElementById("detallePartidoContenido").innerHTML=html;
+      let tabsNuevas=document.querySelector("#detallePartidoContenido .dp-tabs");
+      if(tabsNuevas){
+        tabsNuevas.scrollLeft=scrollTabs;
+        let act=tabsNuevas.querySelector(".dp-tab-btn.activo");
+        if(act){
+          let rb=act.getBoundingClientRect(), rc=tabsNuevas.getBoundingClientRect();
+          let izq=rb.left-rc.left+tabsNuevas.scrollLeft, der=izq+rb.width;
+          if(izq<tabsNuevas.scrollLeft) tabsNuevas.scrollLeft=Math.max(0,izq-12);
+          else if(der>tabsNuevas.scrollLeft+tabsNuevas.clientWidth) tabsNuevas.scrollLeft=der-tabsNuevas.clientWidth+12;
+        }
+      }
 
       let subHeader=document.querySelector(".dp-sticky-sub");
       let panel=document.getElementById("dpPanelDinamico");
