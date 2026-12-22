@@ -18186,6 +18186,10 @@
       if(!resultado) return {cumple:null, finalizado:false};
       let pseudoP=pseudoPartidoDesdePick(resultado);
       let finalizado=['FT','AET','PEN'].includes(pseudoP.status);
+      // 22/12: mercados que la app no puede resolver sola (laterales, jugador, etc.). Los carga la
+      // tarea de tipsters con categoria "manual" y el texto del mercado en label; quedan
+      // pendientes hasta que el administrador marca el resultado a mano.
+      if(pk.categoria==='manual') return {cumple:null, finalizado};
       if(!pk.categoria || pk.categoria==='linea'){
         let v=calcularValorLinea(pk.tipo, pk.alcance, pseudoP.stats, pseudoP.golesHome, pseudoP.golesAway, pseudoP.homeId, pseudoP.awayId);
         if(v===null) return {cumple:null, finalizado};
@@ -18792,6 +18796,7 @@
         </div>
         <div class="tpa-meta"><span>${esCombo?`Combinada · ${pk.legs.length}`:(leg0.liga||"")}</span><span class="hora">● ${dia}${hora} · ${tpaCuenta(k)}</span></div>
         <div class="pick-evento">${encabezadoEventoPick(pk)}</div>
+        ${adminTipsterDesbloqueado && evaluarPick(pk).finalizado && evaluarPick(pk).cumple===null?`<div style="margin:8px 14px 0;padding:7px 10px;border-radius:10px;background:rgba(242,176,30,.14);color:var(--gold);font-size:12.5px;font-weight:600">Terminó · resolvé el resultado a mano</div>`:""}
         <div class="tpa-pie"><div class="tpa-nums">
           <div class="cuota"><span>CUOTA</span><b>${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</b></div>
           <div><span>STAKE</span><b>${pk.stake||1}</b></div>
