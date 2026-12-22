@@ -4050,9 +4050,8 @@
     .arb-eje em{ width:13px; height:13px; border-radius:50%; background:var(--bg-elev3); }
   
     /* ===== Alineación probable (21/12) ===== */
-    .dp-probable-aviso{ display:flex; flex-direction:column; gap:2px; margin:4px 0 10px; padding:10px 12px; border-radius:12px; background:rgba(242,176,30,0.12); border:1px solid rgba(242,176,30,0.35); }
-    .dp-probable-aviso b{ color:var(--gold); font-size:13.5px; }
-    .dp-probable-aviso span{ color:var(--text-dim); font-size:12px; }
+    .dp-probable-aviso{ margin:2px 0 10px; font-size:12.5px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .dp-probable-aviso b{ color:var(--gold); font-weight:700; }
   </style>
 </head>
 <body>
@@ -8849,7 +8848,7 @@
 
       let html="";
       if(probable){
-        html+=`<div class="dp-probable-aviso"><b>Alineación probable</b><span>Fuente: ${probable.fuente||"medios"}</span></div>`;
+        html+=`<div class="dp-probable-aviso"><b>Alineación probable</b> • Fuente: ${probable.fuente||"medios"}</div>`;
       }
       if(hayFormacion){
         let estadoPartido=fx.fixture.status.short;
