@@ -4048,6 +4048,11 @@
     .arb-eje span{ flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
     .arb-eje img{ width:15px; height:15px; object-fit:contain; }
     .arb-eje em{ width:13px; height:13px; border-radius:50%; background:var(--bg-elev3); }
+  
+    /* ===== Alineación probable (21/12) ===== */
+    .dp-probable-aviso{ display:flex; flex-direction:column; gap:2px; margin:4px 0 10px; padding:10px 12px; border-radius:12px; background:rgba(242,176,30,0.12); border:1px solid rgba(242,176,30,0.35); }
+    .dp-probable-aviso b{ color:var(--gold); font-size:13.5px; }
+    .dp-probable-aviso span{ color:var(--text-dim); font-size:12px; }
   </style>
 </head>
 <body>
@@ -8799,14 +8804,53 @@
         ${banco?`<div class="pz-sub">EN EL BANCO</div><div class="pz-banco">${banco}</div>`:""}`;
     }
 
+    // ---- Alineaciones probables (21/12): las carga una tarea diaria desde medios (ver
+    // netlify/functions/probables.js). Se muestran solo mientras la API no publique la oficial.
+    async function dpCargarProbable(){
+      let miDatos=dpDatos;
+      if(!miDatos || miDatos._probable!==undefined) return;
+      miDatos._probable=null; // marca "ya pedido"
+      try{
+        let r=await fetchConReintento(`/.netlify/functions/probables?fixture=${miDatos.fixture.fixture.id}&_=${Date.now()}`,{cache:"no-store"});
+        let d=await r.json();
+        miDatos._probable=d.probable||null;
+      }catch(e){ miDatos._probable=null; }
+      if(dpDatos===miDatos && dpTabActual==='form' && miDatos._probable){
+        let el=document.getElementById("dpPanelDinamico"); if(el) el.innerHTML=dpRenderFormaciones();
+      }
+    }
+    // Pasa la probable al mismo formato que /fixtures/lineups (startXI con grid "fila:col"),
+    // así la cancha de siempre la dibuja sin cambios.
+    function dpProbableALineups(prob){
+      return (prob.equipos||[]).map(e=>({
+        team:{id:e.teamId}, formation:e.formation, coach:null, substitutes:[], _probable:true,
+        startXI:[].concat(...e.lineas.map((linea,f)=>linea.map((j,c)=>({player:{id:j.id||null, name:j.name, number:null, pos:null, grid:`${f+1}:${c+1}`}}))))
+      }));
+    }
+
     function dpRenderFormaciones(){
       let fx=dpDatos.fixture;
       let lineups=dpDatos.lineups||[];
       let lineupLocal=lineups.find(l=>l.team.id===fx.teams.home.id);
       let lineupVisita=lineups.find(l=>l.team.id===fx.teams.away.id);
       let hayFormacion=lineupLocal && lineupLocal.startXI && lineupLocal.startXI.length;
+      let probable=null;
+      if(!hayFormacion && fx.fixture.status.short==='NS'){
+        if(dpDatos._probable===undefined) dpCargarProbable();
+        else if(dpDatos._probable){
+          probable=dpDatos._probable;
+          let lp=dpProbableALineups(probable);
+          lineupLocal=lp.find(l=>l.team.id===fx.teams.home.id);
+          lineupVisita=lp.find(l=>l.team.id===fx.teams.away.id);
+          if(!lineupLocal && lineupVisita){ hayFormacion=true; }
+          else hayFormacion=!!(lineupLocal && lineupLocal.startXI.length);
+        }
+      }
 
       let html="";
+      if(probable){
+        html+=`<div class="dp-probable-aviso"><b>Alineación probable</b><span>Fuente: ${probable.fuente||"medios"} · la oficial la reemplaza cuando se confirme</span></div>`;
+      }
       if(hayFormacion){
         let estadoPartido=fx.fixture.status.short;
         let esEnVivo=DP_ESTADOS_EN_VIVO.includes(estadoPartido);
