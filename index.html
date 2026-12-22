@@ -4634,6 +4634,7 @@
       {tipo:"Passing Yards", label:"Yardas de pase"},
       {tipo:"Rushing Yards", label:"Yardas de carrera"},
       {tipo:"Receiving Yards", label:"Yardas de recepción"},
+      {tipo:"Receptions", label:"Recepciones"},
       {tipo:"Passing Attempts", label:"Intentos de pase"},
       {tipo:"Rushing Attempts", label:"Intentos de carrera"}
     ];
@@ -4985,10 +4986,10 @@
     // los controles nuevos) y son los que lee leerLegDesdeFormulario — no cambia qué se guarda.
     const REG_STATS_RIEL=[["Goals","goles","Goles"],["Corner Kicks","corners","Córners"],["Cards","tarjetas","Tarjetas"],["Total Shots","remates","Remates"],["Shots on Goal","alArco","Al arco"],["Fouls","faltas","Faltas"]];
     const REG_STATS_MAS=["Offsides","Yellow Cards","Red Cards","Throwins","Goal Kicks","Goalkeeper Saves"];
-    const REG_ETIQ_STAT={"Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos","TD Anotados":"TD anotados","Total Yards":"Yardas totales","Passing Yards":"Yardas de pase","Rushing Yards":"Yardas de carrera","Receiving Yards":"Yardas recepción","Passing Attempts":"Intentos pase","Rushing Attempts":"Intentos carrera"};
+    const REG_ETIQ_STAT={"Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos","TD Anotados":"TD anotados","Total Yards":"Yardas totales","Passing Yards":"Yardas de pase","Rushing Yards":"Yardas de carrera","Receiving Yards":"Yardas de recepción","Receptions":"Recepciones","Passing Attempts":"Intentos pase","Rushing Attempts":"Intentos carrera"};
     // Línea sugerida [partido, equipo] para arrancar el contador (se puede cambiar con − / +).
     const REG_LINEA_DEF={"Goals":[2.5,1.5],"Corner Kicks":[9.5,4.5],"Total Shots":[22.5,10.5],"Shots on Goal":[7.5,3.5],"Fouls":[22.5,11.5],"Cards":[4.5,2.5],"Yellow Cards":[4.5,1.5],"Red Cards":[0.5,0.5],"Throwins":[40.5,20.5],"Goal Kicks":[16.5,8.5],"Goalkeeper Saves":[5.5,2.5],"Offsides":[3.5,1.5],"Points":[44.5,21.5]};
-    const REG_LINEA_DEF_JUG={"Goals":0.5,"Assists":0.5,"Total Shots":1.5,"Shots on Goal":0.5,"Cards":0.5,"Fouls":1.5,"Goalkeeper Saves":2.5,"TD Anotados":0.5,"Total Yards":59.5,"Passing Yards":224.5,"Rushing Yards":49.5,"Receiving Yards":44.5,"Passing Attempts":29.5,"Rushing Attempts":12.5};
+    const REG_LINEA_DEF_JUG={"Goals":0.5,"Assists":0.5,"Total Shots":1.5,"Shots on Goal":0.5,"Cards":0.5,"Fouls":1.5,"Goalkeeper Saves":2.5,"TD Anotados":0.5,"Total Yards":59.5,"Passing Yards":224.5,"Rushing Yards":49.5,"Receiving Yards":44.5,"Receptions":3.5,"Passing Attempts":29.5,"Rushing Attempts":12.5};
     const REG_SVG=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const REG_ICONOS={
       resultado:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><line x1="8.5" y1="10" x2="8.5" y2="14"/><line x1="15.5" y1="10" x2="15.5" y2="14"/><circle cx="12" cy="10.6" r=".5" fill="currentColor"/><circle cx="12" cy="13.4" r=".5" fill="currentColor"/>',
@@ -6733,6 +6734,7 @@
       if(tipo==='Passing Yards') return valorDeGrupo('Passing','yards');
       if(tipo==='Rushing Yards') return valorDeGrupo('Rushing','yards');
       if(tipo==='Receiving Yards') return valorDeGrupo('Receiving','yards');
+      if(tipo==='Receptions') return valorDeGrupo('Receiving','total receptions');
       if(tipo==='Passing Attempts') return valorDeGrupo('Passing','comp att');
       if(tipo==='Rushing Attempts') return valorDeGrupo('Rushing','total rushes');
       if(tipo==='Total Yards') return valorDeGrupo('Passing','yards')+valorDeGrupo('Rushing','yards')+valorDeGrupo('Receiving','yards');
