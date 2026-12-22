@@ -18848,10 +18848,8 @@
       }
       html+=`<div class="tpa-tit"><b>Próximos · por horario</b><span style="display:flex;align-items:center;gap:8px"><small>${activos.length} pick${activos.length===1?"":"s"}</small>${adminTipsterDesbloqueado?`<button class="tip-admin-btn" onclick="abrirWizardTipster()" aria-label="Nuevo pick">+</button>`:""}</span></div>`;
       html+=activos.length?activos.map(tpaCard).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">No hay picks activos por ahora.</p>`;
-      if(finalizados.length){
-        html+=`<button class="tip-ver-finalizados" onclick="toggleTipsterFinalizados()">${tipsterMostrarFinalizados?"Ocultar finalizados ▲":`Ver picks finalizados (${finalizados.length}) ▼`}</button>`;
-        if(tipsterMostrarFinalizados) html+=finalizados.map(({pk,cumple})=>dpFilaPickFinalizado(pk,cumple)).join("");
-      }
+      // 22/12: los picks finalizados ya no se muestran (pedido de Daniel); siguen contando en
+      // las estadísticas y el ranking.
       cont.innerHTML=html;
     }
 
