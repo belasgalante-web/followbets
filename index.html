@@ -18737,9 +18737,15 @@
     // ---------- Detalle de un pick ----------
 
     function abrirDetallePick(id){
+      // 22/12 (pedido de Daniel): el detalle ya no se muestra a nadie. Solo el administrador
+      // puede abrir un pick, y únicamente para corregir el resultado o eliminarlo.
+      if(!adminTipsterDesbloqueado) return;
       let pk=tipsterPicks.find(p=>p.id===id);
       if(!pk) return;
-      document.getElementById("modalDetallePickContenido").innerHTML=dpRenderDetallePick(pk);
+      document.getElementById("modalDetallePickContenido").innerHTML=`
+        <div class="modal-drag"></div>
+        <div class="modal-header"><div></div><button class="modal-cerrar" onclick="cerrarDetallePick()">✕</button></div>
+        ${dpRenderAdminPick(pk)}`;
       document.getElementById("overlayDetallePick").style.display="flex";
     }
     function cerrarDetallePick(){
@@ -18806,7 +18812,7 @@
       if(!adminTipsterDesbloqueado) return ""; // ver "Modo administrador" de Picks, más arriba
       return `
         <div class="modal-seccion">
-          <p class="modal-seccion-titulo">Panel de administrador</p>
+          <p class="modal-seccion-titulo">Corregir pick</p>
           <label for="selectResultadoManualPick">Resultado</label>
           <select id="selectResultadoManualPick">
             <option value="" ${!pk.resultadoManual?"selected":""}>Automático (según la API)</option>
@@ -18814,9 +18820,7 @@
             <option value="perdida" ${pk.resultadoManual==='perdida'?"selected":""}>Perdida</option>
             <option value="anulada" ${pk.resultadoManual==='anulada'?"selected":""}>Anulada</option>
           </select>
-          <p class="opcional-tag" style="margin-top:0.3em;">Usalo solo si un pick queda trabado como "pendiente" a pesar de que el partido ya terminó (suele ser porque a la API le falta un dato). "Automático" vuelve a dejarlo en manos de la evaluación normal.</p>
-          <label for="inputPublicadoEnPick" style="margin-top:0.8em;">Fecha de publicación</label>
-          <input type="datetime-local" id="inputPublicadoEnPick" value="${isoALocalInput(pk.publicadoEn)}">
+          <input type="hidden" id="inputPublicadoEnPick" value="${isoALocalInput(pk.publicadoEn)}">
           <div class="modal-botones">
             <button class="modal-confirmar" style="width:100%;" onclick="guardarCambiosAdminPick('${pk.id}')">Guardar cambios</button>
           </div>
