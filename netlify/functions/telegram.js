@@ -1,0 +1,147 @@
+// Lectura de canales de Telegram con la cuenta de Daniel (22/12, pedido de Daniel): para levantar
+// solos los picks que publican tipsters en canales (también privados, a los que Daniel ya está
+// unido). Usa la API oficial y gratuita de Telegram para cuentas de usuario (MTProto, librería
+// GramJS). Las credenciales (api_id / api_hash de my.telegram.org) y el código de inicio de sesión
+// los carga Daniel desde la app (pantalla "Conectar Telegram", se abre con
+// https://followbets.netlify.app/#tg=<PROBABLES_KEY>); Claude nunca los ve. La sesión queda en
+// Blobs (store "telegram", clave "sesion") y solo la usa esta función, para LEER.
+//
+// Todas las acciones piden key = PROBABLES_KEY (POST JSON o ?key=).
+//   POST {action:"enviar-codigo", key, apiId, apiHash, telefono}  → Telegram manda el código a la app
+//   POST {action:"conectar", key, codigo, password?}               → guarda la sesión
+//        (si la cuenta tiene verificación en dos pasos responde {necesitaPassword:true})
+//   GET  ?action=estado&key=                                        → {conectado, usuario}
+//   GET  ?action=canales&key=                                       → canales a los que está unido
+//   GET  ?action=mensajes&key=&canal=<link t.me/+..., @usuario o id>&desde=<id>&limite=30
+//        → {canal:{id,titulo}, mensajes:[{id, fecha, texto, foto:bool}]} (más nuevos primero)
+//   GET  ?action=foto&key=&canal=&id=<msgId>                        → la imagen del mensaje (JPEG)
+//   GET  ?action=desconectar&key=                                   → cierra la sesión en Telegram
+const { getStore, connectLambda } = require("@netlify/blobs");
+const { TelegramClient, Api } = require("telegram");
+const { StringSession } = require("telegram/sessions");
+const { computeCheck } = require("telegram/Password");
+
+exports.handler = async function (event) {
+  connectLambda(event);
+  const store = getStore("telegram");
+  const q = event.queryStringParameters || {};
+  let b = {};
+  if (event.httpMethod === "POST") { try { b = JSON.parse(event.body || "{}"); } catch (e) { return respond(400, { error: "JSON inválido" }); } }
+  const p = { ...q, ...b };
+  if (!process.env.PROBABLES_KEY || p.key !== process.env.PROBABLES_KEY) return respond(401, { error: "Clave incorrecta" });
+
+  let client = null;
+  try {
+    const action = p.action;
+
+    if (action === "enviar-codigo") {
+      const apiId = Number(p.apiId), apiHash = String(p.apiHash || "").trim(), telefono = String(p.telefono || "").replace(/[^\d+]/g, "");
+      if (!apiId || !apiHash || !telefono) return respond(400, { error: "Faltan api_id, api_hash o teléfono" });
+      client = nuevoCliente(apiId, apiHash, "");
+      await client.connect();
+      const r = await client.sendCode({ apiId, apiHash }, telefono);
+      await store.setJSON("pendiente", { apiId, apiHash, telefono, phoneCodeHash: r.phoneCodeHash, sesion: client.session.save(), creado: new Date().toISOString() });
+      return respond(200, { ok: true, porApp: !!r.isCodeViaApp });
+    }
+
+    if (action === "conectar") {
+      const pend = await store.get("pendiente", { type: "json" }).catch(() => null);
+      if (!pend) return respond(400, { error: "Primero pedí el código" });
+      client = nuevoCliente(pend.apiId, pend.apiHash, pend.sesion);
+      await client.connect();
+      try {
+        if (!pend.esperaPassword) {
+          await client.invoke(new Api.auth.SignIn({ phoneNumber: pend.telefono, phoneCodeHash: pend.phoneCodeHash, phoneCode: String(p.codigo || "").trim() }));
+        } else {
+          throw { errorMessage: "SESSION_PASSWORD_NEEDED" };
+        }
+      } catch (e) {
+        if (e && e.errorMessage === "SESSION_PASSWORD_NEEDED") {
+          if (!p.password) {
+            await store.setJSON("pendiente", { ...pend, esperaPassword: true, sesion: client.session.save() });
+            return respond(200, { necesitaPassword: true });
+          }
+          const pwd = await client.invoke(new Api.account.GetPassword());
+          await client.invoke(new Api.auth.CheckPassword({ password: await computeCheck(pwd, String(p.password)) }));
+        } else throw e;
+      }
+      const yo = await client.getMe();
+      await store.setJSON("sesion", { apiId: pend.apiId, apiHash: pend.apiHash, sesion: client.session.save(), usuario: nombreUsuario(yo), conectado: new Date().toISOString() });
+      await store.delete("pendiente");
+      return respond(200, { ok: true, usuario: nombreUsuario(yo) });
+    }
+
+    const ses = await store.get("sesion", { type: "json" }).catch(() => null);
+    if (action === "estado") return respond(200, { conectado: !!ses, usuario: ses ? ses.usuario : null, desde: ses ? ses.conectado : null });
+    if (!ses) return respond(400, { error: "Telegram no está conectado" });
+    client = nuevoCliente(ses.apiId, ses.apiHash, ses.sesion);
+    await client.connect();
+
+    if (action === "desconectar") {
+      await client.invoke(new Api.auth.LogOut()).catch(() => null);
+      await store.delete("sesion");
+      return respond(200, { ok: true });
+    }
+
+    if (action === "canales") {
+      const dialogos = await client.getDialogs({ limit: 200 });
+      return respond(200, { canales: dialogos.filter(d => d.isChannel).map(d => ({ id: String(d.id), titulo: d.title, usuario: d.entity && d.entity.username || null })) });
+    }
+
+    if (action === "mensajes" || action === "foto") {
+      const entidad = await resolverCanal(client, String(p.canal || ""));
+      if (!entidad) return respond(404, { error: "No encontré el canal (¿estás unido?)" });
+      if (action === "foto") {
+        const [m] = await client.getMessages(entidad, { ids: [Number(p.id)] });
+        if (!m || !m.media) return respond(404, { error: "Ese mensaje no tiene imagen" });
+        const buf = await client.downloadMedia(m.media, {});
+        return { statusCode: 200, headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }, body: Buffer.from(buf).toString("base64"), isBase64Encoded: true };
+      }
+      const limite = Math.min(Number(p.limite) || 30, 100);
+      const opc = { limit: limite };
+      if (p.desde) opc.minId = Number(p.desde);
+      const msgs = await client.getMessages(entidad, opc);
+      return respond(200, {
+        canal: { id: String(entidad.id), titulo: entidad.title || null },
+        mensajes: msgs.map(m => ({ id: m.id, fecha: new Date(m.date * 1000).toISOString(), texto: m.message || "", foto: !!(m.media && (m.media.photo || (m.media.document && /image/.test(m.media.document.mimeType || "")))) }))
+      });
+    }
+
+    return respond(400, { error: "Acción desconocida" });
+  } catch (e) {
+    return respond(500, { error: (e && (e.errorMessage || e.message)) || String(e) });
+  } finally {
+    if (client) { try { await client.disconnect(); } catch (e) {} try { await client.destroy(); } catch (e) {} }
+  }
+};
+
+function nuevoCliente(apiId, apiHash, sesion) {
+  const c = new TelegramClient(new StringSession(sesion || ""), Number(apiId), apiHash, { connectionRetries: 2, useWSS: false });
+  c.setLogLevel("error");
+  return c;
+}
+
+function nombreUsuario(u) {
+  return [u.firstName, u.lastName].filter(Boolean).join(" ") || (u.username ? "@" + u.username : "cuenta conectada");
+}
+
+// Acepta https://t.me/+HASH (invitación de canal privado), https://t.me/usuario, @usuario o el id.
+async function resolverCanal(client, canal) {
+  const inv = canal.match(/(?:t\.me\/\+|t\.me\/joinchat\/)([\w-]+)/);
+  if (inv) {
+    const r = await client.invoke(new Api.messages.CheckChatInvite({ hash: inv[1] }));
+    return r.chat || null; // ChatInviteAlready trae el chat si la cuenta ya está unida
+  }
+  const usr = canal.match(/t\.me\/(?:s\/)?([\w]+)/);
+  const id = usr ? usr[1] : canal.replace(/^@/, "");
+  if (/^-?\d+$/.test(id)) {
+    const dialogos = await client.getDialogs({ limit: 200 });
+    const d = dialogos.find(x => String(x.id) === id);
+    return d ? d.entity : null;
+  }
+  return await client.getEntity(id);
+}
+
+function respond(status, obj) {
+  return { statusCode: status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(obj) };
+}

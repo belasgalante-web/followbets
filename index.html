@@ -20762,6 +20762,69 @@
     window.addEventListener('online', () => {
       reconectarTrasVolver();
     });
+
+    // ---- Conectar Telegram (22/12): pantalla solo para Daniel, se abre con
+    // https://followbets.netlify.app/#tg=<clave>. Ver netlify/functions/telegram.js.
+    (function(){
+      let m=location.hash.match(/^#tg=([\w-]+)/); if(!m) return;
+      let clave=m[1];
+      history.replaceState(null,"",location.pathname+location.search);
+      let caja=document.createElement("div");
+      caja.id="tgConectar";
+      caja.style.cssText="position:fixed;inset:0;z-index:200;background:rgba(5,10,20,.92);display:flex;align-items:flex-start;justify-content:center;padding:60px 18px;overflow:auto";
+      let est=`width:100%;box-sizing:border-box;margin:6px 0 12px;padding:12px;border-radius:12px;border:1px solid var(--border,#243550);background:var(--elev2,#1C2B42);color:var(--text,#F3F6FA);font-size:16px`;
+      let btn=`width:100%;padding:13px;border-radius:12px;border:0;background:var(--menta,#00D49A);color:#0B1524;font-weight:700;font-size:16px`;
+      caja.innerHTML=`<div style="width:100%;max-width:420px;background:var(--elev1,#16243A);border-radius:18px;padding:20px;color:var(--text,#F3F6FA);font-family:inherit">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">Conectar Telegram</b><button id="tgCerrar" style="background:none;border:0;color:var(--text-dim,#9AA8BD);font-size:22px">✕</button></div>
+        <p id="tgEstado" style="color:var(--text-dim,#9AA8BD);font-size:14px;margin:8px 0 14px">Revisando…</p>
+        <div id="tgPaso1" style="display:none">
+          <label style="font-size:13px;color:var(--text-dim,#9AA8BD)">api_id</label><input id="tgApiId" inputmode="numeric" style="${est}">
+          <label style="font-size:13px;color:var(--text-dim,#9AA8BD)">api_hash</label><input id="tgApiHash" autocapitalize="off" autocomplete="off" style="${est}">
+          <label style="font-size:13px;color:var(--text-dim,#9AA8BD)">Teléfono (con +54 9…)</label><input id="tgTel" inputmode="tel" placeholder="+5491100000000" style="${est}">
+          <button id="tgEnviar" style="${btn}">Enviar código</button>
+        </div>
+        <div id="tgPaso2" style="display:none">
+          <label style="font-size:13px;color:var(--text-dim,#9AA8BD)">Código que te mandó Telegram</label><input id="tgCodigo" inputmode="numeric" autocomplete="one-time-code" style="${est}">
+          <div id="tgPassWrap" style="display:none"><label style="font-size:13px;color:var(--text-dim,#9AA8BD)">Contraseña de verificación en dos pasos</label><input id="tgPass" type="password" style="${est}"></div>
+          <button id="tgConectarBtn" style="${btn}">Conectar</button>
+        </div>
+        <div id="tgListo" style="display:none"><button id="tgDesconectar" style="${btn};background:var(--elev3,#22324A);color:var(--red,#FF5C74)">Desconectar Telegram</button></div>
+      </div>`;
+      document.body.appendChild(caja);
+      let $=id=>document.getElementById(id);
+      let estado=t=>{$("tgEstado").textContent=t;};
+      let llamar=async(cuerpo)=>{let r=await fetch("/.netlify/functions/telegram",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...cuerpo,key:clave})});return r.json();};
+      let ver=(paso)=>{["tgPaso1","tgPaso2","tgListo"].forEach(i=>$(i).style.display=i===paso?"block":"none");};
+      $("tgCerrar").onclick=()=>caja.remove();
+      (async()=>{
+        try{
+          let d=await llamar({action:"estado"});
+          if(d.error){estado("No se pudo abrir: "+d.error);return;}
+          if(d.conectado){estado(`Conectado como ${d.usuario}.`);ver("tgListo");}
+          else{estado("Cargá tus datos de my.telegram.org y tu número.");ver("tgPaso1");}
+        }catch(e){estado("Sin conexión con el servidor.");}
+      })();
+      $("tgEnviar").onclick=async()=>{
+        estado("Pidiendo el código…");
+        try{
+          let d=await llamar({action:"enviar-codigo",apiId:$("tgApiId").value,apiHash:$("tgApiHash").value,telefono:$("tgTel").value});
+          if(d.error){estado("Error: "+d.error);return;}
+          estado(d.porApp?"Te llegó el código en la app de Telegram.":"Te llegó el código por SMS.");ver("tgPaso2");
+        }catch(e){estado("Sin conexión con el servidor.");}
+      };
+      $("tgConectarBtn").onclick=async()=>{
+        estado("Conectando…");
+        try{
+          let d=await llamar({action:"conectar",codigo:$("tgCodigo").value,password:$("tgPass").value||undefined});
+          if(d.necesitaPassword){$("tgPassWrap").style.display="block";estado("Tu cuenta tiene verificación en dos pasos: poné la contraseña.");return;}
+          if(d.error){estado("Error: "+d.error);return;}
+          estado(`Listo, conectado como ${d.usuario}. Ya podés cerrar.`);ver("tgListo");
+        }catch(e){estado("Sin conexión con el servidor.");}
+      };
+      $("tgDesconectar").onclick=async()=>{
+        try{ await llamar({action:"desconectar"}); estado("Desconectado."); ver("tgPaso1"); }catch(e){estado("Sin conexión con el servidor.");}
+      };
+    })();
   </script>
 </body>
 </html>

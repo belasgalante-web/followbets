@@ -5,6 +5,9 @@
 [functions]
   node_bundler = "esbuild"
 
+[functions."telegram"]
+  external_node_modules = ["telegram"]
+
 [functions."arbitros-scan"]
   schedule = "0 9 * * *"
 
