@@ -4042,6 +4042,9 @@
     .arb-kpi b{ font-family:var(--font-display); font-size:24px; font-weight:800; line-height:1.1; }
     .arb-kpi small{ font-size:10px; color:var(--text-faint); }
     .arb-eje{ display:flex; gap:4px; margin-top:6px; }
+    .ln-ops-wrap{ flex-wrap:wrap; }
+    .ln-ops-wrap .ln-op{ flex:none; min-height:38px; padding:0 14px; border-radius:99px; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
+    .ln-op-punto{ width:7px; height:7px; border-radius:50%; background:var(--menta); display:inline-block; }
     .arb-eje span{ flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
     .arb-eje img{ width:15px; height:15px; object-fit:contain; }
     .arb-eje em{ width:13px; height:13px; border-radius:50%; background:var(--bg-elev3); }
@@ -13807,7 +13810,7 @@
       let comp=comps.find(c=>String(c.id)===e.comp);
       let nFiltros=(e.comp!=='todas'?1:0)+(e.cantidad!==10?1:0)+(nEq?1:0);
       let resaltar=t=>`<span style="color:var(--menta-ink);font-weight:700;">${t}</span>`;
-      let partes=[comp?resaltar(comp.nombre):"Todas las competiciones"];
+      let partes=[comp?resaltar(arbNombreCortoComp(comp.nombre)):"Todas las competiciones"];
       if(nEq) partes.push(resaltar(`${nEq} equipo${nEq>1?"s":""}`));
       partes.push(e.cantidad?`Últimos ${e.cantidad}`:`Todos (${filtrados.length})`);
 
@@ -13867,18 +13870,28 @@
       return html;
     }
 
+    // Nombres cortos para los botones de competición de la hoja de filtros
+    function arbNombreCortoComp(n){
+      if(!n) return "";
+      let fijos={"La Liga":"LaLiga","UEFA Champions League":"Champions","UEFA Europa League":"Europa League","UEFA Europa Conference League":"Conference League","UEFA Conference League":"Conference League","UEFA Nations League":"Nations League","Super Cup":"Supercopa","UEFA Super Cup":"Supercopa UEFA","Premier League":"Premier","Liga Profesional Argentina":"Liga Profesional"};
+      if(fijos[n]) return fijos[n];
+      if(/^World Cup - Qualification/i.test(n)) return "Eliminatorias";
+      if(/^Friendlies/i.test(n)) return "Amistosos";
+      return n.replace(/^UEFA\s+/,"").replace(/^CONMEBOL\s+/,"");
+    }
+
     function arbHojaHtml(ctx, comps, cantidad, ligaActualId){
       let e=arbEstado[ctx];
       if(!e.hoja) return "";
       let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="arbSet('${ctx}','${clave}','${valor}')">${txt}</button>`;
       let nEq=ctx==='std'?arbStandaloneEquiposFiltro.size:0;
-      let nombreComp=c=>`${c.nombre}${ligaActualId && String(c.id)===String(ligaActualId)?" (este partido)":""} · ${c.pj}`;
+      let nombreComp=c=>`${ligaActualId && String(c.id)===String(ligaActualId)?'<i class="ln-op-punto"></i>':""}${arbNombreCortoComp(c.nombre)}`;
       return `<div class="ln-hoja-fondo" onclick="arbAbrirHoja('${ctx}',false)"></div>
       <div class="ln-hoja" role="dialog" aria-label="Filtros">
         <div class="ln-hoja-asa"></div>
         <div class="ln-hoja-head"><b>Filtros</b><small></small><button onclick="arbRestablecer('${ctx}')">Restablecer</button></div>
         <div class="ln-lbl">MERCADO</div><div class="ln-ops">${ARB_MERCADOS.map(m=>op('mercado',m.id,m.nombre,m.id===e.mercado)).join("")}</div>
-        ${comps.length>1?`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('comp','todas','Todas',e.comp==='todas')}${comps.map(c=>op('comp',String(c.id),nombreComp(c),e.comp===String(c.id))).join("")}</div>`:""}
+        ${comps.length>1?`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops ln-ops-wrap">${op('comp','todas','Todas',e.comp==='todas')}${comps.map(c=>op('comp',String(c.id),nombreComp(c),e.comp===String(c.id))).join("")}</div>`:""}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',10,'Últimos 10',e.cantidad===10)}${op('cantidad',20,'Últimos 20',e.cantidad===20)}${op('cantidad',0,'Todos',e.cantidad===0)}</div>
         ${ctx==='std'?`<div class="ln-lbl">EQUIPOS</div><div class="ln-ops"><button class="ln-op${nEq?" activo":""}" onclick="arbEquiposDesdeHoja()">${nEq?`${nEq} equipo${nEq>1?"s":""} elegido${nEq>1?"s":""}`:"Elegir equipos"}</button></div>`:""}
         <button class="ln-hoja-ok" onclick="arbAbrirHoja('${ctx}',false)">Ver ${cantidad} partido${cantidad===1?"":"s"}</button>
