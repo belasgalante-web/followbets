@@ -6924,6 +6924,7 @@
       }
       p.status=nuevoStatus;
       p.elapsed=null;
+      p.relojNFL=gameRaw.game.status.timer||null; // reloj del cuarto (lo que FALTA, "mm:ss"), para la proyección en vivo de Bets
       if(gameRaw.game.date && gameRaw.game.date.timestamp) p.kickoffISO=new Date(gameRaw.game.date.timestamp*1000).toISOString();
       p.golesHome=gameRaw.scores && gameRaw.scores.home ? gameRaw.scores.home.total : null;
       p.golesAway=gameRaw.scores && gameRaw.scores.away ? gameRaw.scores.away.total : null;
@@ -16534,14 +16535,42 @@
       return m.direccion==='mas' ? m.eventos>m.meta : m.eventos<m.meta;
     }
 
-    // Proyección lineal simple (actual / minuto transcurrido × 90) — solo cuando conocemos el
-    // minuto real (fútbol). En fútbol americano p.elapsed siempre es null (no tenemos reloj de
-    // ese deporte guardado), así que no se inventa ninguna proyección ahí: se degrada a mostrar
-    // el conteo actual sin flecha, en vez de un número inventado.
+    // Qué parte del partido ya se jugó (0 a 1), o null si no se sabe. Fútbol: minuto/90.
+    // Americano: cuarto + reloj del cuarto (la API manda lo que FALTA del cuarto, "mm:ss";
+    // confirmado en vivo con Chiefs–Patriots 21/12: Q1 "11:42" ≈ 3 minutos jugados).
+    function fraccionJugada(p){
+      if(!p) return null;
+      if(p._deporte==='americano'){
+        let st=String(p.status||'');
+        if(st==='HT') return 0.5;
+        if(st==='OT') return 0.98;
+        let q=({Q1:1,Q2:2,Q3:3,Q4:4})[st];
+        if(!q) return null;
+        let resta=7.5;
+        let mm=/^(\d+):(\d+)$/.exec(p.relojNFL||'');
+        if(mm) resta=Math.min(15, Number(mm[1])+Number(mm[2])/60);
+        return ((q-1)*15 + (15-resta))/60;
+      }
+      if(p.status==='HT') return 0.5;
+      if(p.elapsed===null || p.elapsed===undefined || p.elapsed<=0) return null;
+      return Math.min(p.elapsed,90)/90;
+    }
+
+    // Proyección en vivo (21/12, pedido de Daniel: antes era "lo que va × 90/minuto" y solo en
+    // fútbol; en americano comparaba lo que va contra la meta sin mirar cuánto falta, y una
+    // apuesta de 2+ recepciones con 1 a los 6 minutos salía "Apretada", y +6.5 puntos con 0 a
+    // los 6 minutos, "Fuera"). Ahora: lo que va + lo que falta jugar × un ritmo que mezcla el
+    // ritmo actual con la línea de la apuesta (la línea es lo que la casa espera para el
+    // partido entero). Al principio pesa casi todo la línea; a medida que avanza, el ritmo real.
     function proyeccionLinea(m, p){
       if(tienePeriodo(m)) return null;
-      if(p.elapsed===null || p.elapsed===undefined || p.elapsed<=0) return null;
-      return Math.round(m.eventos/p.elapsed*90);
+      let t=fraccionJugada(p);
+      if(t===null || t<=0) return null;
+      t=Math.min(t,0.98);
+      let ritmo=m.eventos/t;
+      let previa=Number(m.meta)||0;
+      let ritmoMezcla=t*ritmo+(1-t)*previa;
+      return Math.round(m.eventos+(1-t)*ritmoMezcla);
     }
 
     // Veredicto de UI — SOLO lectura, nunca un estado de liquidación (eso lo sigue resolviendo
@@ -16600,8 +16629,10 @@
         let efectiva=metaEfectiva(m);
         let proyeccion=proyeccionLinea(m,p);
         let base=proyeccion!==null?proyeccion:m.eventos;
-        let distancia=m.direccion==='mas' ? (base-efectiva) : (efectiva-base);
-        let estado = distancia<-1?'fuera':(distancia<=1?'apretada':'en_ritmo');
+        // Margen RELATIVO a la meta (antes era ±1 absoluto, que no sirve para yardas o puntos):
+        // ≥ +10 % en ritmo · entre −30 % y +10 % apretada · peor que −30 % atrasada.
+        let margen=(m.direccion==='mas' ? (base-efectiva) : (efectiva-base))/Math.max(efectiva,1);
+        let estado = margen<-0.30?'fuera':(margen<0.10?'apretada':'en_ritmo');
         // El conteo de una línea (goles, remates, etc.) solo puede crecer durante el partido —
         // en cuanto resolverCumpleLeg ya la da por ganada o perdida, quedó matemáticamente
         // resuelta aunque el partido siga: se muestra como tal en Bets (Bank la sigue liquidando
@@ -16628,7 +16659,7 @@
     const VEREDICTO_INFO={
       por_arrancar:{texto:'Por arrancar', clase:'v-arrancar'},
       no_cubre:{texto:'No cubre', clase:'v-riesgo'},
-      fuera:{texto:'Fuera', clase:'v-riesgo'},
+      fuera:{texto:'Atrasada', clase:'v-riesgo'},
       apretada:{texto:'Apretada', clase:'v-apretada'},
       en_ritmo:{texto:'En ritmo', clase:'v-ritmo'},
       sin_seguimiento:{texto:'Sin seguimiento', clase:'v-arrancar'},
@@ -16773,7 +16804,7 @@
       if(p.status==='NS') return `<p class="bets-detalle-frase">El conteo arranca con el partido.</p>`;
       if(ver.estado==='sin_seguimiento') return `<p class="bets-detalle-frase">Este partido no tiene estadísticas en vivo disponibles (pasa en amistosos y algunos torneos de menor cobertura) — no podemos seguir "${m.label}" en tiempo real. Se va a liquidar igual cuando termine, si la API publica el dato final.</p>`;
       let frase = (ver.proyeccion!==null && ver.proyeccion!==undefined)
-        ? `Van ${m.eventos}. Si el ritmo se mantiene, cierra cerca de ${ver.proyeccion}.`
+        ? `Van ${m.eventos}. Con lo que falta jugar, cierra cerca de ${ver.proyeccion}.`
         : `Van ${m.eventos} hasta ahora.`;
       let verifTxt = m.direccion==='mas'
         ? `Necesita ${ver.efectiva} para cobrar.`
@@ -16823,7 +16854,7 @@
         // "Vas no cubre"/"Vas en ritmo" quedaba confuso para mercados sin línea (ej. Ganador:
         // "cubrir" no aplica a una apuesta de quién gana) — frase explícita en vez de armar
         // la oración pegando el texto del chip de veredicto (que sigue igual en el chip).
-        let mapEnCurso={no_cubre:'No se está cumpliendo.', fuera:'No se está cumpliendo.', apretada:'Está apretada — puede cambiar.', en_ritmo:'Se está cumpliendo.', por_arrancar:'Por arrancar.'};
+        let mapEnCurso={no_cubre:'No se está cumpliendo.', fuera:'Va por debajo de lo que necesita.', apretada:'Está apretada — puede cambiar.', en_ritmo:'Se está cumpliendo.', por_arrancar:'Por arrancar.'};
         frase = mapEnCurso[ver.estado] || `Vas ${VEREDICTO_INFO[ver.estado].texto.toLowerCase()}.`;
       }
       return scoreboard + `<p class="bets-detalle-frase">${frase}</p>`;
