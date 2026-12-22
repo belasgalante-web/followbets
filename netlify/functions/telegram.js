@@ -16,6 +16,13 @@
 //        → {canal:{id,titulo}, mensajes:[{id, fecha, texto, foto:bool}]} (más nuevos primero)
 //   GET  ?action=foto&key=&canal=&id=<msgId>                        → la imagen del mensaje (JPEG)
 //   GET  ?action=desconectar&key=                                   → cierra la sesión en Telegram
+// Canales seguidos (22/12): la tarea horaria del bot de picks lee lo nuevo de cada uno.
+//   POST {action:"seguir", key, canales:[id,…]}  → los guarda con el cursor en el último mensaje
+//        actual (no levanta lo viejo). canales:"todos" = todos los canales a los que está unido.
+//   POST {action:"pendientes", key}              → mensajes nuevos (más viejos primero) de cada canal
+//        seguido: {canales:[{id,titulo,mensajes:[…]}]}
+//   POST {action:"marcar", key, canal:id, ultimo:msgId} → avanza el cursor de ese canal
+//   GET  ?action=seguidos&key=                   → la lista con sus cursores
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { TelegramClient, Api } = require("telegram");
 const { StringSession } = require("telegram/sessions");
@@ -86,6 +93,39 @@ exports.handler = async function (event) {
     if (action === "canales") {
       const dialogos = await client.getDialogs({ limit: 200 });
       return respond(200, { canales: dialogos.filter(d => d.isChannel).map(d => ({ id: String(d.id), titulo: d.title, usuario: d.entity && d.entity.username || null })) });
+    }
+
+    if (action === "seguir") {
+      const dialogos = (await client.getDialogs({ limit: 200 })).filter(d => d.isChannel);
+      const elegidos = p.canales === "todos" ? dialogos : dialogos.filter(d => (p.canales || []).map(String).includes(String(d.id)));
+      const lista = [];
+      for (const d of elegidos) {
+        const [ult] = await client.getMessages(d.entity, { limit: 1 });
+        lista.push({ id: String(d.id), titulo: d.title, ultimo: ult ? ult.id : 0 });
+      }
+      await store.setJSON("seguidos", lista);
+      return respond(200, { ok: true, seguidos: lista });
+    }
+    if (action === "seguidos") return respond(200, { seguidos: (await store.get("seguidos", { type: "json" }).catch(() => null)) || [] });
+    if (action === "marcar") {
+      const lista = (await store.get("seguidos", { type: "json" }).catch(() => null)) || [];
+      const c = lista.find(x => x.id === String(p.canal));
+      if (!c) return respond(404, { error: "Ese canal no está en seguidos" });
+      c.ultimo = Math.max(c.ultimo || 0, Number(p.ultimo) || 0);
+      await store.setJSON("seguidos", lista);
+      return respond(200, { ok: true });
+    }
+    if (action === "pendientes") {
+      const lista = (await store.get("seguidos", { type: "json" }).catch(() => null)) || [];
+      const dialogos = (await client.getDialogs({ limit: 200 })).filter(d => d.isChannel);
+      const out = [];
+      for (const c of lista) {
+        const d = dialogos.find(x => String(x.id) === c.id);
+        if (!d) { out.push({ id: c.id, titulo: c.titulo, error: "ya no estás unido" }); continue; }
+        const msgs = await client.getMessages(d.entity, { limit: 40, minId: c.ultimo || 0 });
+        out.push({ id: c.id, titulo: c.titulo, mensajes: msgs.reverse().map(m => ({ id: m.id, fecha: new Date(m.date * 1000).toISOString(), texto: m.message || "", foto: !!(m.media && (m.media.photo || (m.media.document && /image/.test(m.media.document.mimeType || "")))), grupo: m.groupedId ? String(m.groupedId) : null })) });
+      }
+      return respond(200, { canales: out });
     }
 
     if (action === "mensajes" || action === "foto") {
