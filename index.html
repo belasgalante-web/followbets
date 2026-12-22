@@ -7960,8 +7960,10 @@
 
         let injuriesPrevias=dpDatos.injuries;
         let primeraVezFTPrevia=dpDatos._primeraVezFT;
+        let previos=dpDatos;
         dpDatos=data.detalle;
         if(injuriesPrevias) dpDatos.injuries=injuriesPrevias;
+        ['_probable','_probablePromesa','_arbitroDesignado'].forEach(k=>{ if(previos[k]!==undefined) dpDatos[k]=previos[k]; });
 
         let estado=dpDatos.fixture.fixture.status.short;
         if(dpEsFinalizado(estado)){
@@ -8046,6 +8048,7 @@
 
     function renderDetallePartido(){
       if(!dpDatos) return;
+      dpAplicarArbitroDesignado(dpDatos);
       let fx=dpDatos.fixture;
       let estado=fx.fixture.status.short;
       let noArrancado=estado==='NS';
@@ -8805,19 +8808,36 @@
 
     // ---- Alineaciones probables (21/12): las carga una tarea diaria desde medios (ver
     // netlify/functions/probables.js). Se muestran solo mientras la API no publique la oficial.
+    // Desde 22/12 el mismo registro trae también el árbitro designado (ver dpCargarArbitro).
+    function dpPedirProbable(miDatos){
+      if(!miDatos._probablePromesa){
+        miDatos._probablePromesa=(async()=>{
+          try{
+            let r=await fetchConReintento(`/.netlify/functions/probables?fixture=${miDatos.fixture.fixture.id}&_=${Date.now()}`,{cache:"no-store"});
+            let d=await r.json();
+            let p=d.probable||null;
+            miDatos._probable=(p && p.equipos && p.equipos.length)?p:null;
+            miDatos._arbitroDesignado=(p && p.arbitro && p.arbitro.nombre)||null;
+          }catch(e){ miDatos._probable=null; miDatos._arbitroDesignado=null; }
+        })();
+      }
+      return miDatos._probablePromesa;
+    }
     async function dpCargarProbable(){
       let miDatos=dpDatos;
       if(!miDatos || miDatos._probable!==undefined) return;
       miDatos._probable=null; // marca "ya pedido"
-      try{
-        let r=await fetchConReintento(`/.netlify/functions/probables?fixture=${miDatos.fixture.fixture.id}&_=${Date.now()}`,{cache:"no-store"});
-        let d=await r.json();
-        miDatos._probable=d.probable||null;
-      }catch(e){ miDatos._probable=null; }
+      await dpPedirProbable(miDatos);
       if(dpDatos===miDatos && dpTabActual==='form' && miDatos._probable){
         let el=document.getElementById("dpPanelDinamico"); if(el) el.innerHTML=dpRenderFormaciones();
       }
     }
+    // Árbitro designado (cargado por la tarea de probables desde la designación oficial): se usa
+    // como si fuera fixture.referee mientras la API no publique uno. Sin aviso (pedido de Daniel).
+    function dpAplicarArbitroDesignado(datos){
+      if(datos && datos._arbitroDesignado && datos.fixture && !datos.fixture.fixture.referee) datos.fixture.fixture.referee=datos._arbitroDesignado;
+    }
+
     // Pasa la probable al mismo formato que /fixtures/lineups (startXI con grid "fila:col"),
     // así la cancha de siempre la dibuja sin cambios.
     function dpProbableALineups(prob){
@@ -10616,6 +10636,13 @@
       let miDatos=dpDatos;
       if(dpArbitroDatos && (dpArbitroDatos.cargado || dpArbitroDatos.cargando)) return;
       let fx=miDatos.fixture;
+      if(!fx.fixture.referee && fx.fixture.status.short==='NS'){
+        dpArbitroDatos={cargando:true};
+        await dpPedirProbable(miDatos);
+        if(dpDatos!==miDatos) return;
+        dpAplicarArbitroDesignado(miDatos);
+        dpArbitroDatos=null;
+      }
       let nombreArbitro=fx.fixture.referee ? fx.fixture.referee.split(',')[0].trim() : null;
       if(!nombreArbitro){
         dpArbitroDatos={cargado:true, sinArbitro:true};
