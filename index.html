@@ -18117,6 +18117,11 @@
     // ==================== TIPSTER ====================
 
     let tipsterPicks=[];
+    // Fotos de perfil de los tipsters (22/12): las guarda telegram-bot.js (action=avatar-set) y
+    // se sirven desde ahí. tipsterFotos = {tipsterId: versión} de los que tienen foto.
+    const FUNCION_TG_BOT="/.netlify/functions/telegram-bot";
+    let tipsterFotos={};
+    function fotoTipster(id){ return tipsterFotos[id]?`${FUNCION_TG_BOT}?action=avatar&tipster=${encodeURIComponent(id)}&v=${tipsterFotos[id]}`:null; }
     let tipsterCargado=false;
     let tipsterCargando=false;
     let tipsterEvaluaciones={};
@@ -18129,9 +18134,12 @@
       let cont=document.getElementById("tipsterContenido");
       if(cont) cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando picks…</p>`;
       try{
+        let pAv=fetch(`${FUNCION_TG_BOT}?action=avatares&_=${Date.now()}`,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
         let resp=await fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"});
         let data=await resp.json();
         tipsterPicks=data.picks||[];
+        let av=await pAv;
+        tipsterFotos=(av&&av.avatares)||{};
       }catch(e){
         tipsterPicks=[];
       }
@@ -18264,7 +18272,7 @@
         let nombre=pk.tipsterNombre||id;
         extra.push({id, nombre, avatar:(nombre.replace(/[^\p{L}\p{N}]/gu,"")[0]||"?").toUpperCase()});
       });
-      return TIPSTERS.concat(extra);
+      return TIPSTERS.concat(extra).map(t=>Object.assign({}, t, {foto:fotoTipster(t.id)}));
     }
 
     function statsTipsterDe(picks){
@@ -18751,7 +18759,8 @@
       let pal=(t.nombre||"?").replace(/[^\p{L}\p{N} ]/gu,"").trim().split(/\s+/).filter(Boolean);
       let ini=(pal.length>1?pal[0][0]+pal[pal.length-1][0]:(pal[0]||"?")[0]).toUpperCase();
       if(t.id==="daniel") ini="B";
-      return `<span class="tpa-av" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.36)}px;background:linear-gradient(145deg,${c},var(--bg-elev3));${anillo?`box-shadow:0 0 0 2px var(--bg),0 0 0 4px ${c};`:""}">${ini}</span>`;
+      let img=t.foto?`<img src="${t.foto}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.remove()">`:"";
+      return `<span class="tpa-av" style="position:relative;width:${size}px;height:${size}px;font-size:${Math.round(size*.36)}px;background:linear-gradient(145deg,${c},var(--bg-elev3));${anillo?`box-shadow:0 0 0 2px var(--bg),0 0 0 4px ${c};`:""}">${ini}${img}</span>`;
     }
     function tpaForma(f){ return f.length?`<span class="tpa-forma">${f.map(x=>`<i style="background:${x?'var(--menta)':'var(--red)'}"></i>`).join("")}</span>`:`<span style="font-size:11px;color:var(--text-faint)">Sin picks resueltos</span>`; }
     function tpaPctCls(v){ return v===null?"tpa-nd":(v>=55?"tpa-ok":"tpa-mal"); }

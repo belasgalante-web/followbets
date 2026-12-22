@@ -12,6 +12,14 @@
 //   GET  ?action=foto&key=&file=<file_id>     → la imagen (JPEG) de un mensaje
 //   POST {action:"procesado", key, ids:[…], resultado} → los saca de la cola (quedan en historial)
 //   POST {action:"responder", key, texto}     → le escribe a Daniel por el bot
+// Fotos de perfil de tipsters (22/12, pedido de Daniel):
+//   GET  ?action=avatares                     → PÚBLICO. {avatares:{tipsterId: versión}} de los que tienen foto
+//   GET  ?action=avatar&tipster=<id>          → PÚBLICO. La imagen guardada (para <img src>)
+//   POST {action:"avatar-set", key, tipster, chat | file | url}
+//        chat = "@usuario" o id del canal/grupo de Telegram → toma su foto de perfil (getChat)
+//        file = file_id de una foto que Daniel mandó al bot
+//        url  = imagen pública (ej. https://unavatar.io/x/usuario para la foto de X)
+//   POST {action:"avatar-set", key, tipster, borrar:true} → la saca
 const { getStore, connectLambda } = require("@netlify/blobs");
 const crypto = require("crypto");
 
@@ -64,8 +72,25 @@ exports.handler = async function (event) {
       return respond(200, {});
     }
 
-    // ---------- Acciones protegidas ----------
     const q = event.queryStringParameters || {};
+
+    // ---------- Fotos de perfil (públicas, solo lectura) ----------
+    if (event.httpMethod === "GET" && q.action === "avatares") {
+      const { blobs } = await store.list({ prefix: "avatar:" });
+      const avatares = {};
+      for (const x of blobs) {
+        const meta = await store.getMetadata(x.key).catch(() => null);
+        avatares[x.key.slice(7)] = (meta && meta.metadata && meta.metadata.v) || "1";
+      }
+      return { statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ avatares }) };
+    }
+    if (event.httpMethod === "GET" && q.action === "avatar") {
+      const a = await store.get(`avatar:${String(q.tipster || "")}`, { type: "json" }).catch(() => null);
+      if (!a) return respond(404, { error: "Sin foto" });
+      return { statusCode: 200, headers: { "Content-Type": a.mime || "image/jpeg", "Cache-Control": "public, max-age=604800" }, body: a.b64, isBase64Encoded: true };
+    }
+
+    // ---------- Acciones protegidas ----------
     let b = {};
     if (event.httpMethod === "POST") { try { b = JSON.parse(event.body || "{}"); } catch (e) { return respond(400, { error: "JSON inválido" }); } }
     const p = { ...q, ...b };
@@ -92,10 +117,34 @@ exports.handler = async function (event) {
       items.sort((a, c) => Number(a.id) - Number(c.id));
       return respond(200, { items });
     }
+    if (p.action === "avatar-set") {
+      const tipster = String(p.tipster || "").trim();
+      if (!/^[\w-]{1,80}$/.test(tipster)) return respond(400, { error: "tipster inválido" });
+      const k = `avatar:${tipster}`;
+      if (p.borrar) { await store.delete(k); return respond(200, { ok: true, borrado: true }); }
+      let buf, mime = "image/jpeg", origenFoto;
+      if (p.chat) {
+        const chat = await tg(cfg.token, "getChat", { chat_id: String(p.chat) });
+        if (!chat.photo) return respond(404, { error: "Ese chat no tiene foto de perfil" });
+        buf = await bajarArchivoTg(cfg.token, chat.photo.big_file_id);
+        origenFoto = `telegram:${p.chat}`;
+      } else if (p.file) {
+        buf = await bajarArchivoTg(cfg.token, String(p.file));
+        origenFoto = "telegram:archivo";
+      } else if (p.url) {
+        const r = await fetch(String(p.url), { redirect: "follow" });
+        mime = (r.headers.get("content-type") || "").split(";")[0].trim();
+        if (!r.ok || !/^image\//.test(mime)) return respond(400, { error: `La URL no devolvió una imagen (${r.status} ${mime})` });
+        buf = Buffer.from(await r.arrayBuffer());
+        origenFoto = String(p.url);
+      } else return respond(400, { error: "Falta chat, file o url" });
+      if (!buf || !buf.length || buf.length > 1500000) return respond(400, { error: "Imagen vacía o demasiado grande" });
+      const v = Date.now().toString(36);
+      await store.set(k, JSON.stringify({ mime, b64: buf.toString("base64"), origen: origenFoto, actualizado: new Date().toISOString() }), { metadata: { v } });
+      return respond(200, { ok: true, tipster, bytes: buf.length, url: `${URL_WEBHOOK}?action=avatar&tipster=${tipster}&v=${v}` });
+    }
     if (p.action === "foto") {
-      const f = await tg(cfg.token, "getFile", { file_id: String(p.file || "") });
-      const r = await fetch(`https://api.telegram.org/file/bot${cfg.token}/${f.file_path}`);
-      const buf = Buffer.from(await r.arrayBuffer());
+      const buf = await bajarArchivoTg(cfg.token, String(p.file || ""));
       return { statusCode: 200, headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }, body: buf.toString("base64"), isBase64Encoded: true };
     }
     if (p.action === "procesado") {
@@ -116,6 +165,13 @@ exports.handler = async function (event) {
     return respond(500, { error: e.message || String(e) });
   }
 };
+
+async function bajarArchivoTg(token, fileId) {
+  const f = await tg(token, "getFile", { file_id: fileId });
+  const r = await fetch(`https://api.telegram.org/file/bot${token}/${f.file_path}`);
+  if (!r.ok) throw new Error(`No se pudo bajar el archivo de Telegram (${r.status})`);
+  return Buffer.from(await r.arrayBuffer());
+}
 
 async function tg(token, metodo, params) {
   const r = await fetch(`https://api.telegram.org/bot${token}/${metodo}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(params) });
