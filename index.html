@@ -18125,6 +18125,7 @@
     let tipsterCargado=false;
     let tipsterCargando=false;
     let tipsterEvaluaciones={};
+    let tipsterEvalAmericano={};
     let tipsterMostrarFinalizados=false;
     let tipsterSeleccionado="todos"; // 'todos' | id de TIPSTERS
 
@@ -18150,10 +18151,31 @@
     }
 
     async function evaluarTodosLosPicks(){
-      // Los picks de NFL/NCAA (leg.deporte "americano", 22/12) no se piden a la API de fútbol:
-      // sus ids pueden coincidir con partidos de fútbol. Por ahora se resuelven a mano.
+      // Los picks de NFL/NCAA (leg.deporte "americano", 22/12) no se piden a la API de fútbol
+      // (sus ids pueden coincidir): van por fixtures-dia-americano (un pedido por fecha) y, si
+      // hay props de jugador, match-detail-americano con parts=players.
       let fixtureIds=[...new Set(tipsterPicks.flatMap(pk=>pk.legs?pk.legs.filter(l=>l.deporte!=="americano").map(l=>l.fixtureId):[pk.fixtureId]))];
       tipsterEvaluaciones={};
+      tipsterEvalAmericano={};
+      let legsAm=tipsterPicks.flatMap(pk=>(pk.legs||[]).filter(l=>l.deporte==="americano" && l.categoria!=="manual"));
+      let fechasAm=[...new Set(legsAm.map(l=>new Date(l.kickoffISO).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'})))];
+      await Promise.all(fechasAm.map(async f=>{
+        try{
+          let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=fixtures-dia-americano&date=${f}&_=${Date.now()}`,{cache:"no-store"});
+          let d=await r.json();
+          (d.response||[]).forEach(g=>{ if(g.game) tipsterEvalAmericano[g.game.id]={game:g, players:null}; });
+        }catch(e){}
+      }));
+      let idsJug=[...new Set(legsAm.filter(l=>l.categoria==="jugador").map(l=>l.fixtureId))].filter(id=>{
+        let g=tipsterEvalAmericano[id]; return g && g.game.game.status.short!=='NS';
+      });
+      await Promise.all(idsJug.map(async id=>{
+        try{
+          let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=match-detail-americano&id=${id}&parts=players&_=${Date.now()}`,{cache:"no-store"});
+          let d=await r.json();
+          if(!(d.erroresAPI && d.erroresAPI.length)) tipsterEvalAmericano[id].players=d.players||[];
+        }catch(e){}
+      }));
       for(let i=0;i<fixtureIds.length;i+=20){
         let lote=fixtureIds.slice(i,i+20);
         try{
@@ -18184,7 +18206,31 @@
     }
 
     function evaluarLegPick(pk){
-      if(pk.deporte==="americano") return {cumple:null, finalizado:Date.now()>new Date(pk.kickoffISO).getTime()+4.5*3600000};
+      if(pk.deporte==="americano"){
+        if(pk.categoria==="manual") return {cumple:null, finalizado:Date.now()>new Date(pk.kickoffISO).getTime()+4.5*3600000};
+        let ev=tipsterEvalAmericano[pk.fixtureId];
+        if(!ev) return {cumple:null, finalizado:false};
+        let g=ev.game, corto=g.game.status.short;
+        let sc=lado=>g.scores&&g.scores[lado]?g.scores[lado]:null;
+        let cu=lado=>{ let x=sc(lado); return x?[x.quarter_1,x.quarter_2,x.quarter_3,x.quarter_4].map(v=>v===undefined?null:v):null; };
+        let pp={status:(corto==='FT'||corto==='AOT')?'FT':corto, _deporte:'americano', stats:[], players:[], playersAmericano:ev.players||[],
+          golesHome:sc('home')?sc('home').total:null, golesAway:sc('away')?sc('away').total:null, golesHomeHT:null, golesAwayHT:null,
+          cuartosHome:cu('home'), cuartosAway:cu('away'), homeId:g.teams.home.id, awayId:g.teams.away.id};
+        let fin=pp.status==='FT';
+        if(corto==='NS' || pp.golesHome===null) return {cumple:null, finalizado:false};
+        if(!pk.categoria || pk.categoria==='linea'){
+          let v=valorLineaLeg(pk,pp);
+          if(v===null) return {cumple:null, finalizado:fin};
+          return {cumple:resolverCumpleLeg(Object.assign({},pk,{eventos:v}),pp), finalizado:fin};
+        }
+        if(pk.categoria==='jugador'){
+          let v=calcularValorLineaJugador(pk.tipo,'americano',pk.jugadorId,null,pp.playersAmericano);
+          if(v===null) return {cumple:null, finalizado:fin};
+          return {cumple:resolverCumpleLeg(Object.assign({},pk,{eventos:v}),pp), finalizado:fin};
+        }
+        let r=evaluarMercado(pk,pp);
+        return {cumple:r.cumple, finalizado:fin};
+      }
       let resultado=tipsterEvaluaciones[pk.fixtureId];
       if(!resultado) return {cumple:null, finalizado:false};
       let pseudoP=pseudoPartidoDesdePick(resultado);
