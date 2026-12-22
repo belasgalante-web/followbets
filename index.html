@@ -3502,6 +3502,48 @@
     }
     .dp-escudo{ width:56px; height:56px; padding:0; background:none; border-radius:0; object-fit:contain; }
 
+
+    /* ===== Tipsters — diseño A "Vitrina" (22/12) ===== */
+    .tpa-sub{ display:flex; gap:22px; border-bottom:1px solid var(--border); margin:0 0 12px; }
+    .tpa-sub button{ background:none; border:0; padding:4px 0 10px; font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--text-faint); border-bottom:3px solid transparent; }
+    .tpa-sub button.on{ color:var(--text); border-bottom-color:var(--menta); }
+    .tpa-chips{ display:flex; gap:6px; overflow-x:auto; margin:0 -0.7em 4px; padding:0 0.7em 6px; scrollbar-width:none; }
+    .tpa-chips::-webkit-scrollbar{ display:none; }
+    .tpa-chip{ flex:none; display:flex; align-items:center; gap:6px; padding:4px 12px 4px 4px; border-radius:99px; border:1px solid var(--border); background:none; color:var(--text-dim); font-size:13px; font-weight:600; }
+    .tpa-chip.on{ background:#fff; color:var(--navy); border-color:#fff; }
+    .tpa-chip.solo{ padding:6px 14px; }
+    .tpa-av{ flex:none; border-radius:50%; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:800; }
+    .tpa-forma{ display:inline-flex; gap:2px; }
+    .tpa-forma i{ width:7px; height:7px; border-radius:2px; display:block; }
+    .tpa-tit{ display:flex; justify-content:space-between; align-items:baseline; margin:10px 0 2px; }
+    .tpa-tit b{ font-size:14px; } .tpa-tit small{ color:var(--text-faint); }
+    .tpa-card{ margin-top:10px; border-radius:20px; overflow:hidden; background:var(--bg-elev1); border:1px solid var(--border); }
+    .tpa-head{ display:flex; align-items:center; gap:10px; padding:12px 14px; }
+    .tpa-nombre{ font-family:var(--font-display); font-size:16.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tpa-kv{ text-align:center; }
+    .tpa-kv span{ display:block; font-size:9.5px; font-weight:700; letter-spacing:.08em; color:var(--text-faint); }
+    .tpa-kv b{ font-family:var(--font-display); font-size:19px; }
+    .tpa-ok{ color:var(--menta-ink); } .tpa-mal{ color:#FF8A9C; } .tpa-nd{ color:var(--text-faint); }
+    .tpa-meta{ display:flex; justify-content:space-between; gap:8px; padding:12px 14px 0; font-size:11.5px; font-weight:600; color:var(--text-faint); text-transform:uppercase; }
+    .tpa-meta .hora{ color:var(--gold); text-transform:none; white-space:nowrap; }
+    .tpa-card .pick-evento{ padding:6px 14px 0; }
+    .tpa-card .pick-equipos{ font-size:15px; }
+    .tpa-card .pick-pronostico{ font-family:var(--font-display); font-size:21px; font-weight:800; color:var(--menta-ink); margin-top:4px; }
+    .tpa-pie{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 14px; }
+    .tpa-nums{ display:flex; gap:16px; }
+    .tpa-nums span{ display:block; font-size:9.5px; font-weight:700; letter-spacing:.08em; color:var(--text-faint); }
+    .tpa-nums b{ font-family:var(--font-display); font-size:21px; }
+    .tpa-nums .cuota b{ color:var(--gold); }
+    .tpa-podio{ display:flex; gap:10px; align-items:flex-end; padding:18px 0 0; }
+    .tpa-podio > div{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; }
+    .tpa-podio .nom{ font-size:13px; font-weight:700; margin-top:8px; text-align:center; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tpa-podio .pct{ font-family:var(--font-display); font-size:22px; font-weight:800; }
+    .tpa-podio .roi{ font-size:11px; color:var(--text-faint); }
+    .tpa-escalon{ width:100%; margin-top:8px; border-radius:14px 14px 0 0; display:flex; justify-content:center; padding-top:8px; font-family:var(--font-display); font-size:26px; font-weight:800; background:linear-gradient(var(--bg-elev3),var(--bg-elev1)); color:var(--text-dim); }
+    .tpa-escalon.oro{ background:linear-gradient(var(--gold),var(--bg-elev1)); color:var(--navy); }
+    .tpa-fila{ margin-top:10px; padding:12px 14px; border-radius:16px; background:var(--bg-elev1); display:flex; align-items:center; gap:10px; }
+    .tpa-fila .pos{ color:var(--text-faint); width:16px; font-weight:800; }
+    .tpa-nota{ margin-top:14px; padding:13px; border-radius:16px; border:1px dashed var(--border); color:var(--text-dim); font-size:12.5px; line-height:1.45; }
     /* Bloques de arriba y barra de abajo: un azul apenas más claro que el fondo */
     header, .controles-compactos, body[data-tab="mercados"] .bets-header-c, body[data-tab="tipster"] .tip-picker,
     body[data-tab="stats"] .stats-pais-sticky, .dp-sticky-sub, body[data-tab="bank"] .bank-consolidado, .nav-tabs{ background:var(--navy); }
@@ -18364,7 +18406,7 @@
       let c=document.getElementById("picksVistas");
       if(!c) return;
       let b=(v,t)=>`<button class="${picksVista===v?"on":""}" onclick="picksCambiarVista('${v}')">${t}</button>`;
-      c.innerHTML=`<div class="h2h-vistas-fila" style="margin:0 0 12px;"><div class="h2h-vistas">${b("mis","Picks")}${b("seguras","Líneas bankers")}</div></div>`;
+      c.innerHTML=`<div class="h2h-vistas-fila" style="margin:0 0 12px;"><div class="h2h-vistas">${b("mis","Tipsters")}${b("seguras","Líneas bankers")}</div></div>`;
       document.getElementById("tipsterContenido").style.display=picksVista==="mis"?"":"none";
       document.getElementById("segurasContenido").style.display=picksVista==="seguras"?"":"none";
     }
@@ -18681,6 +18723,72 @@
         <div class="seg-esp-barra"><i style="flex:${e.p};background:var(--menta);"></i><i style="flex:${100-e.p};background:var(--red);"></i></div>
       </div>`;
     }
+    // ===== Tipsters — diseño A "Vitrina" (22/12, elegido por Daniel) =====
+    // Pestañas Picks (los picks activos ordenados por horario de inicio, con el tipster
+    // destacado: % de acierto histórico y de los últimos 30 días + forma de los últimos 10) y
+    // Ranking (podio + resto, por 30 días o histórico). Tocar un tipster del ranking filtra Picks.
+    let tipsterSubtab="picks", tipsterRankPeriodo="30";
+    const TPA_PALETA=['#C9A227','#FF8A00','#E63946','#6FA8FF','#8B7CFF','#2EC4B6','#F15BB5','#7BD389'];
+    function tpaColor(id){
+      if(id==="daniel") return "#00D49A";
+      let h=0; for(let c of String(id)) h=(h*31+c.charCodeAt(0))>>>0;
+      return TPA_PALETA[h%TPA_PALETA.length];
+    }
+    function tpaKick(pk){ let l=pk.legs?pk.legs[0]:pk; return new Date(l.kickoffISO).getTime(); }
+    function tpaKickUltimo(pk){ return Math.max(...(pk.legs||[pk]).map(l=>new Date(l.kickoffISO).getTime())); }
+    function tpaStats(id){
+      let picks=tipsterPicks.filter(pk=>idTipster(pk)===id);
+      let res=[];
+      picks.forEach(pk=>{ let r=evaluarPick(pk); if(r.finalizado && r.cumple!==null) res.push({pk, cumple:r.cumple, t:tpaKickUltimo(pk)}); });
+      res.sort((a,b)=>a.t-b.t);
+      let pct=l=>l.length?Math.round(l.filter(x=>x.cumple).length/l.length*100):null;
+      let hace30=Date.now()-30*86400000;
+      let st=statsTipsterDe(picks);
+      return {total:picks.length, resueltos:res.length, hist:pct(res), d30:pct(res.filter(x=>x.t>=hace30)), roi:st.roiPct, forma:res.slice(-10).map(x=>x.cumple)};
+    }
+    function tpaAv(t, size, anillo){
+      let c=tpaColor(t.id);
+      let pal=(t.nombre||"?").replace(/[^\p{L}\p{N} ]/gu,"").trim().split(/\s+/).filter(Boolean);
+      let ini=(pal.length>1?pal[0][0]+pal[pal.length-1][0]:(pal[0]||"?")[0]).toUpperCase();
+      if(t.id==="daniel") ini="B";
+      return `<span class="tpa-av" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.36)}px;background:linear-gradient(145deg,${c},var(--bg-elev3));${anillo?`box-shadow:0 0 0 2px var(--bg),0 0 0 4px ${c};`:""}">${ini}</span>`;
+    }
+    function tpaForma(f){ return f.length?`<span class="tpa-forma">${f.map(x=>`<i style="background:${x?'var(--menta)':'var(--red)'}"></i>`).join("")}</span>`:`<span style="font-size:11px;color:var(--text-faint)">Sin picks resueltos</span>`; }
+    function tpaPctCls(v){ return v===null?"tpa-nd":(v>=55?"tpa-ok":"tpa-mal"); }
+    function tpaPct(v){ return v===null?"—":v+"%"; }
+    function tpaCuenta(ms){
+      let d=ms-Date.now();
+      if(d<=0) return "en juego";
+      let m=Math.round(d/60000), h=Math.floor(m/60);
+      if(h>=24){ let dd=Math.floor(h/24); return `en ${dd} día${dd>1?"s":""}`; }
+      return h?`en ${h} h ${m%60} min`:`en ${m} min`;
+    }
+    function tpaSub(v){ tipsterSubtab=v; renderTipster(); window.scrollTo(0,0); }
+    function tpaPeriodo(v){ tipsterRankPeriodo=v; renderTipster(); }
+    function tpaVerTipster(id){ tipsterSeleccionado=id; tipsterSubtab="picks"; renderTipster(); window.scrollTo(0,0); }
+
+    function tpaCard(pk){
+      let t=listaTipsters().find(x=>x.id===idTipster(pk))||{id:idTipster(pk), nombre:pk.tipsterNombre||"Tipster"};
+      let st=tpaStats(t.id), c=tpaColor(t.id), k=tpaKick(pk);
+      let esCombo=pk.legs&&pk.legs.length>1, leg0=pk.legs?pk.legs[0]:pk;
+      let hora=new Date(k).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
+      let hoy=new Date(k).toDateString()===new Date().toDateString();
+      let dia=hoy?"":new Date(k).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})+" · ";
+      return `<div class="tpa-card"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}>
+        <div class="tpa-head" style="background:linear-gradient(100deg,${c}33,transparent 70%)">${tpaAv(t,38,true)}
+          <div style="flex:1;min-width:0"><div class="tpa-nombre">${t.nombre}</div><div style="margin-top:3px">${tpaForma(st.forma)}</div></div>
+          <div style="display:flex;gap:12px"><div class="tpa-kv"><span>HISTÓRICO</span><b class="${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</b></div><div class="tpa-kv"><span>30 DÍAS</span><b class="${tpaPctCls(st.d30)}">${tpaPct(st.d30)}</b></div></div>
+        </div>
+        <div class="tpa-meta"><span>${esCombo?`Combinada · ${pk.legs.length}`:(leg0.liga||"")}</span><span class="hora">● ${dia}${hora} · ${tpaCuenta(k)}</span></div>
+        <div class="pick-evento">${encabezadoEventoPick(pk)}</div>
+        <div class="tpa-pie"><div class="tpa-nums">
+          <div class="cuota"><span>CUOTA</span><b>${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</b></div>
+          <div><span>STAKE</span><b>${pk.stake||1}</b></div>
+          ${pk.casa?`<div><span>CASA</span><b style="font-size:15px">${pk.casa}</b></div>`:""}
+        </div><button class="pick-agregar-btn" onclick="event.stopPropagation(); abrirAgregarDesdePick('${pk.id}')">+ Agregar apuesta</button></div>
+      </div>`;
+    }
+
     function renderTipster(){
       let cont=document.getElementById("tipsterContenido");
       if(!cont) return;
@@ -18688,49 +18796,62 @@
         cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
         return;
       }
+      let html=`<div class="tpa-sub"><button class="${tipsterSubtab==='picks'?"on":""}" onclick="tpaSub('picks')">Picks</button><button class="${tipsterSubtab==='ranking'?"on":""}" onclick="tpaSub('ranking')">Ranking</button></div>`;
+      let tips=listaTipsters();
 
-      let picker=dpRenderTipPicker();
+      if(tipsterSubtab==='ranking'){
+        html+=`<div class="tpa-chips">${[["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
+        let clave=tipsterRankPeriodo==="30"?"d30":"hist";
+        let rk=tips.map(t=>Object.assign({}, t, tpaStats(t.id))).sort((a,b)=>{
+          if(a[clave]===null && b[clave]===null) return b.total-a.total;
+          if(a[clave]===null) return 1; if(b[clave]===null) return -1;
+          return b[clave]-a[clave] || (b.roi||0)-(a.roi||0);
+        });
+        let roiTxt=r=>r===null?"—":(r>=0?"+":"")+r.toFixed(1)+"%";
+        let resto=rk;
+        if(rk.length>=3){
+          let orden=[[rk[1],2,96],[rk[0],1,122],[rk[2],3,80]];
+          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="tpaVerTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${tpaPctCls(t[clave])}">${tpaPct(t[clave])}</div><div class="roi">ROI ${roiTxt(t.roi)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
+          resto=rk.slice(3);
+        }
+        html+=resto.map((t,i)=>`<div class="tpa-fila" onclick="tpaVerTipster('${t.id}')"><span class="pos">${rk.length>=3?i+4:i+1}</span>${tpaAv(t,34,false)}
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div style="margin-top:3px">${tpaForma(t.forma)}</div></div>
+          <div class="tpa-kv"><span>${tipsterRankPeriodo==="30"?"30 DÍAS":"HISTÓRICO"}</span><b class="${tpaPctCls(t[clave])}">${tpaPct(t[clave])}</b></div>
+          <div class="tpa-kv"><span>ROI</span><b class="${t.roi===null?"tpa-nd":(t.roi>=0?"tpa-ok":"tpa-mal")}">${roiTxt(t.roi)}</b></div></div>`).join("");
+        html+=`<div class="tpa-nota">Tocá un tipster para ver solo sus picks y su historial.</div>`;
+        cont.innerHTML=html;
+        return;
+      }
+
+      // ---- Picks ----
       let esTodos=tipsterSeleccionado==='todos';
+      html+=`<div class="tpa-chips"><button class="tpa-chip${esTodos?" on":""}" onclick="dpCambiarTipsterSeleccionado('todos')"><span class="tpa-av" style="width:24px;height:24px;font-size:12px;background:var(--navy)">★</span>Todos</button>${tips.map(t=>`<button class="tpa-chip${tipsterSeleccionado===t.id?" on":""}" onclick="dpCambiarTipsterSeleccionado('${t.id}')">${tpaAv(t,24,false)}${t.nombre}</button>`).join("")}</div>`;
       let picksVista=esTodos?tipsterPicks:tipsterPicks.filter(pk=>idTipster(pk)===tipsterSeleccionado);
-
       let activos=[], finalizados=[];
       picksVista.forEach(pk=>{
         let r=evaluarPick(pk);
-        // r.manual: una corrección manual "Anulada" es cumple:null pero SÍ está finalizada —
-        // sin este agregado quedaría mezclada con los picks genuinamente pendientes.
         if(r.finalizado && (r.cumple!==null || r.manual)) finalizados.push({pk, cumple:r.cumple});
         else activos.push(pk);
       });
-      activos.sort((a,b)=>new Date(a.kickoffISO)-new Date(b.kickoffISO));
-      finalizados.sort((a,b)=>new Date(b.pk.kickoffISO)-new Date(a.pk.kickoffISO));
+      activos.sort((a,b)=>tpaKick(a)-tpaKick(b));
+      finalizados.sort((a,b)=>tpaKick(b.pk)-tpaKick(a.pk));
       finalizados=finalizados.slice(0,10);
 
-      let html=picker;
-
-      if(esTodos){
-        html+=dpRenderRankingTipsters();
-      } else {
-        let stats=statsTipsterDe(picksVista);
+      if(!esTodos){
+        let st=tpaStats(tipsterSeleccionado);
         html+=`<div class="tip-historial">
-          <div class="tip-historial-item"><div class="tip-historial-label">Picks</div><div class="tip-historial-valor">${stats.total}</div></div>
-          <div class="tip-historial-item"><div class="tip-historial-label">% Acierto</div><div class="tip-historial-valor">${stats.pctAcierto!==null?stats.pctAcierto+"%":"—"}</div></div>
-          <div class="tip-historial-item"><div class="tip-historial-label">ROI</div><div class="tip-historial-valor ${stats.roiPct!==null?(stats.roiPct>=0?"green":"red"):""}">${stats.roiPct!==null?(stats.roiPct>=0?"+":"")+stats.roiPct.toFixed(1)+"%":"—"}</div></div>
-          <div class="tip-historial-item"><div class="tip-historial-label">Yield</div><div class="tip-historial-valor ${stats.yieldPct!==null?(stats.yieldPct>=0?"green":"red"):""}">${stats.yieldPct!==null?(stats.yieldPct>=0?"+":"")+stats.yieldPct.toFixed(1)+"%":"—"}</div></div>
+          <div class="tip-historial-item"><div class="tip-historial-label">Picks</div><div class="tip-historial-valor">${st.total}</div></div>
+          <div class="tip-historial-item"><div class="tip-historial-label">Histórico</div><div class="tip-historial-valor ${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</div></div>
+          <div class="tip-historial-item"><div class="tip-historial-label">30 días</div><div class="tip-historial-valor ${tpaPctCls(st.d30)}">${tpaPct(st.d30)}</div></div>
+          <div class="tip-historial-item"><div class="tip-historial-label">ROI</div><div class="tip-historial-valor ${st.roi===null?"":(st.roi>=0?"green":"red")}">${st.roi===null?"—":(st.roi>=0?"+":"")+st.roi.toFixed(1)+"%"}</div></div>
         </div>`;
       }
-
-      html+=`
-        <div class="tip-seccion-header" style="margin-top:${esTodos?"18px":"0"};">
-          <p class="seccion-titulo" style="margin:0;">Picks sugeridos</p>
-          ${adminTipsterDesbloqueado?`<button class="tip-admin-btn" onclick="abrirWizardTipster()" aria-label="Nuevo pick">+</button>`:""}
-        </div>
-        ${activos.length?activos.map(pk=>dpTarjetonPick(pk, esTodos)).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">No hay picks activos por ahora.</p>`}
-
-        ${finalizados.length?`
-          <button class="tip-ver-finalizados" onclick="toggleTipsterFinalizados()">${tipsterMostrarFinalizados?"Ocultar finalizados ▲":`Ver picks finalizados (${finalizados.length}) ▼`}</button>
-          ${tipsterMostrarFinalizados?finalizados.map(({pk,cumple})=>dpFilaPickFinalizado(pk,cumple)).join(""):""}
-        `:""}
-      `;
+      html+=`<div class="tpa-tit"><b>Próximos · por horario</b><span style="display:flex;align-items:center;gap:8px"><small>${activos.length} pick${activos.length===1?"":"s"}</small>${adminTipsterDesbloqueado?`<button class="tip-admin-btn" onclick="abrirWizardTipster()" aria-label="Nuevo pick">+</button>`:""}</span></div>`;
+      html+=activos.length?activos.map(tpaCard).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">No hay picks activos por ahora.</p>`;
+      if(finalizados.length){
+        html+=`<button class="tip-ver-finalizados" onclick="toggleTipsterFinalizados()">${tipsterMostrarFinalizados?"Ocultar finalizados ▲":`Ver picks finalizados (${finalizados.length}) ▼`}</button>`;
+        if(tipsterMostrarFinalizados) html+=finalizados.map(({pk,cumple})=>dpFilaPickFinalizado(pk,cumple)).join("");
+      }
       cont.innerHTML=html;
     }
 
