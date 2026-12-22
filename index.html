@@ -18212,7 +18212,9 @@
       }
       if(pk.legs && pk.legs.length){
         let resultados=pk.legs.map(evaluarLegPick);
-        if(resultados.some(r=>r.cumple===false)) return {cumple:false, finalizado:true};
+        // 22/12: un "no se cumple" solo es definitivo si ese partido ya terminó (antes, con el
+        // partido en juego, un 1X2 o una línea todavía no alcanzada daban el pick por perdido).
+        if(resultados.some(r=>r.cumple===false && r.finalizado)) return {cumple:false, finalizado:true};
         if(resultados.every(r=>r.finalizado)){
           if(resultados.some(r=>r.cumple===null)) return {cumple:null, finalizado:true};
           return {cumple:true, finalizado:true};
