@@ -4034,6 +4034,17 @@
     .pl-c.poco .pl-s{ opacity:.7; }
     .pl-detalle{ background:var(--bg-elev2); border-radius:0 0 12px 12px; padding:10px 12px 12px; margin-bottom:6px; }
     .pl-ficha{ background:none; border:none; padding:0; margin-top:10px; color:var(--menta-ink); font-weight:700; font-size:13px; cursor:pointer; }
+  
+    /* ===== Ficha de árbitro (buscador) con diseño de Líneas (21/12) ===== */
+    .arb-kpis{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:4px 0 6px; }
+    .arb-kpi{ background:var(--bg-elev1); border:1px solid var(--border); border-radius:14px; padding:10px 6px; text-align:center; display:flex; flex-direction:column; gap:2px; }
+    .arb-kpi span{ font-size:9.5px; font-weight:700; letter-spacing:.08em; color:var(--text-faint); }
+    .arb-kpi b{ font-family:var(--font-display); font-size:24px; font-weight:800; line-height:1.1; }
+    .arb-kpi small{ font-size:10px; color:var(--text-faint); }
+    .arb-eje{ display:flex; gap:4px; margin-top:6px; }
+    .arb-eje span{ flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
+    .arb-eje img{ width:15px; height:15px; object-fit:contain; }
+    .arb-eje em{ width:13px; height:13px; border-radius:50%; background:var(--bg-elev3); }
   </style>
 </head>
 <body>
@@ -7842,7 +7853,7 @@
     async function abrirDetallePartido(fixtureId, apilar){
       if(apilar && dpDatos) dpPila.push(dpDatos.fixture.fixture.id);
       dpLineas2Equipo="home"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null}; dpLnPorDefecto(); dpLnLinea=null; dpLnHoja=false; dpH2HHoja=false; dpH2HLinea=null; dpH2HVista="mercado"; if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
-      dpArbitroDatos=null; dpArbitroFiltroUltimos10=false; dpArbitroFiltroEstaLiga=false;
+      dpArbitroDatos=null; dpArbitroFiltroUltimos10=false; dpArbitroFiltroEstaLiga=false; arbPorDefecto('dp');
       dpPredictorEstado="inicial"; dpPredictorDatos=null; dpPredictorExplicaAbierta=false; dpMercadoActivo="resultado";
       nflPredictorEstado="inicial"; nflPredictorDatos=null; nflPredictorExplicaAbierta=false; nflMercadoActivo="ganador";
       document.getElementById("overlayDetallePartido").style.display="block";
@@ -10635,28 +10646,6 @@
           </div>`;
       }
 
-      let clase=p=>p<31?"rojo":(p<50?"naranja":(p<70?"amarillo":(p<90?"verde":"azul")));
-
-      // Los dos filtros son recíprocos: se pueden combinar (por ej. "últimos 10" DENTRO de
-      // una competencia puntual). Primero se acota por competencia, y sobre lo que quede, por cantidad.
-      let filtrados=d.partidos;
-      if(opciones.ligaFiltroId) filtrados=filtrados.filter(p=>p.ligaId===opciones.ligaFiltroId);
-      if(opciones.filtroUltimos10) filtrados=filtrados.slice(0,10); // ya vienen ordenados desc por fecha
-
-      let filtroLigaHtml="";
-      if(opciones.ligasPicker){
-        filtroLigaHtml=`<div class="mercado-picker" style="margin-bottom:8px;">
-          <button class="mercado-pill${!opciones.ligaFiltroId?" activo":""}" onclick="${opciones.onCambiarLiga}(null)">Todas</button>
-          ${opciones.ligasPicker.map(l=>`<button class="mercado-pill${opciones.ligaFiltroId===l.id?" activo":""}" onclick="${opciones.onCambiarLiga}(${l.id})">${l.nombre} (${l.cant})</button>`).join("")}
-        </div>`;
-      }
-
-      let filtrosHtml=`
-        <div class="arb-filtros">
-          ${opciones.onToggleEstaLiga?`<button class="check-pill${opciones.filtroEstaLiga?" active":""}" onclick="${opciones.onToggleEstaLiga}"><span class="check-circulo"></span>Solo esta liga</button>`:""}
-          <button class="check-pill${opciones.filtroUltimos10?" active":""}" onclick="${opciones.onToggleUltimos10}"><span class="check-circulo"></span>Últimos 10 partidos</button>
-        </div>`;
-
       let banderaArb=d.pais?banderaPais(d.pais):null;
       let cabecera=`
         <div class="arbitro-header">
@@ -10666,74 +10655,8 @@
             <p class="arbitro-sub">${d.totalPartidos} partidos con estadísticas desde enero 2025</p>
           </div>
         </div>`;
-
-      if(!filtrados.length){
-        return cabecera+filtroLigaHtml+filtrosHtml+`<p class="partido-liga" style="text-align:center;padding:2em 0;">Sin partidos que cumplan este filtro.</p>`;
-      }
-
-      let amarillas=filtrados.map(p=>p.amarillas), faltas=filtrados.map(p=>p.faltas);
-      let statAm=dpArbitroPromMaxMin(amarillas), statFa=dpArbitroPromMaxMin(faltas);
-
-      let lineasAmarillas=[]; for(let l=0.5; l<=9.5+0.001; l++) lineasAmarillas.push(l);
-      let lineasFaltas=[]; for(let l=16.5; l<=25.5+0.001; l++) lineasFaltas.push(l);
-
-      let formatearFechaCorta=iso=>{
-        let f=new Date(iso);
-        let dd=String(f.getDate()).padStart(2,'0');
-        let mm=String(f.getMonth()+1).padStart(2,'0');
-        let aaaa=f.getFullYear();
-        return `${dd}/${mm}/${aaaa}`;
-      };
-
-      let tarjetasUltimos=filtrados.slice(0,10).map(p=>`
-        <div class="arb-partido-card">
-          <div class="arb-partido-info">
-            <div class="arb-partido-equipo">${p.equipoLocalId?`<img src="https://media.api-sports.io/football/teams/${p.equipoLocalId}.png" class="arb-partido-escudo" alt="">`:""}${p.equipoLocal}</div>
-            <div class="arb-partido-equipo">${p.equipoVisitanteId?`<img src="https://media.api-sports.io/football/teams/${p.equipoVisitanteId}.png" class="arb-partido-escudo" alt="">`:""}${p.equipoVisitante}</div>
-            <div class="arb-partido-comp">${p.liga} · ${formatearFechaCorta(p.fecha)}</div>
-          </div>
-          <div class="arb-partido-stats"><span style="color:var(--amber);">🟨 ${p.amarillas}</span><span style="color:var(--blue);">${p.faltas}</span></div>
-        </div>`).join("");
-
-      return cabecera+filtroLigaHtml+filtrosHtml+`
-        <div class="promedios-grid">
-          <div class="promedio-caja">
-            <div class="promedio-valor" style="color:var(--amber);">${statAm.prom.toFixed(1)}</div>
-            <div class="promedio-label">Amarillas / partido</div>
-            <div class="promedio-minmax">Máx <b>${statAm.max}</b> · Mín <b>${statAm.min}</b></div>
-          </div>
-          <div class="promedio-caja">
-            <div class="promedio-valor" style="color:var(--blue);">${statFa.prom.toFixed(1)}</div>
-            <div class="promedio-label">Faltas / partido</div>
-            <div class="promedio-minmax">Máx <b>${statFa.max}</b> · Mín <b>${statFa.min}</b></div>
-          </div>
-        </div>
-
-        <p class="section-title">% de cumplimiento por línea</p>
-        <div class="arb-tablas-dobles">
-          <div class="arb-tabla-dobles">
-            <div class="arb-tabla-titulo">Amarillas</div>
-            <div class="tabla-eq-cobertura-eq">
-              ${lineasAmarillas.map(l=>{
-                let pct=Math.round(amarillas.filter(v=>v>l).length/amarillas.length*100);
-                return `<div class="tec-fila-eq"><span class="tec-linea-eq">+${l}</span><div class="tec-celda-eq"><span class="tec-pct-eq ${clase(pct)}">${pct}%</span></div></div>`;
-              }).join("")}
-            </div>
-          </div>
-          <div class="arb-tabla-dobles">
-            <div class="arb-tabla-titulo">Faltas</div>
-            <div class="tabla-eq-cobertura-eq">
-              ${lineasFaltas.map(l=>{
-                let pct=Math.round(faltas.filter(v=>v>l).length/faltas.length*100);
-                return `<div class="tec-fila-eq"><span class="tec-linea-eq">+${l}</span><div class="tec-celda-eq"><span class="tec-pct-eq ${clase(pct)}">${pct}%</span></div></div>`;
-              }).join("")}
-            </div>
-          </div>
-        </div>
-
-        <p class="section-title" style="margin-top:22px;">Últimos partidos</p>
-        ${tarjetasUltimos}
-
+      // 21/12: mismo diseño que la ficha de árbitro del buscador (arbLineasHtml, ctx "dp").
+      return cabecera+arbLineasHtml(d, 'dp', {ligaActualId: opciones.ligaActualId})+`
         <p class="partido-liga" style="text-align:center;margin-top:18px;padding:0 8px;">${dpArbitroEsCoberturaAmplia(d.pais)?"Para árbitros de ligas con cobertura amplia incluimos partidos de competiciones locales e internacionales.":"Para árbitros de esta nacionalidad incluimos solo competiciones internacionales."}</p>`;
     }
 
@@ -10766,13 +10689,7 @@
 
     function dpRenderArbitro(){
       let fx=dpDatos.fixture;
-      return dpRenderArbitroCore(dpArbitroDatos, {
-        ligaFiltroId: dpArbitroFiltroEstaLiga ? fx.league.id : null,
-        filtroEstaLiga: dpArbitroFiltroEstaLiga,
-        filtroUltimos10: dpArbitroFiltroUltimos10,
-        onToggleEstaLiga: "dpToggleArbitroEstaLiga()",
-        onToggleUltimos10: "dpToggleArbitroUltimos10()"
-      });
+      return dpRenderArbitroCore(dpArbitroDatos, { ligaActualId: fx.league.id });
     }
 
     function dpClasificacionInfo(desc){
@@ -13664,6 +13581,7 @@
       arbStandaloneUltimos10=false;
       arbStandaloneEquiposFiltro=new Set();
       arbStandalonePaisesEquiposExpandidos=new Set();
+      arbStdPorDefecto();
       renderArbitroStandaloneHeader();
       renderArbitroStandalone();
       try{
@@ -13680,6 +13598,7 @@
     function cerrarFichaArbitroStandalone(){
       document.getElementById("overlayArbitroStandalone").style.display="none";
       arbStandaloneDatos=null;
+      arbEstado.std.hoja=false; arbPintarHoja('std',"");
     }
 
     function arbStandaloneToggleComp(ligaId){
@@ -13837,118 +13756,142 @@
         </div>`;
     }
 
-    function renderArbitroStandalone(){
-      let cont=document.getElementById("arbitroStandaloneContenido");
-      let d=arbStandaloneDatos;
+    // ---------- Árbitro con el diseño de Líneas (21/12, opción A elegida por Daniel) ----------
+    // Mismo motor para la ficha de árbitro del buscador (ctx "std") y la pestaña Árbitro de la
+    // ficha de partido (ctx "dp"). Arriba: amarillas / rojas / faltas por partido. Después:
+    // mercado + línea con −/+ (hoja de filtros: mercado, competición, partidos y, en "std",
+    // equipos), barras de los últimos partidos con los dos escudos debajo, prom/máx/mín/racha,
+    // "Todas las líneas" y la lista de últimos partidos.
+    const ARB_MERCADOS=[{id:'amarillas', nombre:'Amarillas'},{id:'faltas', nombre:'Faltas'},{id:'rojas', nombre:'Rojas'}];
+    let arbEstado={std:null, dp:null};
+    function arbPorDefecto(ctx){ arbEstado[ctx]={mercado:'amarillas', linea:null, comp:'todas', cantidad:10, hoja:false}; }
+    arbPorDefecto('std'); arbPorDefecto('dp');
+    function arbStdPorDefecto(){ arbPorDefecto('std'); }
+    function arbRepintar(ctx){
+      if(ctx==='std') renderArbitroStandalone();
+      else if(dpTabActual==='arbitro'){ let el=document.getElementById("dpPanelDinamico"); if(el) el.innerHTML=dpRenderArbitro(); }
+    }
+    function arbSet(ctx, clave, valor){
+      let e=arbEstado[ctx];
+      if(clave==='mercado'){ e.mercado=valor; e.linea=null; }
+      else if(clave==='comp'){ e.comp=valor; e.linea=null; }
+      else if(clave==='cantidad') e.cantidad=Number(valor);
+      arbRepintar(ctx);
+    }
+    function arbAbrirHoja(ctx, abrir){ arbEstado[ctx].hoja=!!abrir; arbRepintar(ctx); }
+    function arbPaso(ctx, d){ let e=arbEstado[ctx]; if(e.linea===null) return; e.linea=Math.max(0.5, e.linea+d); arbRepintar(ctx); }
+    function arbElegirLineaStd(l){ arbEstado.std.linea=Number(l); arbRepintar('std'); }
+    function arbElegirLineaDp(l){ arbEstado.dp.linea=Number(l); arbRepintar('dp'); }
+    function arbRestablecer(ctx){ arbPorDefecto(ctx); if(ctx==='std') arbStandaloneEquiposFiltro=new Set(); arbRepintar(ctx); }
+    function arbEquiposDesdeHoja(){ arbEstado.std.hoja=false; arbPintarHoja('std',""); arbStandaloneAbrirModalEquipos(); }
+    function arbPintarHoja(ctx, html){
+      let raiz=document.getElementById("arbHojaRaiz-"+ctx);
+      if(!raiz){ raiz=document.createElement("div"); raiz.id="arbHojaRaiz-"+ctx; document.body.appendChild(raiz); }
+      raiz.innerHTML=arbEstado[ctx].hoja?html:"";
+    }
 
-      if(!d || d.cargando){
-        cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
-        return;
-      }
-      if(d.error){
-        cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudo cargar la información del árbitro.</p>`;
-        return;
-      }
-      if(!d.totalPartidos){
-        cont.innerHTML="";
-        return;
-      }
+    // Devuelve el HTML del cuerpo (sin la cabecera del árbitro). d = respuesta de arbitros-perfil.
+    function arbLineasHtml(d, ctx, opc){
+      opc=opc||{};
+      let e=arbEstado[ctx];
+      let comps=arbCompetenciasResumen(d.partidos);
+      if(e.comp!=='todas' && !comps.some(c=>String(c.id)===e.comp)) e.comp='todas';
+      // d.partidos viene del más nuevo al más viejo
+      let filtrados=e.comp!=='todas' ? d.partidos.filter(p=>String(p.ligaId)===e.comp) : d.partidos;
+      let nEq=ctx==='std'?arbStandaloneEquiposFiltro.size:0;
+      if(nEq) filtrados=filtrados.filter(p=>arbStandaloneEquiposFiltro.has(p.equipoLocalId) || arbStandaloneEquiposFiltro.has(p.equipoVisitanteId));
+      let sel=e.cantidad ? filtrados.slice(0, e.cantidad) : filtrados;
 
-      let clase=p=>p<31?"rojo":(p<50?"naranja":(p<70?"amarillo":(p<90?"verde":"azul")));
+      let merc=ARB_MERCADOS.find(m=>m.id===e.mercado)||ARB_MERCADOS[0];
+      let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+      let comp=comps.find(c=>String(c.id)===e.comp);
+      let nFiltros=(e.comp!=='todas'?1:0)+(e.cantidad!==10?1:0)+(nEq?1:0);
+      let resaltar=t=>`<span style="color:var(--menta-ink);font-weight:700;">${t}</span>`;
+      let partes=[comp?resaltar(comp.nombre):"Todas las competiciones"];
+      if(nEq) partes.push(resaltar(`${nEq} equipo${nEq>1?"s":""}`));
+      partes.push(e.cantidad?`Últimos ${e.cantidad}`:`Todos (${filtrados.length})`);
 
-      let html=`<div class="arb-comp-lista">
-          <div class="arb-comp-header-fila">
-            <span class="arb-comp-stat-label" style="text-align:left;">Competencia</span>
-            <span class="arb-comp-stat-label">PD</span>
-            <span class="arb-comp-stat-label">Am</span>
-            <span class="arb-comp-stat-label">Ro</span>
-            <span class="arb-comp-stat-label">Flt</span>
-            <span></span>
-          </div>`;
+      let prom=(arr,k)=>arr.length?(arr.reduce((x,p)=>x+(p[k]||0),0)/arr.length).toFixed(1):"–";
+      let kpi=(lbl,val,color)=>`<div class="arb-kpi"><span>${lbl}</span><b style="color:${color};">${val}</b><small>por partido</small></div>`;
+      let html=`<div class="arb-kpis">${kpi("AMARILLAS",prom(sel,'amarillas'),"var(--amber)")}${kpi("ROJAS",prom(sel,'rojas'),"var(--red)")}${kpi("FALTAS",prom(sel,'faltas'),"var(--blue)")}</div>`;
 
-      let competencias=arbCompetenciasResumen(d.partidos);
-      competencias.forEach(c=>{
-        let bandera=(c.pais?banderaPais(c.pais):null)||c.logo;
-        let activo=arbStandaloneCompsFiltro.has(c.id);
-        html+=`
-          <div class="arb-comp-fila">
-            <div class="arb-comp-nombre-wrap">${bandera?`<img class="arb-comp-bandera" src="${bandera}" alt="">`:""}<span class="arb-comp-nombre">${c.nombre}</span></div>
-            <span class="arb-comp-stat-valor">${c.pj}</span>
-            <span class="arb-comp-stat-valor" style="color:var(--amber);">${(c.amarillas/c.pj).toFixed(1)}</span>
-            <span class="arb-comp-stat-valor" style="color:var(--red);">${(c.rojas/c.pj).toFixed(1)}</span>
-            <span class="arb-comp-stat-valor" style="color:var(--blue);">${(c.faltas/c.pj).toFixed(1)}</span>
-            <button class="arb-comp-icono-toggle${activo?" activo":""}" onclick="arbStandaloneToggleComp(${c.id})"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l6 6L20 6"/></svg></button>
-          </div>`;
-      });
-      html+=`</div>`;
-
-      // Líneas y últimos partidos: responden a competencia + equipo(s) + últimos10.
-      let filtrados = arbStandaloneCompsFiltro.size ? d.partidos.filter(p=>arbStandaloneCompsFiltro.has(p.ligaId)) : d.partidos;
-      if(arbStandaloneEquiposFiltro.size){
-        filtrados = filtrados.filter(p=>arbStandaloneEquiposFiltro.has(p.equipoLocalId) || arbStandaloneEquiposFiltro.has(p.equipoVisitanteId));
-      }
-
-      let botonEquiposHtml=`<button class="arb-select-equipo${arbStandaloneEquiposFiltro.size?" activo":""}" onclick="arbStandaloneAbrirModalEquipos()">Equipos${arbStandaloneEquiposFiltro.size?` (${arbStandaloneEquiposFiltro.size})`:""}</button>`;
-
-      html+=`<div class="arb-filtros-linea">
-        <p class="section-title">% de cumplimiento</p>
-        <div class="arb-filtros-botones">
-          ${botonEquiposHtml}
-          <button class="check-pill${arbStandaloneUltimos10?" active":""}" onclick="arbStandaloneToggleUltimos10()"><span class="check-circulo"></span>Últimos 10</button>
+      let valores=sel.map(p=>p[merc.id]||0);
+      if(valores.length && e.linea===null) e.linea=lnLineaAuto(valores);
+      let linea=e.linea===null?0.5:e.linea;
+      html+=`<div class="pl-top">
+          <button class="ln-mercado-btn" onclick="arbAbrirHoja('${ctx}',true)"><span>${merc.nombre}</span>${CHEV}${nFiltros?`<span class="ln-badge">${nFiltros}</span>`:""}</button>
+          <div class="pl-stepper"><button onclick="arbPaso('${ctx}',-1)" aria-label="Bajar línea">−</button><b>+${lnFmt(linea)}</b><button onclick="arbPaso('${ctx}',1)" aria-label="Subir línea">+</button></div>
         </div>
+        <div class="ln-resumen-txt">${partes.join(" · ")}</div>`;
+      arbPintarHoja(ctx, arbHojaHtml(ctx, comps, sel.length, opc.ligaActualId));
+
+      if(!sel.length) return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Sin partidos que cumplan este filtro.</p>`;
+
+      // Barras: como mucho los últimos 20, del más viejo (izquierda) al más nuevo
+      let enBarras=sel.slice(0,20).reverse();
+      let vb=enBarras.map(p=>p[merc.id]||0);
+      let arriba=vb.filter(v=>v>linea).length, pct=Math.round(arriba/vb.length*100);
+      let color=pct>=50?"var(--menta-ink)":"#FF8A9C";
+      let esc=id=>id?`<img src="https://media.api-sports.io/football/teams/${id}.png" alt="">`:`<em></em>`;
+      let grafico=lnBarrasHtml(enBarras.map(p=>({valor:p[merc.id]||0, logo:null, fecha:lnFechaCorta(p.fecha)})), linea, {alto:150});
+      grafico=grafico.replace(/<div class="ln-eje">[\s\S]*<\/div>\s*$/, "")+`<div class="arb-eje">${enBarras.map(p=>`<span>${esc(p.equipoLocalId)}${esc(p.equipoVisitanteId)}</span>`).join("")}</div>`;
+      let ord=valores.slice().sort((a,b)=>a-b), n=ord.length;
+      html+=`<div class="ln-card">
+        <div class="ln-cabecera" style="justify-content:flex-end;">
+          <div class="ln-acierto"><div><b style="color:${color};">${arriba}</b><span> / ${vb.length}</span></div><small>por encima · <b style="color:${color};">${pct}%</b></small></div>
+        </div>
+        ${grafico}
+        <div class="ln-stats">
+          <div><div class="ln-lbl">PROM.</div><b>${(valores.reduce((a,b)=>a+b,0)/n).toFixed(1)}</b></div>
+          <div><div class="ln-lbl">MÁX</div><b>${lnFmt(ord[n-1])}</b></div>
+          <div><div class="ln-lbl">MÍN</div><b>${lnFmt(ord[0])}</b></div>
+          <div><div class="ln-lbl">RACHA</div><b>${lnRachaHtml(vb, linea)}</b></div>
+        </div>
+      </div>
+      <div class="ln-card ln-escalera">
+        <div class="ln-esc-titulo"><b>Todas las líneas</b><small>${valores.length} partidos · tocá una para verla arriba</small></div>
+        ${lnEscaleraHtml(valores, linea, ctx==='std'?'arbElegirLineaStd':'arbElegirLineaDp')}
       </div>`;
 
-      if(!filtrados.length){
-        html+=`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Sin partidos que cumplan este filtro.</p>`;
-        cont.innerHTML=html;
-        return;
-      }
-
-      // "Últimos 10" solo pega en la tabla de cumplimiento, no en "Últimos partidos" de
-      // más abajo (que siempre muestra los últimos 10 de "filtrados" de por sí).
-      let filtradosCumplimiento = arbStandaloneUltimos10 ? filtrados.slice(0,10) : filtrados;
-      let amarillas=filtradosCumplimiento.map(p=>p.amarillas), faltas=filtradosCumplimiento.map(p=>p.faltas);
-      let lineasAmarillas=[]; for(let l=0.5; l<=9.5+0.001; l++) lineasAmarillas.push(l);
-      let lineasFaltas=[]; for(let l=16.5; l<=25.5+0.001; l++) lineasFaltas.push(l);
-
-      html+=`
-        <div class="arb-tablas-dobles">
-          <div class="arb-tabla-dobles">
-            <div class="arb-tabla-titulo">Amarillas</div>
-            <div class="tabla-eq-cobertura-eq">
-              ${lineasAmarillas.map(l=>{
-                let pct=Math.round(amarillas.filter(v=>v>l).length/amarillas.length*100);
-                return `<div class="tec-fila-eq"><span class="tec-linea-eq">+${l}</span><div class="tec-celda-eq"><span class="tec-pct-eq ${clase(pct)}">${pct}%</span></div></div>`;
-              }).join("")}
-            </div>
-          </div>
-          <div class="arb-tabla-dobles">
-            <div class="arb-tabla-titulo">Faltas</div>
-            <div class="tabla-eq-cobertura-eq">
-              ${lineasFaltas.map(l=>{
-                let pct=Math.round(faltas.filter(v=>v>l).length/faltas.length*100);
-                return `<div class="tec-fila-eq"><span class="tec-linea-eq">+${l}</span><div class="tec-celda-eq"><span class="tec-pct-eq ${clase(pct)}">${pct}%</span></div></div>`;
-              }).join("")}
-            </div>
-          </div>
-        </div>`;
-
-      let formatearFechaCorta=iso=>{
-        let f=new Date(iso);
-        return `${String(f.getDate()).padStart(2,'0')}/${String(f.getMonth()+1).padStart(2,'0')}/${f.getFullYear()}`;
-      };
+      let fecha=iso=>{ let f=new Date(iso); return `${String(f.getDate()).padStart(2,'0')}/${String(f.getMonth()+1).padStart(2,'0')}/${f.getFullYear()}`; };
       html+=`<p class="section-title" style="margin-top:22px;">Últimos partidos</p>`;
-      html+=filtrados.slice(0,10).map(p=>`
+      html+=sel.slice(0,10).map(p=>`
         <div class="arb-partido-card">
           <div class="arb-partido-info">
             <div class="arb-partido-equipo">${p.equipoLocalId?`<img src="https://media.api-sports.io/football/teams/${p.equipoLocalId}.png" class="arb-partido-escudo" alt="">`:""}${p.equipoLocal}</div>
             <div class="arb-partido-equipo">${p.equipoVisitanteId?`<img src="https://media.api-sports.io/football/teams/${p.equipoVisitanteId}.png" class="arb-partido-escudo" alt="">`:""}${p.equipoVisitante}</div>
-            <div class="arb-partido-comp">${p.liga} · ${formatearFechaCorta(p.fecha)}</div>
+            <div class="arb-partido-comp">${p.liga} · ${fecha(p.fecha)}</div>
           </div>
-          <div class="arb-partido-stats"><span style="color:var(--amber);">🟨 ${p.amarillas}</span><span style="color:var(--blue);">${p.faltas}</span></div>
+          <div class="arb-partido-stats"><span style="color:var(--amber);">🟨 ${p.amarillas}</span>${p.rojas?`<span style="color:var(--red);">🟥 ${p.rojas}</span>`:""}<span style="color:var(--blue);">${p.faltas}</span></div>
         </div>`).join("");
+      return html;
+    }
 
-      cont.innerHTML=html;
+    function arbHojaHtml(ctx, comps, cantidad, ligaActualId){
+      let e=arbEstado[ctx];
+      if(!e.hoja) return "";
+      let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="arbSet('${ctx}','${clave}','${valor}')">${txt}</button>`;
+      let nEq=ctx==='std'?arbStandaloneEquiposFiltro.size:0;
+      let nombreComp=c=>`${c.nombre}${ligaActualId && String(c.id)===String(ligaActualId)?" (este partido)":""} · ${c.pj}`;
+      return `<div class="ln-hoja-fondo" onclick="arbAbrirHoja('${ctx}',false)"></div>
+      <div class="ln-hoja" role="dialog" aria-label="Filtros">
+        <div class="ln-hoja-asa"></div>
+        <div class="ln-hoja-head"><b>Filtros</b><small></small><button onclick="arbRestablecer('${ctx}')">Restablecer</button></div>
+        <div class="ln-lbl">MERCADO</div><div class="ln-ops">${ARB_MERCADOS.map(m=>op('mercado',m.id,m.nombre,m.id===e.mercado)).join("")}</div>
+        ${comps.length>1?`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('comp','todas','Todas',e.comp==='todas')}${comps.map(c=>op('comp',String(c.id),nombreComp(c),e.comp===String(c.id))).join("")}</div>`:""}
+        <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',10,'Últimos 10',e.cantidad===10)}${op('cantidad',20,'Últimos 20',e.cantidad===20)}${op('cantidad',0,'Todos',e.cantidad===0)}</div>
+        ${ctx==='std'?`<div class="ln-lbl">EQUIPOS</div><div class="ln-ops"><button class="ln-op${nEq?" activo":""}" onclick="arbEquiposDesdeHoja()">${nEq?`${nEq} equipo${nEq>1?"s":""} elegido${nEq>1?"s":""}`:"Elegir equipos"}</button></div>`:""}
+        <button class="ln-hoja-ok" onclick="arbAbrirHoja('${ctx}',false)">Ver ${cantidad} partido${cantidad===1?"":"s"}</button>
+      </div>`;
+    }
+
+    function renderArbitroStandalone(){
+      let cont=document.getElementById("arbitroStandaloneContenido");
+      let d=arbStandaloneDatos;
+      if(!d || d.cargando){ arbPintarHoja('std',""); cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`; return; }
+      if(d.error){ arbPintarHoja('std',""); cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudo cargar la información del árbitro.</p>`; return; }
+      if(!d.totalPartidos){ arbPintarHoja('std',""); cont.innerHTML=""; return; }
+      cont.innerHTML=arbLineasHtml(d, 'std');
     }
 
     async function abrirPantallaEquipo(teamId){
