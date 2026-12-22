@@ -18818,7 +18818,6 @@
           <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div style="margin-top:3px">${tpaForma(t.forma)}</div></div>
           <div class="tpa-kv"><span>${tipsterRankPeriodo==="30"?"30 DÍAS":"HISTÓRICO"}</span><b class="${tpaPctCls(t[clave])}">${tpaPct(t[clave])}</b></div>
           <div class="tpa-kv"><span>ROI</span><b class="${t.roi===null?"tpa-nd":(t.roi>=0?"tpa-ok":"tpa-mal")}">${roiTxt(t.roi)}</b></div></div>`).join("");
-        html+=`<div class="tpa-nota">Tocá un tipster para ver solo sus picks y su historial.</div>`;
         cont.innerHTML=html;
         return;
       }
