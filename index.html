@@ -18150,7 +18150,9 @@
     }
 
     async function evaluarTodosLosPicks(){
-      let fixtureIds=[...new Set(tipsterPicks.flatMap(pk=>pk.legs?pk.legs.map(l=>l.fixtureId):[pk.fixtureId]))];
+      // Los picks de NFL/NCAA (leg.deporte "americano", 22/12) no se piden a la API de fútbol:
+      // sus ids pueden coincidir con partidos de fútbol. Por ahora se resuelven a mano.
+      let fixtureIds=[...new Set(tipsterPicks.flatMap(pk=>pk.legs?pk.legs.filter(l=>l.deporte!=="americano").map(l=>l.fixtureId):[pk.fixtureId]))];
       tipsterEvaluaciones={};
       for(let i=0;i<fixtureIds.length;i+=20){
         let lote=fixtureIds.slice(i,i+20);
@@ -18182,6 +18184,7 @@
     }
 
     function evaluarLegPick(pk){
+      if(pk.deporte==="americano") return {cumple:null, finalizado:Date.now()>new Date(pk.kickoffISO).getTime()+4.5*3600000};
       let resultado=tipsterEvaluaciones[pk.fixtureId];
       if(!resultado) return {cumple:null, finalizado:false};
       let pseudoP=pseudoPartidoDesdePick(resultado);
