@@ -18285,8 +18285,8 @@
       let horaTxt=new Date(leg0.kickoffISO).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
       let autor=listaTipsters().find(t=>t.id===idTipster(pk));
       return `
-        <div class="pick-card" onclick="abrirDetallePick('${pk.id}')">
-          ${mostrarAutor && autor?`<div class="pick-autor-badge"><span class="pick-autor-avatar">${autor.avatar}</span><span class="pick-autor-nombre">${autor.nombre}</span></div>`:""}
+        <div class="pick-card"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}>
+          ${autor?`<div class="pick-autor-badge"><span class="pick-autor-avatar">${autor.avatar}</span><span class="pick-autor-nombre">${autor.nombre}</span></div>`:""}
           <div class="pick-liga-barra">
             <span>🏆 ${pk.legs&&pk.legs.length>1?"Combinada":(leg0.liga||"")}</span>
             <span class="pick-liga-fecha">${fechaTxt} · ${horaTxt}</span>
@@ -18299,14 +18299,14 @@
               <div class="pick-primaria-label">Cuota</div>
               <div class="pick-primaria-valor">${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</div>
             </div>
-            <div class="pick-primaria-box">
+            ${pk.casa?`<div class="pick-primaria-box">
               <div class="pick-primaria-label">Casa</div>
-              <div class="pick-primaria-valor" style="font-size:14px;">${pk.casa||"—"}</div>
-            </div>
-            <div class="pick-primaria-box">
+              <div class="pick-primaria-valor" style="font-size:14px;">${pk.casa}</div>
+            </div>`:""}
+            ${pk.stake?`<div class="pick-primaria-box">
               <div class="pick-primaria-label">Stake <button class="info-btn-mini" onclick="event.stopPropagation(); abrirInfoMetrica('stake');">ⓘ</button></div>
-              <div class="pick-primaria-valor">${pk.stake||"—"}</div>
-            </div>
+              <div class="pick-primaria-valor">${pk.stake}</div>
+            </div>`:""}
           </div>
           <div class="pick-footer">
             <span class="pick-publicado">Publicado ${tiempoRelativo(pk.publicadoEn)}</span>
@@ -18320,7 +18320,7 @@
       let fechaTxt=new Date(leg0.kickoffISO).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
       let tituloEvento=pk.legs&&pk.legs.length>1?`Combinada · ${pk.legs.length} selecciones`:textoAlcanceLeg(leg0, leg0.homeName, leg0.awayName);
       return `
-        <div class="pick-finalizado" onclick="abrirDetallePick('${pk.id}')">
+        <div class="pick-finalizado"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}>
           <div class="pick-finalizado-info">
             <div class="pick-finalizado-linea1"><span>${tituloEvento}</span><span>${fechaTxt}</span></div>
             <div class="pick-finalizado-linea2"><span>${textoPronosticoPick(pk)}</span><b>${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</b></div>
@@ -18765,8 +18765,8 @@
         </div>
         <div class="modal-primaria">
           <div class="modal-primaria-box cuota"><div class="modal-primaria-label">Cuota</div><div class="modal-primaria-valor">${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</div></div>
-          <div class="modal-primaria-box"><div class="modal-primaria-label">Casa</div><div class="modal-primaria-valor" style="font-size:14px;">${pk.casa}</div></div>
-          <div class="modal-primaria-box"><div class="modal-primaria-label">Stake <button class="info-btn-mini" onclick="abrirInfoMetrica('stake')">ⓘ</button></div><div class="modal-primaria-valor">${pk.stake}</div></div>
+          ${pk.casa?`<div class="modal-primaria-box"><div class="modal-primaria-label">Casa</div><div class="modal-primaria-valor" style="font-size:14px;">${pk.casa}</div></div>`:""}
+          ${pk.stake?`<div class="modal-primaria-box"><div class="modal-primaria-label">Stake <button class="info-btn-mini" onclick="abrirInfoMetrica('stake')">ⓘ</button></div><div class="modal-primaria-valor">${pk.stake}</div></div>`:""}
         </div>
         ${pk.analisis?`
         <div class="modal-seccion">
