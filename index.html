@@ -18303,10 +18303,10 @@
               <div class="pick-primaria-label">Casa</div>
               <div class="pick-primaria-valor" style="font-size:14px;">${pk.casa}</div>
             </div>`:""}
-            ${pk.stake?`<div class="pick-primaria-box">
+            <div class="pick-primaria-box">
               <div class="pick-primaria-label">Stake <button class="info-btn-mini" onclick="event.stopPropagation(); abrirInfoMetrica('stake');">ⓘ</button></div>
-              <div class="pick-primaria-valor">${pk.stake}</div>
-            </div>`:""}
+              <div class="pick-primaria-valor">${pk.stake||1}</div>
+            </div>
           </div>
           <div class="pick-footer">
             <span class="pick-publicado">Publicado ${tiempoRelativo(pk.publicadoEn)}</span>
@@ -18766,7 +18766,7 @@
         <div class="modal-primaria">
           <div class="modal-primaria-box cuota"><div class="modal-primaria-label">Cuota</div><div class="modal-primaria-valor">${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</div></div>
           ${pk.casa?`<div class="modal-primaria-box"><div class="modal-primaria-label">Casa</div><div class="modal-primaria-valor" style="font-size:14px;">${pk.casa}</div></div>`:""}
-          ${pk.stake?`<div class="modal-primaria-box"><div class="modal-primaria-label">Stake <button class="info-btn-mini" onclick="abrirInfoMetrica('stake')">ⓘ</button></div><div class="modal-primaria-valor">${pk.stake}</div></div>`:""}
+          <div class="modal-primaria-box"><div class="modal-primaria-label">Stake <button class="info-btn-mini" onclick="abrirInfoMetrica('stake')">ⓘ</button></div><div class="modal-primaria-valor">${pk.stake||1}</div></div>
         </div>
         ${pk.analisis?`
         <div class="modal-seccion">
