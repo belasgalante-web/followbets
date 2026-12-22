@@ -52,7 +52,10 @@ exports.handler = async function (event) {
       if (!pinEsperado) {
         return respond(500, { error: "El servidor no tiene configurado TIPSTER_PIN. Agregalo en las variables de entorno de Netlify." });
       }
-      if (body.pin !== pinEsperado) {
+      // Desde 22/12 la tarea del bot de Telegram carga picks de tipsters externos con la clave de
+      // tareas (PROBABLES_KEY) en vez del PIN.
+      const conClave = process.env.PROBABLES_KEY && body.key === process.env.PROBABLES_KEY;
+      if (body.pin !== pinEsperado && !conClave) {
         return respond(401, { error: "PIN incorrecto." });
       }
 

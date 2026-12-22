@@ -18212,6 +18212,18 @@
     }
 
     function idTipster(pk){ return pk.tipster || "daniel"; }
+    // Tipsters externos (22/12): los carga la tarea del bot de Telegram con tipster "tg-…" y
+    // tipsterNombre; se suman a la lista fija.
+    function listaTipsters(){
+      let extra=[];
+      (tipsterPicks||[]).forEach(pk=>{
+        let id=idTipster(pk);
+        if(TIPSTERS.some(t=>t.id===id) || extra.some(t=>t.id===id)) return;
+        let nombre=pk.tipsterNombre||id;
+        extra.push({id, nombre, avatar:(nombre.replace(/[^\p{L}\p{N}]/gu,"")[0]||"?").toUpperCase()});
+      });
+      return TIPSTERS.concat(extra);
+    }
 
     function statsTipsterDe(picks){
       let resueltos=[];
@@ -18237,7 +18249,7 @@
     }
 
     function rankingTipsters(){
-      return TIPSTERS.map(t=>{
+      return listaTipsters().map(t=>{
         let picks=tipsterPicks.filter(pk=>idTipster(pk)===t.id);
         return Object.assign({}, t, statsTipsterDe(picks));
       }).sort((a,b)=>{
@@ -18271,7 +18283,7 @@
       let leg0=pk.legs?pk.legs[0]:pk;
       let fechaTxt=new Date(leg0.kickoffISO).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
       let horaTxt=new Date(leg0.kickoffISO).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
-      let autor=TIPSTERS.find(t=>t.id===idTipster(pk));
+      let autor=listaTipsters().find(t=>t.id===idTipster(pk));
       return `
         <div class="pick-card" onclick="abrirDetallePick('${pk.id}')">
           ${mostrarAutor && autor?`<div class="pick-autor-badge"><span class="pick-autor-avatar">${autor.avatar}</span><span class="pick-autor-nombre">${autor.nombre}</span></div>`:""}
@@ -18285,15 +18297,15 @@
           <div class="pick-primaria">
             <div class="pick-primaria-box cuota">
               <div class="pick-primaria-label">Cuota</div>
-              <div class="pick-primaria-valor">${Number(pk.cuota).toFixed(2)}</div>
+              <div class="pick-primaria-valor">${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</div>
             </div>
             <div class="pick-primaria-box">
               <div class="pick-primaria-label">Casa</div>
-              <div class="pick-primaria-valor" style="font-size:14px;">${pk.casa}</div>
+              <div class="pick-primaria-valor" style="font-size:14px;">${pk.casa||"—"}</div>
             </div>
             <div class="pick-primaria-box">
               <div class="pick-primaria-label">Stake <button class="info-btn-mini" onclick="event.stopPropagation(); abrirInfoMetrica('stake');">ⓘ</button></div>
-              <div class="pick-primaria-valor">${pk.stake}</div>
+              <div class="pick-primaria-valor">${pk.stake||"—"}</div>
             </div>
           </div>
           <div class="pick-footer">
@@ -18311,7 +18323,7 @@
         <div class="pick-finalizado" onclick="abrirDetallePick('${pk.id}')">
           <div class="pick-finalizado-info">
             <div class="pick-finalizado-linea1"><span>${tituloEvento}</span><span>${fechaTxt}</span></div>
-            <div class="pick-finalizado-linea2"><span>${textoPronosticoPick(pk)}</span><b>${Number(pk.cuota).toFixed(2)}</b></div>
+            <div class="pick-finalizado-linea2"><span>${textoPronosticoPick(pk)}</span><b>${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</b></div>
           </div>
           <div class="pick-finalizado-resultado ${cumple===true?"acierto":(cumple===false?"fallo":"anulada")}">${cumple===true?"✓":(cumple===false?"✕":"–")}</div>
         </div>`;
@@ -18320,7 +18332,7 @@
     function dpRenderTipPicker(){
       return `<div class="tip-picker">
         <button class="tip-pill${tipsterSeleccionado==='todos'?" activo":""}" onclick="dpCambiarTipsterSeleccionado('todos')"><span class="tip-pill-avatar">★</span>Todos</button>
-        ${TIPSTERS.map(t=>`<button class="tip-pill${tipsterSeleccionado===t.id?" activo":""}" onclick="dpCambiarTipsterSeleccionado('${t.id}')"><span class="tip-pill-avatar">${t.avatar}</span>${t.nombre}</button>`).join("")}
+        ${listaTipsters().map(t=>`<button class="tip-pill${tipsterSeleccionado===t.id?" activo":""}" onclick="dpCambiarTipsterSeleccionado('${t.id}')"><span class="tip-pill-avatar">${t.avatar}</span>${t.nombre}</button>`).join("")}
       </div>`;
     }
 
@@ -18752,7 +18764,7 @@
           }
         </div>
         <div class="modal-primaria">
-          <div class="modal-primaria-box cuota"><div class="modal-primaria-label">Cuota</div><div class="modal-primaria-valor">${Number(pk.cuota).toFixed(2)}</div></div>
+          <div class="modal-primaria-box cuota"><div class="modal-primaria-label">Cuota</div><div class="modal-primaria-valor">${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</div></div>
           <div class="modal-primaria-box"><div class="modal-primaria-label">Casa</div><div class="modal-primaria-valor" style="font-size:14px;">${pk.casa}</div></div>
           <div class="modal-primaria-box"><div class="modal-primaria-label">Stake <button class="info-btn-mini" onclick="abrirInfoMetrica('stake')">ⓘ</button></div><div class="modal-primaria-valor">${pk.stake}</div></div>
         </div>
@@ -20789,6 +20801,14 @@
           <button id="tgConectarBtn" style="${btn}">Conectar</button>
         </div>
         <div id="tgListo" style="display:none"><button id="tgDesconectar" style="${btn};background:var(--elev3,#22324A);color:var(--red,#FF5C74)">Desconectar Telegram</button></div>
+        <div style="border-top:1px solid var(--border,#243550);margin:18px 0 12px"></div>
+        <b style="font-size:17px">Bot de picks</b>
+        <p id="tgBotEstado" style="color:var(--text-dim,#9AA8BD);font-size:14px;margin:6px 0 12px">Revisando…</p>
+        <div id="tgBotForm" style="display:none">
+          <label style="font-size:13px;color:var(--text-dim,#9AA8BD)">Token que te dio @BotFather</label><input id="tgBotToken" autocapitalize="off" autocomplete="off" style="${est}">
+          <button id="tgBotConectar" style="${btn}">Conectar bot</button>
+        </div>
+        <a id="tgBotLink" style="display:none;${btn};text-align:center;text-decoration:none;box-sizing:border-box" target="_blank">Abrir el bot y vincular</a>
       </div>`;
       document.body.appendChild(caja);
       let $=id=>document.getElementById(id);
@@ -20796,6 +20816,19 @@
       let llamar=async(cuerpo)=>{let r=await fetch("/.netlify/functions/telegram",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...cuerpo,key:clave})});return r.json();};
       let ver=(paso)=>{["tgPaso1","tgPaso2","tgListo"].forEach(i=>$(i).style.display=i===paso?"block":"none");};
       $("tgCerrar").onclick=()=>caja.remove();
+      let botLlamar=async(cuerpo)=>{let r=await fetch("/.netlify/functions/telegram-bot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...cuerpo,key:clave})});return r.json();};
+      let botEstado=t=>{$("tgBotEstado").textContent=t;};
+      let botMostrar=(d)=>{
+        $("tgBotForm").style.display="none"; $("tgBotLink").style.display="none";
+        if(!d.configurado){ botEstado("Creá el bot con @BotFather y pegá acá el token."); $("tgBotForm").style.display="block"; }
+        else if(!d.vinculado){ botEstado(`Bot @${d.bot} listo. Falta vincularlo: tocá el botón y después "Iniciar".`); $("tgBotLink").href=d.link; $("tgBotLink").style.display="block"; }
+        else{ botEstado(`Bot @${d.bot} vinculado ✅ Reenviale los picks.`); $("tgBotForm").style.display="block"; $("tgBotConectar").textContent="Cambiar bot"; }
+      };
+      (async()=>{ try{ let d=await botLlamar({action:"estado"}); if(d.error){botEstado("Error: "+d.error);return;} botMostrar(d); }catch(e){botEstado("Sin conexión con el servidor.");} })();
+      $("tgBotConectar").onclick=async()=>{
+        botEstado("Conectando el bot…");
+        try{ let d=await botLlamar({action:"configurar",token:$("tgBotToken").value}); if(d.error){botEstado("Error: "+d.error);return;} botMostrar({configurado:true,bot:d.bot,vinculado:false,link:d.link}); }catch(e){botEstado("Sin conexión con el servidor.");}
+      };
       (async()=>{
         try{
           let d=await llamar({action:"estado"});
