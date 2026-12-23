@@ -3538,7 +3538,9 @@
     .tpa-podio > div{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; }
     .tpa-podio .nom{ font-size:13px; font-weight:700; margin-top:8px; text-align:center; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .tpa-podio .pct{ font-family:var(--font-display); font-size:22px; font-weight:800; }
-    .tpa-podio .roi{ font-size:11px; color:var(--text-faint); }
+    .tpa-podio .roi{ font-size:11px; color:var(--text-faint); text-align:center; }
+    .tpa-fila-sub{ font-size:11.5px; color:var(--text-faint); margin-top:2px; }
+    .tpa-rank-nota{ font-size:12.5px; color:var(--text-dim); margin:10px 2px 0; line-height:1.4; }
     .tpa-escalon{ width:100%; margin-top:8px; border-radius:14px 14px 0 0; display:flex; justify-content:center; padding-top:8px; font-family:var(--font-display); font-size:26px; font-weight:800; background:linear-gradient(var(--bg-elev3),var(--bg-elev1)); color:var(--text-dim); }
     .tpa-escalon.oro{ background:linear-gradient(var(--gold),var(--bg-elev1)); color:var(--navy); }
     .tpa-fila{ margin-top:10px; padding:12px 14px; border-radius:16px; background:var(--bg-elev1); display:flex; align-items:center; gap:10px; }
@@ -18483,7 +18485,7 @@
           <div class="tip-rank-info"><div class="tip-rank-nombre">${t.nombre}</div><div class="tip-rank-sub">${t.total} pick${t.total===1?"":"s"}</div></div>
           <div class="tip-rank-metricas">
             <div><div class="tip-rank-metrica-label">Acierto</div><div class="tip-rank-metrica-valor">${t.pctAcierto!==null?t.pctAcierto+"%":"—"}</div></div>
-            <div><div class="tip-rank-metrica-label">ROI</div><div class="tip-rank-metrica-valor ${t.roiPct!==null?(t.roiPct>=0?"green":"red"):""}">${t.roiPct!==null?(t.roiPct>=0?"+":"")+t.roiPct.toFixed(1)+"%":"—"}</div></div>
+            <div><div class="tip-rank-metrica-label">Yield</div><div class="tip-rank-metrica-valor ${t.roiPct!==null?(t.roiPct>=0?"green":"red"):""}">${t.roiPct!==null?(t.roiPct>=0?"+":"")+t.roiPct.toFixed(1)+"%":"—"}</div></div>
           </div>
         </div>`).join("");
     }
@@ -18839,9 +18841,25 @@
       res.sort((a,b)=>a.t-b.t);
       let pct=l=>l.length?Math.round(l.filter(x=>x.cumple).length/l.length*100):null;
       let hace30=Date.now()-30*86400000;
-      let st=statsTipsterDe(picks);
-      return {total:picks.length, resueltos:res.length, hist:pct(res), d30:pct(res.filter(x=>x.t>=hace30)), roi:st.roiPct, forma:res.slice(-10).map(x=>x.cumple)};
+      let r30=res.filter(x=>x.t>=hace30);
+      // 23/12 (Daniel): el ranking ordena por Yield (ganancia en unidades / unidades apostadas)
+      // del período elegido; % de acierto y cantidad de picks quedan como datos secundarios.
+      return {total:picks.length, resueltos:res.length, hist:pct(res), d30:pct(r30), per:{hist:tpaMetricas(res), d30:tpaMetricas(r30)}, forma:res.slice(-10).map(x=>x.cumple)};
     }
+    // Métricas de una lista de picks resueltos: n, % de acierto, unidades ganadas y Yield.
+    // Mismo cálculo que statsTipsterDe: un pick sin stake cuenta 1 u; sin cuota, gana 0.
+    const TPA_MIN_RANKING=3;
+    function tpaMetricas(lista){
+      let apost=0, gan=0, ok=0;
+      lista.forEach(({pk,cumple})=>{
+        let s=parseFloat(pk.stake)||1; apost+=s;
+        if(cumple){ ok++; gan+=s*((Number(pk.cuota)||1)-1); } else gan-=s;
+      });
+      return {n:lista.length, pct:lista.length?Math.round(ok/lista.length*100):null, u:gan, yld:apost?gan/apost*100:null};
+    }
+    const tpaSigno=v=>(v>=0?"+":"")+v.toFixed(1);
+    const tpaYld=v=>v===null?"—":tpaSigno(v)+"%";
+    const tpaYldCls=v=>v===null?"tpa-nd":(v>=0?"tpa-ok":"tpa-mal");
     function tpaAv(t, size, anillo){
       let c=tpaColor(t.id);
       let pal=(t.nombre||"?").replace(/[^\p{L}\p{N} ]/gu,"").trim().split(/\s+/).filter(Boolean);
@@ -18877,7 +18895,6 @@
       let fin=[];
       tipsterPicks.filter(pk=>idTipster(pk)===id).forEach(pk=>{ let r=evaluarPick(pk); if(r.finalizado) fin.push({pk, cumple:r.cumple}); });
       fin.sort((a,b)=>tpaKickUltimo(b.pk)-tpaKickUltimo(a.pk));
-      let roi=st.roi===null?"—":(st.roi>=0?"+":"")+st.roi.toFixed(1)+"%";
       document.getElementById("modalPerfilTipster").innerHTML=`
         <div class="modal-drag"></div>
         <div class="modal-header"><div></div><button class="modal-cerrar" onclick="cerrarPerfilTipster()">✕</button></div>
@@ -18886,7 +18903,7 @@
           <div><span>PICKS</span><b>${st.total}</b></div>
           <div><span>HISTÓRICO</span><b class="${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</b></div>
           <div><span>30 DÍAS</span><b class="${tpaPctCls(st.d30)}">${tpaPct(st.d30)}</b></div>
-          <div><span>ROI</span><b class="${st.roi===null?"tpa-nd":(st.roi>=0?"tpa-ok":"tpa-mal")}">${roi}</b></div>
+          <div><span>YIELD</span><b class="${tpaYldCls(st.per.hist.yld)}">${tpaYld(st.per.hist.yld)}</b></div>
         </div>
         <div class="tpa-hist-tit"><span>Historial</span><small>${fin.length} finalizado${fin.length===1?"":"s"}</small></div>
         ${fin.length?fin.map(({pk,cumple})=>dpFilaPickFinalizado(pk,cumple)).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">Todavía no tiene picks finalizados.</p>`}`;
@@ -18929,22 +18946,26 @@
       if(tipsterSubtab==='ranking'){
         html+=`<div class="tpa-chips">${[["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
         let clave=tipsterRankPeriodo==="30"?"d30":"hist";
-        let rk=tips.map(t=>Object.assign({}, t, tpaStats(t.id))).sort((a,b)=>{
-          if(a[clave]===null && b[clave]===null) return b.total-a.total;
-          if(a[clave]===null) return 1; if(b[clave]===null) return -1;
-          return b[clave]-a[clave] || (b.roi||0)-(a.roi||0);
-        });
-        let roiTxt=r=>r===null?"—":(r>=0?"+":"")+r.toFixed(1)+"%";
+        let todos=tips.map(t=>{ let st=tpaStats(t.id); return Object.assign({}, t, st, {m:st.per[clave]}); });
+        let rk=todos.filter(t=>t.m.n>=TPA_MIN_RANKING).sort((a,b)=>(b.m.yld-a.m.yld) || (b.m.u-a.m.u) || ((b.m.pct||0)-(a.m.pct||0)));
+        let enEval=todos.filter(t=>t.m.n<TPA_MIN_RANKING).sort((a,b)=>b.m.n-a.m.n || b.total-a.total);
+        let sub=m=>`${tpaSigno(m.u)} u · ${m.pct}% en ${m.n} pick${m.n===1?"":"s"}`;
+        html+=`<p class="tpa-rank-nota">Ordenado por <b>Yield</b>: lo que ganás por cada 100 apostados siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button></p>`;
         let resto=rk;
         if(rk.length>=3){
           let orden=[[rk[1],2,96],[rk[0],1,122],[rk[2],3,80]];
-          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${tpaPctCls(t[clave])}">${tpaPct(t[clave])}</div><div class="roi">ROI ${roiTxt(t.roi)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
+          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${tpaYldCls(t.m.yld)}">${tpaYld(t.m.yld)}</div><div class="roi">${sub(t.m)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
           resto=rk.slice(3);
         }
         html+=resto.map((t,i)=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">${rk.length>=3?i+4:i+1}</span>${tpaAv(t,34,false)}
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div style="margin-top:3px">${tpaForma(t.forma)}</div></div>
-          <div class="tpa-kv"><span>${tipsterRankPeriodo==="30"?"30 DÍAS":"HISTÓRICO"}</span><b class="${tpaPctCls(t[clave])}">${tpaPct(t[clave])}</b></div>
-          <div class="tpa-kv"><span>ROI</span><b class="${t.roi===null?"tpa-nd":(t.roi>=0?"tpa-ok":"tpa-mal")}">${roiTxt(t.roi)}</b></div></div>`).join("");
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-fila-sub">${sub(t.m)}</div><div style="margin-top:3px">${tpaForma(t.forma)}</div></div>
+          <div class="tpa-kv"><span>YIELD</span><b class="${tpaYldCls(t.m.yld)}">${tpaYld(t.m.yld)}</b></div></div>`).join("");
+        if(!rk.length) html+=`<p class="partido-liga" style="text-align:center;padding:1em 0;">Ningún tipster tiene todavía ${TPA_MIN_RANKING} picks resueltos ${tipsterRankPeriodo==="30"?"en los últimos 30 días":""}.</p>`;
+        if(enEval.length){
+          html+=`<div class="tpa-tit"><b>En evaluación</b><small>menos de ${TPA_MIN_RANKING} picks resueltos</small></div>`;
+          html+=enEval.map(t=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">–</span>${tpaAv(t,34,false)}
+            <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-fila-sub">${t.m.n} de ${TPA_MIN_RANKING} picks resueltos${t.m.n?` · ${tpaSigno(t.m.u)} u · ${t.m.pct}%`:""}</div></div></div>`).join("");
+        }
         cont.innerHTML=html;
         return;
       }
@@ -18969,7 +18990,7 @@
           <div class="tip-historial-item"><div class="tip-historial-label">Picks</div><div class="tip-historial-valor">${st.total}</div></div>
           <div class="tip-historial-item"><div class="tip-historial-label">Histórico</div><div class="tip-historial-valor ${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</div></div>
           <div class="tip-historial-item"><div class="tip-historial-label">30 días</div><div class="tip-historial-valor ${tpaPctCls(st.d30)}">${tpaPct(st.d30)}</div></div>
-          <div class="tip-historial-item"><div class="tip-historial-label">ROI</div><div class="tip-historial-valor ${st.roi===null?"":(st.roi>=0?"green":"red")}">${st.roi===null?"—":(st.roi>=0?"+":"")+st.roi.toFixed(1)+"%"}</div></div>
+          <div class="tip-historial-item"><div class="tip-historial-label">Yield</div><div class="tip-historial-valor ${tpaYldCls(st.per.hist.yld)}">${tpaYld(st.per.hist.yld)}</div></div>
         </div>
         <button class="tpa-ver-perfil" onclick="abrirPerfilTipster('${tipsterSeleccionado}')">Ver historial ›</button>`;
       }
