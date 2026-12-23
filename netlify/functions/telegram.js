@@ -116,8 +116,21 @@ exports.handler = async function (event) {
       return respond(200, { ok: true });
     }
     if (action === "pendientes") {
-      const lista = (await store.get("seguidos", { type: "json" }).catch(() => null)) || [];
+      let lista = (await store.get("seguidos", { type: "json" }).catch(() => null)) || [];
       const dialogos = (await client.getDialogs({ limit: 200 })).filter(d => d.isChannel);
+      // 22/12: se siguen TODOS los canales a los que está unido Daniel. Un canal nuevo se suma
+      // solo (desde su último mensaje, sin levantar lo viejo) y uno que dejó se saca.
+      let cambio = false;
+      for (const d of dialogos) {
+        if (!lista.some(x => x.id === String(d.id))) {
+          const [ult] = await client.getMessages(d.entity, { limit: 1 });
+          lista.push({ id: String(d.id), titulo: d.title, ultimo: ult ? ult.id : 0, sumado: new Date().toISOString() });
+          cambio = true;
+        }
+      }
+      const antes = lista.length;
+      lista = lista.filter(x => dialogos.some(d => String(d.id) === x.id));
+      if (cambio || lista.length !== antes) await store.setJSON("seguidos", lista);
       const out = [];
       for (const c of lista) {
         const d = dialogos.find(x => String(x.id) === c.id);
