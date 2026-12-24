@@ -9,7 +9,7 @@ const { connectLambda, getStore } = require("@netlify/blobs");
 const { generarDia, resolverResultados, leerDia, VERSION } = require("./lib/seguras-generar");
 const { fechaArgentina } = require("./lib/seguras-comun");
 const { leerExtra, resolverExtra, VERSION: VERSION_EXTRA } = require("./lib/bankers-extra");
-const { leerBacktestNfl, esperadoNfl } = require("./lib/seguras-backtest-nfl");
+const { leerBacktestNfl, esperadoNfl, pasa } = require("./lib/seguras-backtest-nfl");
 
 exports.handler = async function (event) {
   connectLambda(event);
@@ -60,11 +60,18 @@ exports.handler = async function (event) {
     if (params.solo === "nfl-equipos") {
       const lineas = doc ? Object.values(doc.partidos).filter(p => p.info.deporte === "nfl").flatMap(p => p.candidatos.map(c => {
         const e = esperadoNfl(btNfl, c), lado = c.equipo === "total" ? "Total" : (c.equipo === "home" ? p.info.home : p.info.away).nombre;
-        return `${p.info.home.nombre} – ${p.info.away.nombre} · ${lado} +${c.linea} · ${c.n}/${c.t} · ${c.etiqueta} · ${e ? `${Math.round(e.ok / e.t * 100)}% (${e.t})${e.conRival ? " con rival" : ""}${e.ok / e.t < 0.8 ? " · SE OCULTA" : ""}` : "sin histórico"}`;
+        return `${p.info.home.nombre} – ${p.info.away.nombre} · ${lado} +${c.linea} · ${c.n}/${c.t} · ${c.etiqueta} · ${e ? `${Math.round(e.ok / e.t * 100)}% (${e.t})${e.conRival ? " con rival" : ""}${pasa(e) ? "" : " · SE OCULTA"}` : "sin histórico"}`;
       })) : [];
       const comb = {};
       Object.entries((btNfl && btNfl.comb) || {}).sort().forEach(([k, [ok, t]]) => { comb[k] = `${Math.round(ok / t * 100)}% (${t})`; });
-      return responder(200, { generado: btNfl && btNfl.generado, partidos: btNfl && btNfl.partidos, lineasHistoricas: btNfl && btNfl.lineas, hoy: lineas, comb });
+      // Líneas históricas que la app habría mostrado (% esperado >= 80) y cuántas se cumplieron.
+      const lados = ["local", "visitante", "total"], quedan = {};
+      ((btNfl && btNfl.filas) || []).forEach(([dia, lado, teamId, ok, n, t, etq]) => {
+        const e = esperadoNfl(btNfl, { equipo: ["home", "away", "total"][lado], n, t, etiqueta: ["resp", "neu", "contra", "sin"][etq] });
+        const a = quedan[lados[lado]] || (quedan[lados[lado]] = { lineas: 0, seMuestran: 0, cumplidasDeLasQueSeMuestran: 0 });
+        a.lineas++; if (pasa(e)) { a.seMuestran++; a.cumplidasDeLasQueSeMuestran += ok; }
+      });
+      return responder(200, { generado: btNfl && btNfl.generado, partidos: btNfl && btNfl.partidos, lineasHistoricas: btNfl && btNfl.lineas, hoy: lineas, quedan, comb });
     }
     if (!doc && !extra) return responder(200, { fecha, completo: true, items: [], resumen: { ok: 0, ko: 0, total: 0 } });
     // Si ya se usó buena parte del tiempo armando la lista, los resultados quedan para el próximo pedido.

@@ -67,8 +67,7 @@ async function backtestNfl() {
       const ok = real > c.linea ? 1 : 0, etq = ETQ[c.etiqueta] === undefined ? 3 : ETQ[c.etiqueta];
       filas.push([Math.floor(p.ts / 86400000), lado, lado === 0 ? p.homeId : lado === 1 ? p.awayId : 0, ok, c.n, c.t, etq]);
       const r = rachaDe(c.n, c.t);
-      sumar(`${lado}|${r}|${etq}`, ok);
-      sumar(`${lado}|${r}|*`, ok);
+      [[r, etq], [r, "*"], ["*", etq], ["*", "*"]].forEach(([rr, e]) => sumar(`${lado}|${rr}|${e}`, ok));
     }
   }
   const out = { generado: new Date().toISOString(), partidos: partidos.length, lineas: filas.length, filas, comb };
@@ -80,17 +79,18 @@ async function leerBacktestNfl() {
   return getStore("seguras").get(CLAVE, { type: "json" }).catch(() => null);
 }
 
-// % esperado de una línea de equipo de NFL: misma racha y lado; con el tipo de rival si hay 30+
-// casos, si no sin él. null si no hay histórico.
+// % esperado de una línea de equipo de NFL: misma racha, lado y tipo de rival; si no hay 30+ casos
+// se va generalizando (sin rival, después cualquier racha). null si no hay histórico.
 function esperadoNfl(bt, c) {
   if (!bt || !bt.comb) return null;
   const lado = c.equipo === "home" ? 0 : c.equipo === "away" ? 1 : 2, r = rachaDe(c.n, c.t);
   const etq = ETQ[c.etiqueta] === undefined ? 3 : ETQ[c.etiqueta];
-  for (const [e, conRival] of [[etq, true], ["*", false]]) {
-    const a = bt.comb[`${lado}|${r}|${e}`];
+  for (const [rr, e, conRival] of [[r, etq, true], [r, "*", false], ["*", etq, true], ["*", "*", false]]) {
+    const a = bt.comb[`${lado}|${rr}|${e}`];
     if (a && a[1] >= MINIMO_CASOS) return { ok: a[0], t: a[1], conRival };
   }
   return null;
 }
+const pasa = e => !!e && Math.round(e.ok / e.t * 100) >= 80; // mismo redondeo que la app
 
-module.exports = { backtestNfl, leerBacktestNfl, esperadoNfl };
+module.exports = { backtestNfl, leerBacktestNfl, esperadoNfl, pasa };
