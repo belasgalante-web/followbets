@@ -3936,6 +3936,7 @@
     .ln-linea span{ position:absolute; right:0; top:-11px; background:var(--gold); color:#2A1C00; font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:6px; }
     .ln-eje{ display:flex; gap:4px; margin:7px 44px 0 0; }
     .ln-eje span{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; }
+    .ln-eje u{ writing-mode:vertical-rl; transform:rotate(180deg); height:82px; margin:3px 0 1px; text-align:right; text-decoration:none; font-size:11px; line-height:1.1; font-weight:600; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* tenis: apellido del rival, en vertical */
     .ln-eje small{ font-size:9px; color:var(--text-faint); font-weight:600; white-space:nowrap; }
     .ln-eje-escudo{ width:15px; height:15px; object-fit:contain; }
     .ln-eje em{ width:12px; height:12px; border-radius:50%; background:var(--bg-elev3); display:block; }
@@ -10362,7 +10363,7 @@
         }
         return `<div class="ln-barra"${i.onclick?` onclick="${i.onclick}"`:""}>${pocos?`<b style="color:${i.partes?colorNum:"var(--text)"}">${lnFmt(i.valor)}</b>`:""}${cuerpo}</div>`;
       }).join("");
-      let eje=items.map(i=>`<span>${i.logo?`<img src="${i.logo}" alt="" class="ln-eje-escudo${i.marca?" "+i.marca:""}">`:`<em></em>`}${pocos?`<small>${i.fecha}</small>`:""}</span>`).join("");
+      let eje=items.map(i=>`<span>${i.logo?`<img src="${i.logo}" alt="" class="ln-eje-escudo${i.marca?" "+i.marca:""}">`:`<em></em>`}${i.nombre?`<u>${i.nombre}</u>`:""}${pocos?`<small>${i.fecha}</small>`:""}</span>`).join("");
       return `<div class="ln-grafico">
         <div class="ln-linea" style="top:${yLinea.toFixed(1)}px;"><span>+${lnFmt(linea)}</span></div>
         <div class="ln-barras" style="height:${alto}px;">${barras}</div>
@@ -13466,6 +13467,8 @@
         <p class="ln-nota" style="margin-top:12px;">C: carreras · H: hits · E: errores${!vivo && actual<9?` · Partido de ${actual} entradas`:""}</p>`;
     }
     // ---------- Tenis ----------
+    // Apellido para los gráficos: "C. Alcaraz" → "Alcaraz". En los demás deportes no se muestra (alcanza el escudo).
+    function tenisApellido(t){ return t && esTenisId(t.id) ? String(t.name||"").replace(/^\S{1,6}\.\s+/,"") : ""; }
     function tenisEsATP(f){ return f.league.id==='basquet-atp'; }
     // Grand Slam = cuadro principal (la clasificación no cuenta). En ATP coincide con los partidos a 5 sets.
     function tenisEsGS(f){ return /^(Australian Open|Roland Garros|French Open|Wimbledon|US Open) · /.test(f.league.name||"") && f._nba.ronda!=="Clasificación"; }
@@ -13734,7 +13737,7 @@
       if(!serie.length) return html+nbaMensaje("No hay datos con estos filtros.");
       let valores=serie.map(x=>dpLnContar==='favor'?x.favor:(dpLnContar==='contra'?x.contra:x.favor+x.contra));
       if(dpLnLinea===null) dpLnLinea=lnLineaAuto(valores);
-      let items=serie.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.fecha), onclick:`abrirDetallePartido('${x.fixtureId}', true)`}));
+      let items=serie.map((x,i)=>({valor:valores[i], logo:x.rival.logo, nombre:tenisApellido(x.rival), fecha:lnFechaCorta(x.fecha), onclick:`abrirDetallePartido('${x.fixtureId}', true)`}));
       return html+`<div class="ln-card">${nbaCabeceraLinea(dpLnLinea, valores.filter(v=>v>dpLnLinea).length, valores.length, 'dpLnPaso', 'por encima')}
           ${lnBarrasHtml(items, dpLnLinea)}${nbaResumenSerie(valores, dpLnLinea)}</div>
         ${nbaEscalera("Todas las líneas", valores, dpLnLinea, 'dpLnElegirLinea')}
@@ -13767,12 +13770,12 @@
         if(!serie.length) return html+nbaMensaje("No hay datos de este mercado en los cruces.");
         let totales=serie.map(x=>x.local+x.visitante);
         if(dpH2HLinea===null) dpH2HLinea=lnLineaAuto(totales);
-        let items=serie.map(x=>{ let d=new Date(x.f.fixture.date); return {valor:x.local+x.visitante, partes:[{v:x.local,color:"var(--gold)"},{v:x.visitante,color:"var(--blue)"}],
-          logo:(esTenisId(H.id) && x.f.goals.away>x.f.goals.home?x.f.teams.away:x.f.teams.home).logo, fecha:String(d.getMonth()+1).padStart(2,'0')+"/"+String(d.getFullYear()).slice(2), onclick:`abrirDetallePartido('${x.f.fixture.id}', true)`}; });
+        let items=serie.map(x=>{ let d=new Date(x.f.fixture.date), quien=esTenisId(H.id) && x.f.goals.away>x.f.goals.home?x.f.teams.away:x.f.teams.home; return {valor:x.local+x.visitante, partes:[{v:x.local,color:"var(--gold)"},{v:x.visitante,color:"var(--blue)"}],
+          logo:quien.logo, nombre:tenisApellido(quien), fecha:String(d.getMonth()+1).padStart(2,'0')+"/"+String(d.getFullYear()).slice(2), onclick:`abrirDetallePartido('${x.f.fixture.id}', true)`}; });
         let prom=(nom,vals,col)=>`<div><div class="ln-lbl">${nom.toUpperCase()}</div><b${col?` style="color:${col};"`:""}>${dpPromedio(vals).toFixed(1)}</b></div>`;
         return html+`<div class="ln-card">${nbaCabeceraLinea(dpH2HLinea, totales.filter(v=>v>dpH2HLinea).length, totales.length, 'dpH2HPaso', 'cruces por encima')}
             ${lnBarrasHtml(items, dpH2HLinea, {alto:150})}
-            <div class="ln-leyenda"><span><i style="background:var(--gold);"></i>${H.name}</span><span><i style="background:var(--blue);"></i>${V.name}</span><span>${esTenisId(H.id)?"Bandera = quién ganó":"Escudo = quién fue local"}</span></div>
+            <div class="ln-leyenda"><span><i style="background:var(--gold);"></i>${H.name}</span><span><i style="background:var(--blue);"></i>${V.name}</span><span>${esTenisId(H.id)?"Abajo, quién ganó":"Escudo = quién fue local"}</span></div>
             <div class="ln-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">${prom(H.name,serie.map(x=>x.local),"var(--gold)")}${prom(V.name,serie.map(x=>x.visitante),"var(--blue)")}${prom("Total",totales)}</div></div>
           ${nbaEscalera("Todas las líneas (total)", totales, dpH2HLinea, 'dpH2HElegirLinea')}${notaDeporte(H.id)}`;
       }
@@ -16288,7 +16291,7 @@
       let arriba=valores.filter(v=>v>linea).length;
       let pct=Math.round(arriba/valores.length*100);
       let prom=valores.reduce((x,y)=>x+y,0)/valores.length;
-      let items=serie.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.fecha), onclick:`abrirDesdeEquipo('${x.fixtureId}')`}));
+      let items=serie.map((x,i)=>({valor:valores[i], logo:x.rival.logo, nombre:tenisApellido(x.rival), fecha:lnFechaCorta(x.fecha), onclick:`abrirDesdeEquipo('${x.fixtureId}')`}));
       let color=pct>=50?"var(--menta-ink)":"#FF8A9C";
       html+=`<div class="ln-card">
         <div class="ln-cabecera">
