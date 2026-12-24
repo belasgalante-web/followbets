@@ -20416,8 +20416,8 @@
       return null;
     }
     // Solo se muestran (y solo cuentan en los resúmenes) las líneas con % esperado de 80% o
-    // más (Daniel, 20/12/2026). Fútbol sin histórico suficiente: no se muestra. NFL todavía
-    // no tiene histórico: se muestra.
+    // más (Daniel, 20/12/2026). Fútbol sin histórico suficiente: no se muestra. Equipos de NFL:
+    // el % viene del servidor (bt:nfl, 24/12/2026); si todavía no hay histórico, se muestra.
     const SEG_UMBRAL_ESPERADO=80;
     function segPasaEsperado(it, st){
       if(it.partido.deporte==="nfl" && !it.esp) return true;
