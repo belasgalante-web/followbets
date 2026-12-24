@@ -15,7 +15,7 @@ comportamiento de producción.
 
 ## Inventario de diagnósticos (netlify/functions/diagnostico-*.js)
 
-- **diagnostico-basquet-ligas.js** — plan, ligas, partidos del día y estadísticas de equipo de API-Basketball (mismo proveedor, suscripción aparte). `?fecha=&ligas=1`, `?partido=`, `?catalogo=texto`
+- **diagnostico-basquet-ligas.js** — plan, ligas, partidos del día y estadísticas de equipo de API-Basketball (mismo proveedor, suscripción aparte). `?fecha=&ligas=1`, `?partido=`, `?catalogo=texto`, `?liga=&temporada=`
 - **diagnostico-buscar-copas.js** — busca IDs de copas (`type:"Cup"`) por nombre de país. `?q=Brazil,France,...`
 - **diagnostico-buscar-ligas.js** — busca IDs exactos de ligas por nombre. `?q=Brasil,Ligue 1,...`
 - **diagnostico-buscar-partido.js** — busca un equipo puntual entre todos los partidos de un día. `?date=&equipo=`
@@ -96,7 +96,8 @@ comportamiento de producción.
   plan GRATIS: 100 pedidos por día y solo ayer/hoy/mañana (ids desde 2.000.000.000). Nunca agregar pedidos
   sin pasar por `pedirApi`, que lleva la cuenta (`?action=estado`).
   Historial y clubes del buscador se arman con lo que va apareciendo desde el 23/12/2026. En sus estadísticas
-  los tiros de campo vienen sin los triples: `estadisticasApi` los suma. Sin jugadores, por decisión de Daniel.
+  los tiros de campo vienen sin los triples: `estadisticasApi` los suma. Sin jugadores, por decisión de Daniel. APAGADAS desde el
+  24/12/2026 (`MOSTRAR_LIGAS_API`): no se muestra ninguna liga sin historial.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara

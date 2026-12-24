@@ -9,6 +9,12 @@ exports.handler = async function (event) {
   const pedir = async r => (await fetch(BASE + r, { headers: h })).json();
   const salir = o => ({ statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(o) });
   if (p.catalogo) { const d = await pedir("/leagues"); return salir((d.response || []).filter(l => new RegExp(p.catalogo, "i").test(`${l.country.name} ${l.name}`)).map(l => `${l.id} ${l.country.name} · ${l.name} ${Math.max(...l.seasons.map(s => parseInt(s.season, 10)))}`)); }
+  // ?liga=18&temporada=2025-2026: cuántos partidos de una temporada entera da el plan actual (un pedido).
+  if (p.liga) {
+    const d = await pedir(`/games?league=${Number(p.liga)}&season=${encodeURIComponent(p.temporada || "")}`), r = d.response || [], g = r[r.length - 1];
+    return salir({ errores: d.errors, total: r.length, terminados: r.filter(x => ["FT", "AOT"].includes(x.status.short)).length, conCuartos: r.filter(x => x.scores.home.quarter_1 !== null).length,
+      desde: r[0] && r[0].date, hasta: g && g.date, idMedio: r.length && r[Math.floor(r.length / 2)].id });
+  }
   if (p.partido) return salir(await pedir(`/games/statistics/teams?id=${p.partido}`));
   const fecha = p.fecha || new Date().toISOString().slice(0, 10);
   const [estado, ligas, partidos] = await Promise.all([pedir("/status"), p.ligas ? pedir("/leagues") : null, pedir(`/games?date=${fecha}&timezone=America/Argentina/Buenos_Aires`)]);

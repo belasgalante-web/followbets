@@ -13174,13 +13174,13 @@
       }catch(e){ return; }
       if(ligasFavoritas.has(LIGA_NBA_ID)){ ligasFavoritas.add(LIGA_NCAA_ID); guardarEstado(); }
     }
-    // Lo mismo con las que Daniel puso primeras: Euroliga, FIBA, España y Argentina.
+    // Lo mismo con Euroliga y EuroCup.
     function basquetMarcarOtrasPrimeraVez(){
       try{
         if(localStorage.getItem('rt_basquet_otras_estreno')) return;
         localStorage.setItem('rt_basquet_otras_estreno','1');
       }catch(e){ return; }
-      if(ligasFavoritas.has(LIGA_NBA_ID)){ ['euroliga','api-281','api-282','api-197','api-192','api-202','api-299','api-117','api-119','api-18'].forEach(k=>ligasFavoritas.add('basquet-'+k)); guardarEstado(); }
+      if(ligasFavoritas.has(LIGA_NBA_ID)){ ['euroliga','eurocup'].forEach(k=>ligasFavoritas.add('basquet-'+k)); guardarEstado(); }
     }
 
     // ---------- Ficha de partido ----------
@@ -17141,13 +17141,9 @@
     // misma forma geográfica: fútbol usa el agrupado real por continente (reutilizando
     // ligasUnicas()); fútbol americano, al tener un solo país, es directamente un único bloque.
     // Mismos ids que netlify/functions/lib/basquet-ligas-comun.js (LIGAS_API).
-    const BASQUET_SELECTOR=[
-      ['Europa','eu',[['euroliga','Euroliga'],['eurocup','EuroCup'],['api-202','Champions FIBA'],['api-201','FIBA Europe Cup'],['api-197','EuroBasket']]],
-      ['Internacional',null,[['api-281','Mundial'],['api-282','AmeriCup'],['api-192','Juegos Olímpicos'],['api-299','Champions FIBA Américas'],['api-280','Copa Intercontinental'],['api-414','Liga Sudamericana']]],
-      ['España','es',[['api-117','Liga ACB'],['api-119','Copa del Rey'],['api-118','Supercopa']]], ['Argentina','ar',[['api-18','Liga Nacional'],['api-22','Super 20'],['api-180','Supercopa']]],
-      ['Turquía','tr',[['api-104','Süper Lig']]], ['Grecia','gr',[['api-45','Basket League']]], ['Italia','it',[['api-52','Lega A'],['api-143','Coppa Italia']]],
-      ['Francia','fr',[['api-2','LNB']]], ['Brasil','br',[['api-26','NBB']]], ['Uruguay','uy',[['api-110','Liga Uruguaya']]]
-    ];
+    // Solo ligas con historial. Las demás (FIBA y nacionales) están apagadas en basquet-ligas.js
+    // (MOSTRAR_LIGAS_API); sus claves son 'api-'+id de LIGAS_API en lib/basquet-ligas-comun.js.
+    const BASQUET_SELECTOR=[['Europa','eu',[['euroliga','Euroliga'],['eurocup','EuroCup']]]];
     function construirArbolLigas(deporteId){
       if(deporteId==='futbol'){
         let ligas=ligasUnicas();
