@@ -20,6 +20,11 @@ exports.handler = async function (event) {
     const d = await pedir(`/games?h2h=${p.h2h}`), r = d.response || [];
     return salir({ errores: d.errors, total: r.length, partidos: r.map(g => `${g.id} ${g.date.slice(0, 10)} ${g.league.name} ${g.league.season} ${g.status.short} ${g.scores.home.total}-${g.scores.away.total} C1 ${g.scores.home.quarter_1}`) });
   }
+  // ?equipos=18&temporada=2026-2027: equipos de una liga y si la tabla está abierta (dos pedidos).
+  if (p.equipos) {
+    const q = `league=${Number(p.equipos)}&season=${encodeURIComponent(p.temporada || "")}`, [e, t] = await Promise.all([pedir(`/teams?${q}`), pedir(`/standings?${q}`)]);
+    return salir({ errores: [e.errors, t.errors], equipos: (e.response || []).map(x => `${x.id} ${x.name}`), tabla: (t.response || []).flat().map(x => `${x.team.id} ${x.team.name} ${x.games && x.games.played}`) });
+  }
   if (p.partido) return salir(await pedir(`/games/statistics/teams?id=${p.partido}`));
   const fecha = p.fecha || new Date().toISOString().slice(0, 10);
   const [estado, ligas, partidos] = await Promise.all([pedir("/status"), p.ligas ? pedir("/leagues") : null, pedir(`/games?date=${fecha}&timezone=America/Argentina/Buenos_Aires`)]);
