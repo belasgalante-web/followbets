@@ -12820,8 +12820,13 @@
 
     function esPartidoBasquet(){ return !!(dpDatos && dpDatos._deporte==='basquet'); }
     function nbaIdApi(id){ return Number(String(id).replace('basquet-','')); }
-    async function nbaPedir(qs){
+    // Si el servicio contesta con error se reintenta una vez sola antes de avisar.
+    async function nbaPedir(qs, segundoIntento){
       let resp=await fetchConReintento(`${FUNCION_NBA}?${qs}`,{cache:"no-store"});
+      if(resp.status>=500 && !segundoIntento){
+        await new Promise(r=>setTimeout(r,800));
+        return nbaPedir(qs, true);
+      }
       let data=await resp.json();
       if(data.error) throw new Error(data.error);
       return data;
