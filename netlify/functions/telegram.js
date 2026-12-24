@@ -20,7 +20,8 @@
 //   POST {action:"seguir", key, canales:[id,…]}  → los guarda con el cursor en el último mensaje
 //        actual (no levanta lo viejo). canales:"todos" = todos los canales a los que está unido.
 //   POST {action:"pendientes", key}              → mensajes nuevos (más viejos primero) de cada canal
-//        seguido: {canales:[{id,titulo,mensajes:[…]}]}
+//        seguido: {canales:[{id,titulo,mensajes:[…]}]}. Un canal al que Daniel se unió y que todavía
+//        no estaba en la lista se suma solo, levantando los mensajes de HOY (desde 00:00 de Buenos Aires).
 //   POST {action:"marcar", key, canal:id, ultimo:msgId} → avanza el cursor de ese canal
 //   GET  ?action=seguidos&key=                   → la lista con sus cursores
 const { getStore, connectLambda } = require("@netlify/blobs");
@@ -119,12 +120,22 @@ exports.handler = async function (event) {
       let lista = (await store.get("seguidos", { type: "json" }).catch(() => null)) || [];
       const dialogos = (await client.getDialogs({ limit: 200 })).filter(d => d.isChannel);
       // 22/12: se siguen TODOS los canales a los que está unido Daniel. Un canal nuevo se suma
-      // solo (desde su último mensaje, sin levantar lo viejo) y uno que dejó se saca.
+      // solo y uno que dejó se saca.
+      // 23/12: el canal nuevo arranca con el cursor al comienzo del DÍA (00:00 hora de Buenos
+      // Aires), así se levantan los picks de hoy publicados antes de unirse. Los de partidos que
+      // ya empezaron los descarta la tarea horaria. Lo anterior a hoy no se levanta.
       let cambio = false;
+      const nuevos = new Set();
+      const inicioDia = Math.floor(Date.parse(new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10) + "T00:00:00-03:00") / 1000);
       for (const d of dialogos) {
         if (!lista.some(x => x.id === String(d.id))) {
-          const [ult] = await client.getMessages(d.entity, { limit: 1 });
-          lista.push({ id: String(d.id), titulo: d.title, ultimo: ult ? ult.id : 0, sumado: new Date().toISOString() });
+          const recientes = await client.getMessages(d.entity, { limit: 100 });
+          const previo = recientes.find(m => m.date < inicioDia); // vienen del más nuevo al más viejo
+          let ultimo = 0;
+          if (previo) ultimo = previo.id;
+          else if (recientes.length) ultimo = recientes[recientes.length - 1].id - 1; // >100 hoy: desde el más viejo traído
+          lista.push({ id: String(d.id), titulo: d.title, ultimo, sumado: new Date().toISOString() });
+          nuevos.add(String(d.id));
           cambio = true;
         }
       }
@@ -135,7 +146,7 @@ exports.handler = async function (event) {
       for (const c of lista) {
         const d = dialogos.find(x => String(x.id) === c.id);
         if (!d) { out.push({ id: c.id, titulo: c.titulo, error: "ya no estás unido" }); continue; }
-        const msgs = await client.getMessages(d.entity, { limit: 40, minId: c.ultimo || 0 });
+        const msgs = await client.getMessages(d.entity, { limit: nuevos.has(c.id) ? 100 : 40, minId: c.ultimo || 0 });
         out.push({ id: c.id, titulo: c.titulo, mensajes: msgs.reverse().map(m => ({ id: m.id, fecha: new Date(m.date * 1000).toISOString(), texto: m.message || "", foto: !!(m.media && (m.media.photo || (m.media.document && /image/.test(m.media.document.mimeType || "")))), grupo: m.groupedId ? String(m.groupedId) : null })) });
       }
       return respond(200, { canales: out });
