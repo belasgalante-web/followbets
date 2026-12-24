@@ -16981,7 +16981,8 @@
         let f = usoRango==='hoy' ? hoy : (usoDiaElegido||hoy);
         return {fechas:[f], previas:[usoMasDias(f,-1)], porHora:true,
           titulo: usoRango==='hoy' ? 'hoy' : usoDiaTxt(f)+(f===hoy?' (hoy)':''),
-          vsTxt: usoRango==='hoy' ? 'vs ayer' : 'vs día anterior'};
+          vsTxt: usoRango==='hoy' ? 'vs ayer' : 'vs día anterior', prevTxt: usoRango==='hoy' ? 'ayer' : 'día anterior',
+          antesTxt: usoRango==='hoy' ? 'antes de hoy' : 'antes de ese día'};
       }
       if(usoRango==='anio'){
         let [ay,am]=hoy.split('-').map(Number);
@@ -16991,13 +16992,14 @@
           for(let d=new Date(ini); d.getMonth()===ini.getMonth(); d.setDate(d.getDate()+1)){ let f=usoFecha(d); if(f<=hoy) fechas.push(f); }
           baldes.push({corto:`${USO_MESES[ini.getMonth()]}`, largo:`${USO_MESES_LARGO[ini.getMonth()]} ${ini.getFullYear()}${i===0?' (en curso)':''}`, fechas});
         }
-        return {fechas:baldes.flatMap(b=>b.fechas), previas:[], baldes, porHora:false, titulo:'últimos 12 meses', vsTxt:''};
+        return {fechas:baldes.flatMap(b=>b.fechas), previas:[], baldes, porHora:false, titulo:'últimos 12 meses', vsTxt:'', prevTxt:'', antesTxt:'antes de estos 12 meses'};
       }
       let n = usoRango==='30' ? 30 : 7;
       let fechas=rango(n,hoy);
       let baldes=fechas.map(f=>({corto:usoCorto(f), largo:usoDiaTxt(f)+(f===hoy?' (hoy)':''), fechas:[f]}));
       return {fechas, previas:rango(n,usoMasDias(hoy,-n)), baldes, porHora:false,
-        titulo:`últimos ${n} días`, vsTxt:`vs ${n} días anteriores`};
+        titulo:`últimos ${n} días`, vsTxt:`vs ${n} días anteriores`, prevTxt: n===7 ? 'semana anterior' : '30 días anteriores',
+        antesTxt:`antes de estos ${n} días`};
     }
 
     // Ranking de un grupo sobre un conjunto de días. "nombreDe" junta claves (ej. país → continente).
@@ -17103,7 +17105,10 @@
         </div>`;
 
       let delta=(a,b)=>{
-        if(!prev || !b) return '';
+        if(!prev) return '';
+        // Con pocos dispositivos en el período anterior el porcentaje engaña (2 → 206 da +10200%):
+        // debajo de 20 se muestra el número de antes.
+        if(b<20) return `<span class="uso-kpi-sub">${per.prevTxt}: ${b}</span>`;
         let p=Math.round((a-b)/b*100);
         return `<span class="uso-kpi-sub" style="color:${p>=0?'var(--green)':'var(--red)'};">${p>=0?'+':''}${p}% ${per.vsTxt}</span>`;
       };
@@ -17200,8 +17205,9 @@
       document.getElementById("estadisticasUsoContenido").innerHTML=`
         <div class="uso-kpis">
           ${kpi('Dispositivos', tot.devs.size, 'únicos', prev?delta(tot.devs.size, prev.devs.size)||'<span class="uso-kpi-sub">únicos</span>':'')}
-          ${kpi('Nuevos', tot.nuevos, '', `<span class="uso-kpi-sub" style="color:var(--green);">${(tot.nuevosApp||tot.nuevosNav)?`${tot.nuevosNav} navegador · ${tot.nuevosApp} app`:'entraron por 1ª vez'}</span>`)}
-          ${kpi('Volvieron', tot.volvieron, 'ya habían entrado antes')}
+          ${kpi('Nuevos', tot.nuevos, '', `<span class="uso-kpi-sub" style="color:var(--green);">nunca habían entrado</span>${
+            (tot.nuevosApp||tot.nuevosNav) ? `<span class="uso-kpi-sub">${(tot.nuevosApp+tot.nuevosNav)===tot.nuevos?'':`desde el ${desdeNuevos}: `}${tot.nuevosNav} navegador · ${tot.nuevosApp} app</span>`:''}`)}
+          ${kpi('Volvieron', tot.volvieron, `ya habían entrado ${(!per.porHora && usoSel!==null) ? (usoRango==='anio'?'antes de ese mes':'antes de ese día') : per.antesTxt}`)}
           ${kpi('Visitas', tot.vis, tot.devs.size?`${(tot.vis/tot.devs.size).toFixed(1).replace('.',',')} por dispositivo`:'aperturas de la app')}
         </div>
 
