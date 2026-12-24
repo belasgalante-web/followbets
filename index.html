@@ -19468,7 +19468,15 @@
     }
     function textoPronosticoLeg(pk){
       if(!pk.categoria || pk.categoria==='linea' || pk.categoria==='jugador'){
-        return `${pk.label} · ${pk.direccion==='mas'?'Más de':'Menos de'} ${pk.meta}`;
+        // 24/12: en una línea de un solo equipo, el equipo va en el pronóstico ("Goles
+        // Trabzonspor · Más de 3.5") y arriba se muestra el partido completo, con el rival.
+        let eq='';
+        if(pk.categoria==='linea' && (pk.alcance==='local' || pk.alcance==='visitante')){
+          let loc=pk.alcance==='local', n=loc?pk.homeName:pk.awayName, id=loc?pk.homeId:pk.awayId;
+          let c=null; try{ c=(n?NOMBRES_CORTOS_NFL[n]:null) || nombreCortoAny(n, id); }catch(e){ c=n; }
+          if(c) eq=' '+c;
+        }
+        return `${pk.label}${eq} · ${pk.direccion==='mas'?'Más de':'Menos de'} ${pk.meta}`;
       }
       return pk.label;
     }
@@ -19489,12 +19497,8 @@
       if(leg.categoria==='jugador' && leg.jugadorNombre){
         return `${escudoBetsHtml(leg.jugadorFoto,'bets-escudo-mini',leg.jugadorNombre)}${leg.jugadorNombre}`;
       }
-      if(leg.categoria==='linea' && leg.alcance && leg.alcance!=='partido'){
-        let esLocal = leg.alcance==='local';
-        let nombre = esLocal ? homeName : awayName;
-        let logo = esLocal ? leg.homeLogo : leg.awayLogo;
-        return `${escudoBetsHtml(logo,'bets-escudo-mini',nombre)}${nombre}`;
-      }
+      // 24/12: las líneas de un solo equipo también muestran el partido completo (antes solo el
+      // equipo y se perdía el rival); el equipo de la línea va en el pronóstico.
       return `${escudoBetsHtml(leg.homeLogo,'bets-escudo-mini',homeName)}${homeName} vs ${escudoBetsHtml(leg.awayLogo,'bets-escudo-mini',awayName)}${awayName}`;
     }
 
