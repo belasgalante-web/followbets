@@ -4688,11 +4688,23 @@
     function trackeoExcluido(){
       try{ return localStorage.getItem('rt_trackeo_excluido')==='1'; }catch(e){ return false; }
     }
+    // Robots y navegadores automatizados no se cuentan (24/12/2026).
+    function trackeoEsRobot(){
+      try{ return navigator.webdriver===true || /bot|crawl|spider|slurp|headless|lighthouse|preview/i.test(navigator.userAgent||''); }catch(e){ return false; }
+    }
     function trackearEvento(seccion, detalle, extra){
-      if(trackeoExcluido()) return;
+      if(trackeoExcluido() || trackeoEsRobot()) return;
       try{
         let qs=new URLSearchParams({seccion:seccion||'', detalle:detalle||'', dispositivo:idDispositivoTrackeo(), ...(extra||{})});
-        fetch(`${FUNCION_TRACKEO}?${qs.toString()}`, {method:"GET", keepalive:true, cache:"no-store"}).catch(()=>{});
+        let pedido=fetch(`${FUNCION_TRACKEO}?${qs.toString()}`, {method:"GET", keepalive:true, cache:"no-store", credentials:"same-origin"});
+        // Al abrir la app, el servidor devuelve el id que tiene en su cookie de respaldo: si Safari
+        // borró el localStorage (pasa tras 7 días sin entrar), se recupera el id de antes y el
+        // celular no vuelve a contar como nuevo.
+        if(seccion==='app') pedido.then(r=>r.json()).then(j=>{
+          if(j && j.dispositivo && /^[A-Za-z0-9-]{8,60}$/.test(j.dispositivo) && j.dispositivo!==localStorage.getItem('rt_device_id'))
+            localStorage.setItem('rt_device_id', j.dispositivo);
+        }).catch(()=>{});
+        else pedido.catch(()=>{});
       }catch(e){ /* nunca debe romper la app */ }
     }
     // Datos de la apertura para "Estadísticas de uso" (24/12/2026): si es la app instalada en la
@@ -17052,11 +17064,19 @@
         if(!diasDisp.has(x)) diasDisp.set(x,new Set());
         diasDisp.get(x).add(d.fecha);
       }));
+      // Con qué entró cada dispositivo su primer día (app instalada o navegador; desde el 24/12/2026).
+      let primerModo=new Map();
+      usoDatos.dias.forEach(d=>Object.entries(d.modo||{}).forEach(([m,x])=>x.d.forEach(i=>{
+        if(primerDia.get(i)===d.fecha && !primerModo.has(i)) primerModo.set(i,m);
+      })));
       let resumir=fs=>{
         let set=new Set(fs), devs=new Set(), vis=0;
         diasDe(fs).forEach(d=>{ vis+=d.visitas; d.dispositivos.forEach(x=>devs.add(x)); });
         let nuevos=[...devs].filter(x=>set.has(primerDia.get(x))).length;
-        return {devs, vis, nuevos, volvieron:devs.size-nuevos};
+        let nuevosSet=[...devs].filter(x=>set.has(primerDia.get(x)));
+        let nuevosApp=nuevosSet.filter(x=>primerModo.get(x)==='instalada').length;
+        let nuevosNav=nuevosSet.filter(x=>primerModo.get(x)==='navegador').length;
+        return {devs, vis, nuevos, volvieron:devs.size-nuevos, nuevosApp, nuevosNav};
       };
 
       if(!per.porHora && usoSel!==null && !per.baldes[usoSel]) usoSel=null;
@@ -17180,7 +17200,7 @@
       document.getElementById("estadisticasUsoContenido").innerHTML=`
         <div class="uso-kpis">
           ${kpi('Dispositivos', tot.devs.size, 'únicos', prev?delta(tot.devs.size, prev.devs.size)||'<span class="uso-kpi-sub">únicos</span>':'')}
-          ${kpi('Nuevos', tot.nuevos, '', `<span class="uso-kpi-sub" style="color:var(--green);">entraron por 1ª vez</span>`)}
+          ${kpi('Nuevos', tot.nuevos, '', `<span class="uso-kpi-sub" style="color:var(--green);">${(tot.nuevosApp||tot.nuevosNav)?`${tot.nuevosNav} navegador · ${tot.nuevosApp} app`:'entraron por 1ª vez'}</span>`)}
           ${kpi('Volvieron', tot.volvieron, 'ya habían entrado antes')}
           ${kpi('Visitas', tot.vis, tot.devs.size?`${(tot.vis/tot.devs.size).toFixed(1).replace('.',',')} por dispositivo`:'aperturas de la app')}
         </div>
@@ -17232,7 +17252,7 @@
           <button class="uso-ver-todo" onclick="usoToggleExcluir()">${trackeoExcluido()?'Incluir':'Excluir'}</button>
         </div>
 
-        <p class="uso-pie">Datos desde el ${usoDatos.desde.split('-').reverse().join('/')}. Visitas = veces que se abrió la app. Nuevos = dispositivos que entraron por primera vez en el período. Las pestañas cuentan cuando se tocan (no la que se abre sola al entrar). En iPhone, la app instalada y Safari cuentan como dispositivos distintos, y Safari puede olvidar un dispositivo tras una semana sin entrar.${usoDatos.incompleto?' Algunos días viejos todavía se están procesando: el horario puede salir incompleto hasta volver a abrir esta pantalla.':''}</p>
+        <p class="uso-pie">Datos desde el ${usoDatos.desde.split('-').reverse().join('/')}. Visitas = veces que se abrió la app. Nuevos = dispositivos que entraron por primera vez en el período; un nuevo en la app instalada suele ser alguien que ya entraba por Safari. Las pestañas cuentan cuando se tocan (no la que se abre sola al entrar). En iPhone, la app instalada y Safari cuentan como dispositivos distintos. Desde el 24/12/2026 una cookie de respaldo evita que Safari olvide un dispositivo tras una semana sin entrar, y no se cuentan robots.${usoDatos.incompleto?' Algunos días viejos todavía se están procesando: el horario puede salir incompleto hasta volver a abrir esta pantalla.':''}</p>
       `;
     }
 

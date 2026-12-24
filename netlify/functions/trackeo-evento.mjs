@@ -15,6 +15,14 @@
 //   modo ("instalada" o "navegador"), so ("iPhone", "iPad", "Android", "Compu") y origen
 //   ("Directo", "X", "WhatsApp", …) — los manda el frontend.
 //
+// Respaldo con cookie (24/12/2026): Safari borra el localStorage de un sitio que no se visita
+// en 7 días, y ese celular volvía a contar como nuevo. Ahora esta función también guarda el id
+// en una cookie propia (fb_disp, HttpOnly, ~400 días), que Safari no borra a los 7 días. Si
+// llega la cookie, manda la cookie: el evento se guarda con ese id y la respuesta lo devuelve
+// para que el frontend lo vuelva a guardar en localStorage. La app instalada en el iPhone y
+// Safari tienen cookies separadas, así que siguen contando como dos.
+// Robots (24/12/2026): si el user agent es de un robot conocido, no se guarda nada.
+//
 // Uso real (GET, desde el frontend): ?seccion=tab&detalle=mercados&dispositivo=<uuid>
 // seccion: "app" (abrió la app), "tab" (pestaña principal), "partido-tab" (sub-pestaña de
 // la ficha de partido), "equipo-tab" (sub-pestaña de la ficha de equipo, desde 03/10/2026),
@@ -26,13 +34,27 @@ import { getStore } from "@netlify/blobs";
 
 const TZ = "America/Argentina/Buenos_Aires";
 const corto = (v, n) => String(v || "").slice(0, n);
+const COOKIE = "fb_disp";
+const MAX_AGE = 400 * 24 * 3600;
+const ID_VALIDO = /^[A-Za-z0-9-]{8,60}$/;
+const ROBOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|pingdom|monitor|curl|wget|python|node-fetch|axios/i;
+
+function leerCookie(req) {
+  const m = (req.headers.get("cookie") || "").match(/(?:^|;\s*)fb_disp=([^;]+)/);
+  return m && ID_VALIDO.test(m[1]) ? m[1] : null;
+}
 
 export default async (req, context) => {
   const params = new URL(req.url).searchParams;
   const seccion = corto(params.get("seccion"), 40);
   const detalle = corto(params.get("detalle"), 80);
-  const dispositivo = corto(params.get("dispositivo") || "sin-id", 60);
   if (!seccion) return respond(400, { error: "Falta 'seccion'." });
+  if (ROBOT.test(req.headers.get("user-agent") || "")) return respond(200, { ok: false, motivo: "robot" });
+  const local = corto(params.get("dispositivo"), 60);
+  const deCookie = leerCookie(req);
+  const dispositivo = deCookie || (ID_VALIDO.test(local) ? local : "sin-id");
+  const cookie = dispositivo !== "sin-id"
+    ? `${COOKIE}=${dispositivo}; Max-Age=${MAX_AGE}; Path=/; Secure; HttpOnly; SameSite=Lax` : null;
 
   try {
     const fecha = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
@@ -47,18 +69,18 @@ export default async (req, context) => {
     }
     const store = getStore("trackeo-uso");
     const clave = `evento:${fecha}:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    if (deCookie && local && deCookie !== local) ev.recuperado = true; // el localStorage se había borrado
     await store.setJSON(clave, ev);
-    return respond(200, { ok: true });
+    return respond(200, { ok: true, dispositivo }, cookie);
   } catch (err) {
     // Si falla, no importa — es solo una métrica. No queremos que esto tire error visible
     // en la consola del navegador de nadie.
-    return respond(200, { ok: false, error: err.message });
+    return respond(200, { ok: false, error: err.message }, cookie);
   }
 };
 
-function respond(status, bodyObj) {
-  return new Response(JSON.stringify(bodyObj), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-  });
+function respond(status, bodyObj, cookie) {
+  const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+  if (cookie) headers["Set-Cookie"] = cookie;
+  return new Response(JSON.stringify(bodyObj), { status, headers });
 }

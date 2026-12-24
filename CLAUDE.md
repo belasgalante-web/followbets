@@ -116,3 +116,5 @@ comportamiento de producción.
   la IP no se guarda) y en cada apertura guarda país, provincia, modo (instalada/navegador), equipo y origen.
   También registra `partido` (deporte|liga) y `busqueda` (tipo|nombre elegido). `trackeo-admin.js` resume en
   `resumen4:<fecha>` (no pisa los `resumen:` viejos) con tope de 7 s para rehacer días viejos (`incompleto`).
+  El id del dispositivo tiene respaldo en la cookie `fb_disp` (HttpOnly, 400 días) que pone `trackeo-evento`: si
+  llega, manda la cookie y el frontend readopta ese id en `rt_device_id`. Robots (user agent) no se registran.
