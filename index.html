@@ -12991,10 +12991,15 @@
       .map(([id,abr,corto,nombre,conf])=>({id:'basquet-'+(1e9+id), abr, nombre, corto, conf, logo:`https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${id}.png`}));
     const NCAA_POR_ID=new Map(NCAA_EQUIPOS.map(e=>[e.id,e]));
     const NCAA_LOGO_GENERICO="https://a.espncdn.com/i/teamlogos/default-team-logo-500.png";
+    // Varias universidades chicas no tienen escudo en ESPN: en su lugar va uno genérico.
+    document.addEventListener('error', e=>{
+      let i=e.target;
+      if(i && i.tagName==='IMG' && String(i.src).includes('/teamlogos/ncaa/')){ e.stopImmediatePropagation(); i.src=NCAA_LOGO_GENERICO; }
+    }, true);
     // Rivales de otras divisiones: se conocen a medida que aparecen en una respuesta.
     function ncaaRegistrar(idApi, e){
       let id='basquet-'+idApi;
-      if(e && e.nombre && esNcaaId(id) && !NCAA_POR_ID.has(id)) NCAA_POR_ID.set(id, {id, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:e.conf||null, logo:NCAA_LOGO_GENERICO}); // ESPN no tiene el escudo de casi ninguno
+      if(e && e.nombre && esNcaaId(id) && !NCAA_POR_ID.has(id)) NCAA_POR_ID.set(id, {id, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:e.conf||null, logo:`https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${idApi-1e9}.png`});
     }
     function ncaaRegistrarTodos(equipos){ Object.entries(equipos||{}).forEach(([id,e])=>ncaaRegistrar(id,e)); }
     function nbaEquipo(idApi){ return NCAA_POR_ID.get('basquet-'+idApi)||NBA_EQUIPOS.find(e=>e.id==='basquet-'+idApi)||(esNcaaId(Number(idApi))?{id:'basquet-'+idApi, abr:"", nombre:"NCAA", corto:"NCAA", logo:NCAA_LOGO_GENERICO}:null)||{id:'basquet-'+idApi, abr:"", nombre:"NBA", corto:"NBA", logo:null}; }
