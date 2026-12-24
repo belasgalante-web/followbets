@@ -121,7 +121,8 @@ function historial(anios) {
     porId.set(f[0], f);
     // El mismo cruce con el mismo resultado a menos de 10 días y sin rondas distintas es un repetido (Australia 2022 está
     // dos veces; en 2020 y 2021 hay partidos cargados de nuevo sin la ronda).
-    if (f[4] === f[5]) return;
+    // En los Grand Slams las rondas ya están completas: lo que viene sin ronda es siempre un repetido.
+    if (f[4] === f[5] || (!f[3] && GRAND_SLAM.test(torneos[f[2]]))) return;
     const o = vistos.get(k);
     if (o && o[1] - f[1] < 14400 && (!o[3] || !f[3] || o[3] === f[3])) { o[3] = o[3] || f[3]; return; }
     vistos.set(k, f); total++;
