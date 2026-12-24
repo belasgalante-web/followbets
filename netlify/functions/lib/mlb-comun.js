@@ -123,7 +123,7 @@ function deEspn(id, c, tipoTemporada) {
   }
   const jugado = estado === "FT" || t.state === "in", ent = x => jugado ? (x.linescores || []).map(y => num(y.value !== undefined ? y.value : y.displayValue) || 0) : [];
   const nota = ((c.notes || [])[0] || {}).headline || "";
-  const ronda = tipoTemporada !== 3 ? 2 : /world series/i.test(nota) ? 6 : /championship|[an]lcs/i.test(nota) ? 5 : /division|[an]lds/i.test(nota) ? 4 : /wild card/i.test(nota) ? 3 : 9;
+  const ronda = tipoTemporada !== 3 ? 2 : /world series/i.test(nota) ? 6 : /championship|[an]lcs/i.test(nota) ? 5 : /division|[an]lds/i.test(nota) ? 4 : 3; // la que queda es Wild Card
   const abre = x => { const p = (x.probables || []).find(y => y.name === "probableStartingPitcher") || (x.probables || [])[0]; return p && p.athlete ? p.athlete.displayName : null; };
   return {
     id: String(BASE + Number(id)), inicio: new Date(c.date).toISOString(), estado, texto, ronda, liga: liga(ronda === 2 ? null : RONDAS[ronda] || "Playoffs"), local: L, visitante: V,
@@ -135,4 +135,4 @@ const deLista = e => e.competitions && e.competitions[0] ? deEspn(e.id, e.compet
 const deFicha = d => { const h = d && d.header, c = h && h.competitions && h.competitions[0]; return c ? deEspn(h.id, c, h.season && h.season.type) : null; };
 const enJuego = e => e === "Q1" || e === "Q3";
 
-module.exports = { BASE, HIST, ULTIMA, EQUIPOS, delDia, porId, ultimos, posiciones, paraHistorial, conNombres, deLista, deFicha, enJuego, usarNuevos, nuevoPorId, guardarNuevos, aFila, H };
+module.exports = { BASE, HIST, ULTIMA, EQUIPOS, delDia, porId, ultimos, posiciones, paraHistorial, conNombres, deLista, deFicha, enJuego, usarNuevos, nuevoPorId, guardarNuevos };

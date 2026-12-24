@@ -16,8 +16,6 @@ exports.handler = async function (event) {
       M.usarNuevos(g && g.partidos);
       if (p.action === "estado") return ok({ hasta: g ? g.hasta : null, guardados: g ? g.partidos.length : 0 }, 60);
     }
-    //PRUEBA
-    if (p.action === "comparar") return ok(await comparar(p.desde, p.hasta), 0);
     if (p.action === "dia") {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p.fecha || "")) return error(400, "Falta el parámetro 'fecha' (AAAA-MM-DD).");
       if (p.fecha.replace(/-/g, "") <= M.ULTIMA) return ok({ partidos: M.delDia(p.fecha) }, 86400);
@@ -75,26 +73,3 @@ function error(statusCode, mensaje) {
   return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify({ error: mensaje }) };
 }
 exports.interno = { diaEspn };
-//PRUEBA
-async function comparar(desde, hasta) {
-  const dias = []; for (let d = desde; d <= hasta; d = sumarDias(d, 1)) dias.push(d);
-  const dif = []; let iguales = 0, espn = 0, hist = 0; const estados = {}, rondas = {};
-  await Promise.all(dias.map(async d => {
-    const l = await diaEspn(d); l.forEach(x => { estados[x.estado] = (estados[x.estado] || 0) + 1; });
-    const E = l.filter(x => x.estado === "FT").map(M.aFila), Q = M.H.partidos.filter(f => f[1].startsWith(d.replace(/-/g, "")));
-    espn += E.length; hist += Q.length;
-    const usados = new Set();
-    E.forEach(f => {
-      rondas[f[2]] = (rondas[f[2]] || 0) + 1;
-      const c = Q.filter(q => q[3] === f[3] && q[4] === f[4] && !usados.has(q[0])), q = c.find(q => q[5] === f[5] && q[6] === f[6]) || c[0];
-      if (!q) return dif.push([d, "no está en historial", f]);
-      usados.add(q[0]);
-      const malos = ["cl", "cv", "entL", "entV", "hl", "hv", "el", "ev"].filter((_, i) => String(q[5 + i]) !== String(f[5 + i]));
-      if (q[2] !== f[2]) malos.push("ronda");
-      [13, 14].forEach(i => { if (M.H.abridores[q[i]] !== f[i]) malos.push(`${M.H.abridores[q[i]]}≠${f[i]}`); });
-      malos.length ? dif.push([d, malos.join(), f, q]) : iguales++;
-    });
-    Q.filter(q => !usados.has(q[0])).forEach(q => dif.push([d, "falta en ESPN", q]));
-  }));
-  return { espn, hist, iguales, estados, rondas, nDif: dif.length, dif: dif.slice(0, 25) };
-}
