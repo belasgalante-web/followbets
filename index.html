@@ -5222,6 +5222,7 @@
       rebote:'<circle cx="12" cy="7.5" r="4.5"/><path d="M4 20.5l4-4 3 2.5 5-5"/><polyline points="12.5 14 16 14 16 17.5"/>',
       asistencia:'<circle cx="5.5" cy="16" r="2.7"/><circle cx="18.5" cy="16" r="2.7"/><path d="M7 11.5c2.5-5 7.500-5 10-.5"/><polyline points="13.800 10.500 17.200 11.200 17.900 7.800"/>',
       triple:'<path d="M4 19V11a8 8 0 0 1 16 0v8"/><path d="M10 11.500h3.800l-2.200 2.600a1.900 1.900 0 1 1-1.700 3"/>',
+      beisbol:'<circle cx="12" cy="12" r="8.5"/><path d="M6.500 5.500c3 3.500 3 9.500 0 13M17.500 5.500c-3 3.500-3 9.500 0 13"/>',
       basquet:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.500v17M3.500 12h17M6 6c3.500 3 3.500 9 0 12M18 6c-3.500 3-3.500 9 0 12"/>',
       igual:'<line x1="6" y1="9.5" x2="18" y2="9.5"/><line x1="6" y1="14.5" x2="18" y2="14.5"/>'
     };
@@ -5238,7 +5239,7 @@
     function regItemsRiel(p){
       if(esMlbId(p.homeId)) return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
-        ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"puntos",t:"Carreras"}]]
+        ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"beisbol",t:"Carreras"}]]
       ];
       if(p._deporte==='basquet') return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
@@ -5435,7 +5436,7 @@
       let per=document.getElementById("selectPeriodo");
       if(per){
         regPonerEtiqueta(per,'Período');
-        let corto={partido:americano?'Total':"90'",'1T':'1T','2T':'2T',H1:'1ªM',H2:'2ªM',Q1:'Q1',Q2:'Q2',Q3:'Q3',Q4:'Q4'};
+        let corto={partido:americano?'Total':"90'",'1T':'1T','2T':'2T',H1:'1ªM',H2:'2ªM',Q1:'Q1',Q2:'Q2',Q3:'Q3',Q4:'Q4'}; if(esMlbId(p.homeId)) corto.H1='Primeras 5';
         regSelectABotones(per,"reg-seg",o=>corto[o.value]||o.textContent);
         // NBA: la línea sugerida de puntos depende del período (partido ~228, cuarto ~57).
         if(p._deporte==='basquet' && cat==='linea') per.addEventListener("change",()=>{ let a=document.getElementById("selectAlcance"); if(a) regPrepararLinea(p,a.value,wizard.mercadoLinea,false); });
