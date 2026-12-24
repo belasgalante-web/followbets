@@ -14296,7 +14296,7 @@
       if(!lista.length) return html || `<p class="partido-liga">No se encontraron partidos.</p>`;
 
       let listaConFiltroTiempo=aplicarFiltroTiempo(lista);
-      if(!listaConFiltroTiempo.length) return html+`<p class="partido-liga">No hay partidos que coincidan con ese filtro.</p>`;
+      if(!listaConFiltroTiempo.length && vistaPartidos!=='picks') return html+`<p class="partido-liga">No hay partidos que coincidan con ese filtro.</p>`;
 
       let base;
       if(vistaPartidos==='favoritos'){
@@ -14310,8 +14310,9 @@
       } else if(vistaPartidos==='picks'){
         // 24/12 (pedido de Daniel): solo los partidos del día con un pick pendiente de un tipster
         // (mismo criterio que el ícono azul de la fila: hay pick y el partido no terminó).
+        // No aplica ligas principales ni países ocultos: siempre se ven todos los picks (pedido de Daniel).
         let act=actividadGames();
-        base=listaConFiltroTiempo.filter(f=>!['FT','AET','PEN'].includes(f.fixture.status.short) && act.picks.has(String(f.fixture.id)));
+        base=aplicarFinalizados(lista).filter(f=>!['FT','AET','PEN'].includes(f.fixture.status.short) && act.picks.has(String(f.fixture.id)));
         if(!base.length){
           let esperando=false; try{ esperando=!tipsterCargado && gamesPicks===null; }catch(e){}
           if(esperando) return html+`<p class="partido-liga">Buscando picks de los tipsters…</p>`;
@@ -20850,9 +20851,9 @@
     // destacado: % de acierto histórico y de los últimos 30 días + forma de los últimos 10) y
     // Ranking (podio + resto, por 30 días o histórico). Tocar un tipster del ranking filtra Picks.
     let tipsterSubtab="picks", tipsterRankPeriodo="30";
-    // 24/12 (Daniel): el Ranking se puede ordenar por Yield (de entrada), Unidades o % de acierto.
-    // ROI no va aparte: con estos datos es la misma cuenta que el Yield (ganancia / unidades
-    // apostadas), porque no hay un bank inicial de cada tipster contra el cual medirlo.
+    // 24/12 (Daniel): el Ranking se puede ordenar por Yield (de entrada), Unidades o % de acierto,
+    // y solo se ve el dato del criterio elegido. ROI no va: con stake 1 = 1% del capital, el
+    // crecimiento del capital es lo mismo que Unidades (lo decidió Daniel).
     let tipsterRankOrden="yld";
     const TPA_ORDENES={
       yld:{chip:"Yield", kv:"YIELD", val:m=>m.yld, txt:m=>tpaYld(m.yld), cls:m=>tpaYldCls(m.yld)},
@@ -21023,30 +21024,23 @@
           return b.m.n-a.m.n;
         });
         let enEval=todos.filter(t=>t.m.n<TPA_MIN_RANKING).sort((a,b)=>b.total-a.total);
-        // Debajo de cada tipster, las otras métricas (la elegida va grande).
-        let sub=m=>{
-          let p=[];
-          if(tipsterRankOrden!=="yld") p.push(`Yield ${tpaYld(m.yld)}`);
-          if(tipsterRankOrden!=="u") p.push(`${tpaSigno(m.u)} u`);
-          if(tipsterRankOrden!=="pct") p.push(`${m.pct}% acierto`);
-          return `${p.join(" · ")} · ${m.n} pick${m.n===1?"":"s"}`;
-        };
+        // 24/12 (Daniel): solo se ve el dato del criterio elegido; nada de métricas secundarias.
         let resto=rk;
         if(rk.length>=3){
           let orden=[[rk[1],2,96],[rk[0],1,122],[rk[2],3,80]];
-          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="roi">${sub(t.m)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
+          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
           resto=rk.slice(3);
         }
         html+=resto.map((t,i)=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">${rk.length>=3?i+4:i+1}</span>${tpaAv(t,34,false)}
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-fila-sub">${sub(t.m)}</div><div style="margin-top:3px">${tpaForma(t.forma)}</div></div>
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div></div>
           <div class="tpa-kv"><span>${ord.kv}</span><b class="${ord.cls(t.m)}">${ord.txt(t.m)}</b></div></div>`).join("");
         html+=enEval.map(t=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">–</span>${tpaAv(t,34,false)}
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-fila-sub">Sin picks resueltos</div></div>
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div></div>
           <div class="tpa-kv"><span>${ord.kv}</span><b class="tpa-nd">—</b></div></div>`).join("");
         // Aclaraciones al pie (regla de Daniel, 23/12). 24/12: tienen que decir siempre qué entra y
         // qué no entra en el cálculo; si cambia un criterio de tpaStats/tpaMetricas, cambiar acá.
         let explica={
-          yld:`Ordenado por <b>Yield</b>: lo que ganás por cada 100 unidades apostadas siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button> El ROI da lo mismo: no se lleva un bank aparte por tipster.`,
+          yld:`Ordenado por <b>Yield</b>: lo que ganás por cada 100 unidades apostadas siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button>`,
           u:`Ordenado por <b>Unidades</b>: lo ganado o perdido en unidades siguiendo sus picks con su stake.`,
           pct:`Ordenado por <b>% de acierto</b>: picks ganados sobre picks resueltos.`
         }[tipsterRankOrden];
