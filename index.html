@@ -4191,6 +4191,12 @@
     .tn-fila{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; } .tn-fila-fecha{ width:92px; }
     .tn-fila-jug{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-dim); } .tn-fila-jug.gano{ color:var(--text); font-weight:700; }
     .tn-fila-jug img{ width:16px; height:16px; object-fit:contain; } .tn-fila-jug > span:first-of-type{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tn-h2h-sub{ font-size:11px; color:var(--text-faint); margin-top:1px; }
+    .tn-h2h-record{ flex-shrink:0; font-family:var(--font-display); font-size:15px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+    .tn-h2h-g{ color:var(--green); font-weight:800; } .tn-h2h-p{ color:var(--red); font-weight:800; }
+    .tn-h2h-racha{ width:auto; min-width:28px; padding:0 5px; }
+    .tn-h2h-fila.abierto{ border-color:var(--text-faint); }
+    .tn-h2h-partidos{ margin:-2px 0 8px; }
     .tn-sets-txt{ font-size:12px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
     .mlb-entradas th, .mlb-entradas td{ font-size:12.5px; }
     .nba-cuartos .vivo{ color:#FF7F92; font-weight:700; }
@@ -15595,6 +15601,7 @@
           </div>
           <div class="equipo-tabs">
             <button class="equipo-tab-btn${equipoTabActual==='fixture'?" activo":""}" onclick="tocarTabEquipo('fixture')">Fixture</button>
+            ${esTenisId(e.id)?`<button class="equipo-tab-btn${equipoTabActual==='h2h'?" activo":""}" onclick="tocarTabEquipo('h2h')">H2H</button>`:""}
             ${esTenisId(e.id) || (esOtraLigaId(e.id) && !esEuroId(e.id))?"":`<button class="equipo-tab-btn${equipoTabActual==='posiciones'?" activo":""}" onclick="tocarTabEquipo('posiciones')">Posiciones</button>`}
             ${e._deporte==='americano' ? `
             <button class="equipo-tab-btn${equipoTabActual==='roster'?" activo":""}" onclick="tocarTabEquipo('roster')">Roster</button>
@@ -15625,6 +15632,7 @@
         else if(tab==='posiciones') cargarPosicionesEquipoNBA();
         else if(tab==='plantel') plRender();
         else if(tab==='estadisticas') eqLnRender();
+        else if(tab==='h2h') tenisH2HCargar();
         return;
       }
       if(equipoActual._deporte==='americano'){
@@ -15760,6 +15768,65 @@
       let filasResultados=(esTenisId(equipoActual.id)?equipoDatos.pasados.slice(0,45):equipoDatos.pasados).map(filaResultadoEquipo).filter(h=>h);
       html+= filasResultados.length ? filasResultados.join("") : `<p class="partido-liga">Todavía no hay resultados para mostrar.</p>`;
       document.getElementById("equipoContenido").innerHTML=html;
+    }
+
+    // ---------- Tenis: H2H de la ficha del jugador ----------
+    // Todos sus partidos desde 2020 (action=rivales), agrupados por rival: récord, racha actual y los cruces.
+    // Orden: el rival con más partidos primero; si empatan, el cruce más reciente.
+    let tenisH2HAbierto=null, tenisH2HCuantos=30;
+    async function tenisH2HCargar(){
+      let abierto=equipoActual, cont=document.getElementById("equipoContenido");
+      if(!equipoDatos.h2hPartidos){
+        tenisH2HAbierto=null; tenisH2HCuantos=30;
+        cont.innerHTML=nbaMensaje("Cargando…");
+        let d;
+        try{ d=await nbaPedir(`action=rivales&id=${nbaIdApi(abierto.id)}`); }
+        catch(e){ if(equipoActual===abierto && equipoTabActual==='h2h') cont.innerHTML=nbaMensaje("No se pudo conectar con el servicio de estadísticas."); return; }
+        if(equipoActual!==abierto) return;
+        ncaaRegistrarTodos(d.equipos);
+        // Se suman los terminados en las últimas horas que trajo la ficha y todavía no están en el historial.
+        let m=new Map();
+        (equipoDatos.pasados||[]).concat((d.partidos||[]).map(h=>nbaPartidoHistorial(h, d.equipos||{}))).forEach(f=>{ if(!m.has(String(f.fixture.id))) m.set(String(f.fixture.id), f); });
+        equipoDatos.h2hPartidos=[...m.values()].filter(f=>f.goals.home!==null && f.goals.away!==null && f.goals.home!==f.goals.away).sort((a,b)=>new Date(b.fixture.date)-new Date(a.fixture.date));
+      }
+      if(equipoTabActual==='h2h' && equipoActual===abierto) tenisH2HRender();
+    }
+    function tenisH2HRivales(){
+      let yo=equipoActual.id, mapa=new Map();
+      equipoDatos.h2hPartidos.forEach(f=>{ // del más nuevo al más viejo
+        let local=f.teams.home.id===yo, rival=local?f.teams.away:f.teams.home, gane=local?f.goals.home>f.goals.away:f.goals.away>f.goals.home;
+        if(!mapa.has(rival.id)) mapa.set(rival.id, {rival, g:0, p:0, racha:0, rachaG:gane, cortada:false, partidos:[]});
+        let r=mapa.get(rival.id);
+        if(gane) r.g++; else r.p++;
+        if(!r.cortada && gane===r.rachaG) r.racha++; else r.cortada=true;
+        r.partidos.push(f);
+      });
+      return [...mapa.values()].sort((a,b)=>b.partidos.length-a.partidos.length || new Date(b.partidos[0].fixture.date)-new Date(a.partidos[0].fixture.date));
+    }
+    function tenisH2HTocar(i){ tenisH2HAbierto=tenisH2HAbierto===i?null:i; tenisH2HRender(); }
+    function tenisH2HMas(){ tenisH2HCuantos+=30; tenisH2HRender(); }
+    function tenisH2HRender(){
+      let cont=document.getElementById("equipoContenido"), rivales=tenisH2HRivales();
+      if(!rivales.length){ cont.innerHTML=nbaMensaje("Todavía no hay partidos para mostrar."); return; }
+      let fecha=f=>{ let d=new Date(f.fixture.date); return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; };
+      let html=`<p class="seccion-titulo-eq">Contra cada rival</p>`+rivales.slice(0,tenisH2HCuantos).map((r,i)=>{
+        let n=r.partidos.length, abierto=tenisH2HAbierto===i;
+        return `<div class="fila-partido-eq tn-h2h-fila${abierto?" abierto":""}" onclick="tenisH2HTocar(${i})">
+            <div class="fp-rival">
+              ${r.rival.logo?`<img class="fp-rival-escudo" src="${r.rival.logo}" alt="">`:""}
+              <div class="fp-rival-info">
+                <div class="fp-rival-nombre">${r.rival.name}</div>
+                <div class="tn-h2h-sub">${n} ${n===1?"partido":"partidos"} · último ${fecha(r.partidos[0])}</div>
+              </div>
+            </div>
+            <div class="tn-h2h-record"><b class="tn-h2h-g">${r.g}</b>-<b class="tn-h2h-p">${r.p}</b></div>
+            <div class="fp-badge tn-h2h-racha ${r.rachaG?"g":"p"}">${r.rachaG?"G":"P"}${r.racha}</div>
+          </div>
+          ${abierto?`<div class="h2h-tabla-partidos tn-h2h-partidos">${r.partidos.map(f=>tenisFilaHtml(f, `abrirDesdeEquipo('${f.fixture.id}')`)).join("")}</div>`:""}`;
+      }).join("");
+      if(rivales.length>tenisH2HCuantos) html+=`<button class="ver-mas-btn-eq" onclick="tenisH2HMas()">Ver más rivales (${rivales.length-tenisH2HCuantos})</button>`;
+      html+=`<p class="ln-nota" style="margin-top:14px;">Partidos de singles desde 2020. Récord: ganados-perdidos. Racha: G (ganados) o P (perdidos) seguidos desde el último cruce. Tocá un rival para ver sus partidos. Los ganados por retiro cuentan para quien siguió; los que no se jugaron, no cuentan.</p>`;
+      cont.innerHTML=html;
     }
 
     // ---------- Posiciones ----------

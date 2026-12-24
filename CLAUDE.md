@@ -118,6 +118,9 @@ comportamiento de producción.
   Sin fotos de jugadores (decisión de Daniel, 24/12): bandera + apellido en vertical bajo cada barra (`tenisApellido`).
   Filtros propios (`tenisFil`, uno por solapa): formato Todos/3/5 sets en H2H y Líneas (solo ATP) y Grand Slams/Todos
   también en Resultados (`tenisEsGS`, por nombre del torneo, sin clasificación).
+  Pestaña H2H en la ficha del jugador (24/12/2026, `tenisH2HCargar`/`tenisH2HRender`): `tenis?action=rivales&id=` trae todos
+  sus partidos del historial; la app los agrupa por rival (récord, racha actual, cruces al tocar) y suma los recién
+  terminados de `action=equipo`. Orden: más enfrentamientos primero, empate por cruce más reciente.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara

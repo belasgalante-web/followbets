@@ -1,7 +1,7 @@
 // Tenis ATP y WTA, singles (24/12/2026): resultados set por set, H2H, líneas de games y marcador en vivo.
 // Todo sale de ESPN. Historial desde 2020 en blobs "tenis" (lo junta tenis-guardar.js). Sin aces, breaks ni
 // dobles faltas: ESPN no los trae. Mismas acciones y misma forma que nba.js y mlb.js.
-//   ?action=dia&fecha=  ·  partido&id=  ·  previa&local=&visitante=&antes=  ·  equipo&id=  ·  jugadores  ·  estado
+//   ?action=dia&fecha=  ·  partido&id=  ·  previa&local=&visitante=&antes=  ·  equipo&id=  ·  rivales&id=  ·  jugadores  ·  estado
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { hoyArgentina, sumarDias, diaArgentina } = require("./lib/nba-comun");
 const T = require("./lib/tenis-comun");
@@ -53,6 +53,13 @@ exports.handler = async function (event) {
       const ya = new Set(pasados.map(x => x.id)), recien = nuevos.filter(x => x.estado === "FT" && !ya.has(x.id) && x.cuartosLocal.length).reverse();
       const todos = [...recien, ...pasados], proximos = nuevos.filter(x => x.estado === "NS"), enJuego = nuevos.filter(x => T.enJuego(x.estado));
       return ok(unificar(T.conNombres({ pasados: todos.map(T.paraHistorial), proximos: proximos.map(T.paraHistorial), enJuego, plantel: [], promedios: {} }, [...todos, ...proximos, ...enJuego]), h, [id]), enJuego.length ? 60 : 600);
+    }
+    // Pestaña H2H de la ficha del jugador (24/12/2026): todos sus partidos del historial (desde 2020), para
+    // agruparlos por rival en la app. Los terminados en las últimas horas los suma la app con los de action=equipo.
+    if (p.action === "rivales") {
+      if (!valido(p.id)) return error(400, "Falta el parámetro 'id'.");
+      const h = await historial(), id = Number(p.id), todos = h.ultimos(id, null, 5000);
+      return ok(unificar(T.conNombres({ partidos: todos.map(x => { const { est, ...r } = T.paraHistorial(x); return r; }) }, todos), h, [id]), 1800);
     }
     if (p.action === "jugadores") return ok({ lista: (await historial()).lista(4) }, 21600);
     if (p.action === "estado") { const h = await historial(); return ok({ hasta: memoria.hasta, partidos: h.total, jugadores: h.jugadores, porAnio: Object.fromEntries(Object.entries(memoria.anios).map(([a, g]) => [a, g ? g.partidos.length : 0])) }, 60); }
