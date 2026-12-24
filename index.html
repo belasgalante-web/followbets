@@ -20851,14 +20851,12 @@
     // destacado: % de acierto histórico y de los últimos 30 días + forma de los últimos 10) y
     // Ranking (podio + resto, por 30 días o histórico). Tocar un tipster del ranking filtra Picks.
     let tipsterSubtab="picks", tipsterRankPeriodo="30";
-    // 24/12 (Daniel): el Ranking se puede ordenar por Yield (de entrada), ROI, Unidades o % de acierto,
-    // y solo se ve el dato del criterio elegido.
-    // ROI (24/12, Daniel): % de crecimiento del capital, con stake 1 = 1% del capital. Se calcula
-    // compuesto: cada pick, en orden de fecha, apuesta stake% del capital que hay en ese momento.
+    // 24/12 (Daniel): el Ranking se puede ordenar por Yield (de entrada), Unidades o % de acierto,
+    // y solo se ve el dato del criterio elegido. ROI no va: con stake 1 = 1% del capital, el
+    // crecimiento del capital es lo mismo que Unidades (lo decidió Daniel).
     let tipsterRankOrden="yld";
     const TPA_ORDENES={
       yld:{chip:"Yield", kv:"YIELD", val:m=>m.yld, txt:m=>tpaYld(m.yld), cls:m=>tpaYldCls(m.yld)},
-      roi:{chip:"ROI", kv:"ROI", val:m=>m.roi, txt:m=>tpaYld(m.roi), cls:m=>tpaYldCls(m.roi)},
       u:{chip:"Unidades", kv:"UNIDADES", val:m=>m.u, txt:m=>tpaSigno(m.u)+" u", cls:m=>m.u>=0?"tpa-ok":"tpa-mal"},
       pct:{chip:"% acierto", kv:"ACIERTO", val:m=>m.pct, txt:m=>tpaPct(m.pct), cls:m=>tpaPctCls(m.pct)}
     };
@@ -20891,14 +20889,12 @@
     // Mismo cálculo que statsTipsterDe: un pick sin stake cuenta 1 u; sin cuota, gana 0.
     const TPA_MIN_RANKING=1;
     function tpaMetricas(lista){
-      let apost=0, gan=0, ok=0, cap=1;
-      // La lista llega ordenada por fecha (tpaStats), que es el orden en que se compone el capital.
+      let apost=0, gan=0, ok=0;
       lista.forEach(({pk,cumple})=>{
         let s=parseFloat(pk.stake)||1; apost+=s;
-        let f=Math.min(s,100)/100;
-        if(cumple){ ok++; let g=(Number(pk.cuota)||1)-1; gan+=s*g; cap*=1+f*g; } else { gan-=s; cap*=1-f; }
+        if(cumple){ ok++; gan+=s*((Number(pk.cuota)||1)-1); } else gan-=s;
       });
-      return {n:lista.length, pct:lista.length?Math.round(ok/lista.length*100):null, u:gan, yld:apost?gan/apost*100:null, roi:lista.length?(cap-1)*100:null};
+      return {n:lista.length, pct:lista.length?Math.round(ok/lista.length*100):null, u:gan, yld:apost?gan/apost*100:null};
     }
     const tpaSigno=v=>(v>=0?"+":"")+v.toFixed(1);
     const tpaYld=v=>v===null?"—":tpaSigno(v)+"%";
@@ -21022,7 +21018,7 @@
         let ord=TPA_ORDENES[tipsterRankOrden]||TPA_ORDENES.yld;
         html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Ordenar por</span>${Object.entries(TPA_ORDENES).map(([v,o])=>`<button class="tpa-chip solo${tipsterRankOrden===v?" on":""}" onclick="tpaOrden('${v}')">${o.chip}</button>`).join("")}</div>`;
         // Desempate: las otras dos métricas y, al final, cuántos picks resueltos tiene.
-        let claves=[tipsterRankOrden, ...["yld","roi","u","pct"].filter(k=>k!==tipsterRankOrden)];
+        let claves=[tipsterRankOrden, ...["yld","u","pct"].filter(k=>k!==tipsterRankOrden)];
         let rk=todos.filter(t=>t.m.n>=TPA_MIN_RANKING).sort((a,b)=>{
           for(let k of claves){ let d=(TPA_ORDENES[k].val(b.m)||0)-(TPA_ORDENES[k].val(a.m)||0); if(d) return d; }
           return b.m.n-a.m.n;
@@ -21045,7 +21041,6 @@
         // qué no entra en el cálculo; si cambia un criterio de tpaStats/tpaMetricas, cambiar acá.
         let explica={
           yld:`Ordenado por <b>Yield</b>: lo que ganás por cada 100 unidades apostadas siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button>`,
-          roi:`Ordenado por <b>ROI</b>: cuánto crece el capital siguiendo sus picks, si cada unidad de stake es el 1% del capital (stake 2 = 2%, y así). Cada pick apuesta ese % del capital que hay en ese momento, en orden de fecha.`,
           u:`Ordenado por <b>Unidades</b>: lo ganado o perdido en unidades siguiendo sus picks con su stake.`,
           pct:`Ordenado por <b>% de acierto</b>: picks ganados sobre picks resueltos.`
         }[tipsterRankOrden];
