@@ -9,7 +9,9 @@ exports.handler = async function (event) {
   connectLambda(event);
   const s = getStore("tenis");
   try {
-    const r = await T.avanzar({ leer: k => s.get(k, { type: "json" }), guardar: (k, v) => s.setJSON(k, v), rango }, new Date().toISOString().slice(0, 10), sumarDias, 2);
+    const r = await T.avanzar({
+      hay: async () => (await s.list({ prefix: "a:" })).blobs.map(b => b.key.slice(2)), leer: a => s.get(`a:${a}`, { type: "json" }), guardar: (a, g) => s.setJSON(`a:${a}`, g), rango
+    }, new Date().toISOString().slice(0, 10), sumarDias, Number((event.queryStringParameters || {}).anio) || null);
     console.log("tenis-guardar", JSON.stringify(r));
     return { statusCode: 200, body: JSON.stringify(r) };
   } catch (e) { console.error("tenis-guardar", e.message); return { statusCode: 500, body: e.message }; }

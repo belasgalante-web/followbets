@@ -3,8 +3,7 @@
 //
 // Los "equipos" son los jugadores. Ids: 6.000.000.000 + id de ESPN (jugadores y partidos).
 // pl/pv = sets ganados; cuartosLocal/cuartosVisitante = games de cada set; tb = tie-breaks [set, local, visitante].
-// Blobs: anio:{AAAA} = {torneos:{id:nombre}, partidos:[filas]} · jugadores = {id:[nombre, corto, bandera, país, 1 si es WTA]}
-//        · carga = {hasta:AAAA-MM-DD}
+// Blobs: a:{AAAA} = {hasta, torneos:{id:nombre}, jugadores:{id:[nombre, corto, bandera, país, 1 si es WTA]}, partidos:[filas]}
 const BASE = 6000000000, DESDE = "2020-01-01";
 const RONDAS = { "Round 1": "1ª ronda", "Round 2": "2ª ronda", "Round 3": "3ª ronda", "Round 4": "4ª ronda", "Quarterfinal": "Cuartos de final", "Semifinal": "Semifinal", "Final": "Final",
   "Qualifying 1st Round": "Clasificación", "Qualifying 2nd Round": "Clasificación", "Qualifying Final": "Clasificación", "Round Robin": "Fase de grupos" };
@@ -61,33 +60,45 @@ const enJuego = e => e === "Q1" || e === "Q3";
 const aFila = x => [Number(x.id) - BASE, Math.round(Date.parse(x.inicio) / 60000), x._e, x.ronda, x.local.id - BASE, x.visitante.id - BASE,
   ...[x.cuartosLocal, x.cuartosVisitante].map(l => l.map(n => n.toString(36)).join("")), x.tb.map(t => t.join(".")).join(","), (x.retiro ? 1 : 0) | (x.cinco ? 2 : 0) | (x.wta ? 4 : 0) | (x.pv > x.pl ? 8 : 0)];
 
-// Suma al historial lo que terminó. d: {leer(clave), guardar(clave, valor), rango(desde, hasta) → torneos de ESPN}.
-// Al principio avanza de a un mes; al día, repasa desde dos días antes (cada torneo llega siempre entero).
-async function avanzar(d, hoy, sumarDias, meses) {
-  const carga = await d.leer("carga") || { hasta: null }, jug = await d.leer("jugadores") || {}, anios = {}, antesJ = JSON.stringify(jug).length;
-  let sumados = 0;
-  for (let i = 0; i < (meses || 1); i++) {
-    const desde = carga.hasta ? sumarDias(carga.hasta, -2) : DESDE, fin = sumarDias(desde, 32), hasta = fin < hoy ? fin : hoy;
-    for (const e of await d.rango(desde, hasta)) {
-      const l = deEvento(e).filter(x => x.estado === "FT" && x.cuartosLocal.length && x.cuartosLocal.length === x.cuartosVisitante.length && x.pl !== x.pv);
-      if (!l.length) continue;
-      const a = String(e.id).split("-")[1];
-      if (a < DESDE.slice(0, 4)) continue;
-      const g = anios[a] || (anios[a] = await d.leer(`anio:${a}`) || { torneos: {}, partidos: [] }), m = g._m || (g._m = new Map(g.partidos.map(f => [f[0], f])));
-      l.forEach(x => { const f = aFila(x); if (!m.has(f[0])) sumados++; m.set(f[0], f); g.torneos[x._e] = x._t; Object.assign(jug, x._j); });
-    }
-    carga.hasta = hasta;
-    if (hasta === hoy) break;
+// Cada año es un solo blob que se escribe entero (los blobs tardan hasta un minuto en mostrar lo último
+// escrito: repartir un año en varias escrituras seguidas perdía partidos).
+function sumarAnio(g, a, eventos) {
+  const m = new Map(g.partidos.map(f => [f[0], f])), antes = m.size;
+  eventos.filter(e => String(e.id).split("-")[1] === String(a)).forEach(e => deEvento(e)
+    .filter(x => x.estado === "FT" && x.cuartosLocal.length && x.cuartosLocal.length === x.cuartosVisitante.length && x.pl !== x.pv)
+    .forEach(x => { const f = aFila(x); m.set(f[0], f); g.torneos[x._e] = x._t; Object.assign(g.jugadores, x._j); }));
+  g.partidos = [...m.values()].sort((x, y) => x[1] - y[1]);
+  return m.size - antes;
+}
+// Una pasada: si falta algún año lo carga completo; si no, repasa el año en curso desde dos días antes de la
+// última vez (cada torneo llega siempre entero). El torneo de la primera semana puede empezar en diciembre.
+// d: {hay() → años guardados, leer(año), guardar(año, valor), rango(desde, hasta) → torneos de ESPN}.
+async function avanzar(d, hoy, sumarDias, pedido) {
+  const actual = Number(hoy.slice(0, 4)), hay = new Set((await d.hay()).map(Number));
+  let falta = pedido || null;
+  for (let a = Number(DESDE.slice(0, 4)); a <= actual && !falta; a++) if (!hay.has(a)) falta = a;
+  if (falta) {
+    const g = { hasta: hoy, torneos: {}, jugadores: {}, partidos: [] }, fin = `${falta}-12-31` < hoy ? `${falta}-12-31` : hoy, tramos = [];
+    for (let x = `${falta - 1}-12-20`; x <= fin; x = sumarDias(x, 31)) { const y = sumarDias(x, 30); tramos.push([x, y < fin ? y : fin]); }
+    for (let i = 0; i < tramos.length; i += 3) (await Promise.all(tramos.slice(i, i + 3).map(t => d.rango(...t)))).forEach(l => sumarAnio(g, falta, l));
+    await d.guardar(falta, g);
+    return { anio: falta, partidos: g.partidos.length, jugadores: Object.keys(g.jugadores).length };
   }
-  for (const [a, g] of Object.entries(anios)) await d.guardar(`anio:${a}`, { torneos: g.torneos, partidos: [...g._m.values()].sort((x, y) => x[1] - y[1]) });
-  if (JSON.stringify(jug).length !== antesJ) await d.guardar("jugadores", jug);
-  await d.guardar("carga", carga);
-  return { hasta: carga.hasta, sumados, jugadores: Object.keys(jug).length };
+  const out = {};
+  for (const a of hoy.slice(5) >= "12-20" ? [actual, actual + 1] : hoy.slice(5) <= "01-05" ? [actual - 1, actual] : [actual]) {
+    const g = await d.leer(a) || { hasta: hoy, torneos: {}, jugadores: {}, partidos: [] };
+    const n = sumarAnio(g, a, await d.rango(sumarDias(g.hasta, -2), hoy));
+    g.hasta = hoy;
+    if (g.partidos.length) await d.guardar(a, g);
+    out[a] = { nuevos: n, partidos: g.partidos.length };
+  }
+  return out;
 }
 
 // Arma las consultas sobre los años leídos. ESPN tiene jugadores repetidos con dos ids (cambia un guion o
 // un acento): se unen por nombre, y un mismo partido cargado dos veces queda una sola vez.
-function historial(anios, jug) {
+function historial(anios) {
+  const jug = Object.assign({}, ...anios.map(g => g.jugadores));
   const llave = j => String(j[0]).normalize("NFD").replace(/[^a-zA-Z ]/g, c => c === "-" ? " " : "").toLowerCase().trim() + (j[4] ? "|w" : "|m");
   const n = {}, porNombre = {}, unir = {}, torneos = {}, porJug = new Map(), porId = new Map(), vistos = new Set();
   anios.forEach(g => { Object.assign(torneos, g.torneos); g.partidos.forEach(f => { n[f[4]] = (n[f[4]] || 0) + 1; n[f[5]] = (n[f[5]] || 0) + 1; }); });

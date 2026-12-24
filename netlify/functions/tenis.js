@@ -12,8 +12,9 @@ async function historial() {
   if (memoria && Date.now() - memoria.ts < 10 * 60000) return memoria.h;
   const s = getStore("tenis"), hoy = new Date().getUTCFullYear(), viejos = (memoria && memoria.anios) || {}, anios = {};
   const claves = []; for (let a = Number(T.DESDE.slice(0, 4)); a <= hoy + 1; a++) claves.push(a);
-  const [jug] = await Promise.all([s.get("jugadores", { type: "json" }), ...claves.map(async a => { anios[a] = a < hoy && viejos[a] ? viejos[a] : await s.get(`anio:${a}`, { type: "json" }); })]);
-  memoria = { ts: Date.now(), anios, h: T.historial(claves.map(a => anios[a]).filter(Boolean), jug || {}) };
+  await Promise.all(claves.map(async a => { anios[a] = a < hoy && viejos[a] ? viejos[a] : await s.get(`a:${a}`, { type: "json" }); }));
+  const lista = claves.map(a => anios[a]).filter(Boolean);
+  memoria = { ts: Date.now(), anios, hasta: lista.length ? lista[lista.length - 1].hasta : null, h: T.historial(lista) };
   return memoria.h;
 }
 
@@ -53,7 +54,7 @@ exports.handler = async function (event) {
       return ok(unificar(T.conNombres({ pasados: todos.map(T.paraHistorial), proximos: proximos.map(T.paraHistorial), enJuego, plantel: [], promedios: {} }, [...todos, ...proximos, ...enJuego]), h, [id]), enJuego.length ? 60 : 600);
     }
     if (p.action === "jugadores") return ok({ lista: (await historial()).lista(4) }, 21600);
-    if (p.action === "estado") { const h = await historial(), c = await getStore("tenis").get("carga", { type: "json" }); return ok({ hasta: c && c.hasta, partidos: h.total, jugadores: h.jugadores }, 60); }
+    if (p.action === "estado") { const h = await historial(); return ok({ hasta: memoria.hasta, partidos: h.total, jugadores: h.jugadores, porAnio: Object.fromEntries(Object.entries(memoria.anios).map(([a, g]) => [a, g ? g.partidos.length : 0])) }, 60); }
     return error(400, "Acción no reconocida.");
   } catch (e) {
     console.error("tenis", p.action, e.message);
