@@ -15,6 +15,11 @@ exports.handler = async function (event) {
     return salir({ errores: d.errors, total: r.length, terminados: r.filter(x => ["FT", "AOT"].includes(x.status.short)).length, conCuartos: r.filter(x => x.scores.home.quarter_1 !== null).length,
       desde: r[0] && r[0].date, hasta: g && g.date, idMedio: r.length && r[Math.floor(r.length / 2)].id });
   }
+  // ?h2h=333-339: todos los cruces entre dos equipos (un pedido).
+  if (/^\d+-\d+$/.test(p.h2h || "")) {
+    const d = await pedir(`/games?h2h=${p.h2h}`), r = d.response || [];
+    return salir({ errores: d.errors, total: r.length, partidos: r.map(g => `${g.id} ${g.date.slice(0, 10)} ${g.league.name} ${g.league.season} ${g.status.short} ${g.scores.home.total}-${g.scores.away.total} C1 ${g.scores.home.quarter_1}`) });
+  }
   if (p.partido) return salir(await pedir(`/games/statistics/teams?id=${p.partido}`));
   const fecha = p.fecha || new Date().toISOString().slice(0, 10);
   const [estado, ligas, partidos] = await Promise.all([pedir("/status"), p.ligas ? pedir("/leagues") : null, pedir(`/games?date=${fecha}&timezone=America/Argentina/Buenos_Aires`)]);

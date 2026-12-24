@@ -15,7 +15,7 @@ comportamiento de producción.
 
 ## Inventario de diagnósticos (netlify/functions/diagnostico-*.js)
 
-- **diagnostico-basquet-ligas.js** — plan, ligas, partidos del día y estadísticas de equipo de API-Basketball (mismo proveedor, suscripción aparte). `?fecha=&ligas=1`, `?partido=`, `?catalogo=texto`, `?liga=&temporada=`
+- **diagnostico-basquet-ligas.js** — plan, ligas, partidos del día y estadísticas de equipo de API-Basketball (mismo proveedor, suscripción aparte). `?fecha=&ligas=1`, `?partido=`, `?catalogo=texto`, `?liga=&temporada=`, `?h2h=A-B`
 - **diagnostico-buscar-copas.js** — busca IDs de copas (`type:"Cup"`) por nombre de país. `?q=Brazil,France,...`
 - **diagnostico-buscar-ligas.js** — busca IDs exactos de ligas por nombre. `?q=Brasil,Ligue 1,...`
 - **diagnostico-buscar-partido.js** — busca un equipo puntual entre todos los partidos de un día. `?date=&equipo=`
