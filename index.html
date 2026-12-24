@@ -13691,7 +13691,7 @@
       let propio=lado==='home'?fx.teams.home:fx.teams.away, misma=dpLnCondicion==='misma';
       let nFiltros=(dpLnContar!=='total'?1:0)+(misma && !esTenisId(fx.fixture.id)?1:0)+(dpLnCantidad!==10?1:0);
       let tenis=esTenisId(fx.fixture.id), atp=tenis && tenisEsATP(fx), cinco=tenis && !!fx._nba.cinco;
-      let base=n.previa[lado].filter(nbaCompleto).filter(f=>!misma || (tenis?!!f._nba.cinco===cinco:lado==='home'?f.teams.home.id:f.teams.away.id)===propio.id);
+      let base=n.previa[lado].filter(nbaCompleto).filter(f=>!misma || (tenis?(!!f._nba.cinco===cinco?propio.id:null):lado==='home'?f.teams.home.id:f.teams.away.id)===propio.id);
       let mercados=nbaMercadosConDatos(base);
       if(!mercados.some(m=>m.tipo===n.lineasMercado)) n.lineasMercado=mercados[0].tipo;
       let mercado=mercados.find(m=>m.tipo===n.lineasMercado);
