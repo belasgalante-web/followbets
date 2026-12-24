@@ -4578,6 +4578,7 @@
     let ligasFavoritas=new Set();
     let paisesOcultos=new Set();
     // Qué deportes se ven en Games — los dos prendidos por defecto (vista combinada).
+    const BEISBOL_VISIBLE=false; // MLB terminada pero oculta hasta que se confirme la temporada: poner true y reactivar mlb-guardar en netlify.toml
     let deportesActivos=new Set(['futbol','americano','basquet']);
     let partidosDiaAmericano={cargado:false, cargando:false, error:"", lista:[]};
     let partidosPorDiaAmericano={};
@@ -7992,7 +7993,8 @@
         <button class="deporte-btn${deportesActivos.has('americano')?" active":""}" onclick="toggleDeporte('americano')" aria-label="Fútbol Americano" title="Fútbol Americano">${ICONO_SEL_AMERICANO}</button>
         <button class="deporte-btn${deportesActivos.has('basquet')?" active":""}" onclick="toggleDeporte('basquet')" aria-label="Básquet" title="Básquet">${ICONO_SEL_BASQUET}</button>
         <button class="deporte-btn${deportesActivos.has('tenis')?" active":""}" onclick="toggleDeporte('tenis')" aria-label="Tenis" title="Tenis">${ICONO_SEL_TENIS}</button>
-        <button class="deporte-btn${deportesActivos.has('beisbol')?" active":""}" onclick="toggleDeporte('beisbol')" aria-label="Béisbol" title="Béisbol">${ICONO_SEL_BEISBOL}</button>
+        ${BEISBOL_VISIBLE?`<button class="deporte-btn${deportesActivos.has('beisbol')?" active":""}" onclick="toggleDeporte('beisbol')" aria-label="Béisbol" title="Béisbol">${ICONO_SEL_BEISBOL}</button>`
+          :`<button class="deporte-btn proximo" aria-label="Béisbol (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_BEISBOL}</button>`}
       `;
     }
 
@@ -13074,7 +13076,7 @@
       if(e && e.nombre && esNcaaId(id) && !NCAA_POR_ID.has(id)) NCAA_POR_ID.set(id, {id, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:e.conf||null, logo:`https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${idApi-1e9}.png`});
     }
     // Los 30 equipos de MLB, para el buscador (id de ESPN, sigla, nombre, nombre corto).
-    [[1,"BAL","Baltimore Orioles","Orioles"],[2,"BOS","Boston Red Sox","Red Sox"],[3,"LAA","Los Angeles Angels","Angels"],[4,"CHW","Chicago White Sox","White Sox"],[5,"CLE","Cleveland Guardians","Guardians"],[6,"DET","Detroit Tigers","Tigers"],[7,"KC","Kansas City Royals","Royals"],[8,"MIL","Milwaukee Brewers","Brewers"],[9,"MIN","Minnesota Twins","Twins"],[10,"NYY","New York Yankees","Yankees"],[11,"ATH","Athletics","Athletics"],[12,"SEA","Seattle Mariners","Mariners"],[13,"TEX","Texas Rangers","Rangers"],[14,"TOR","Toronto Blue Jays","Blue Jays"],[15,"ATL","Atlanta Braves","Braves"],[16,"CHC","Chicago Cubs","Cubs"],[17,"CIN","Cincinnati Reds","Reds"],[18,"HOU","Houston Astros","Astros"],[19,"LAD","Los Angeles Dodgers","Dodgers"],[20,"WSH","Washington Nationals","Nationals"],[21,"NYM","New York Mets","Mets"],[22,"PHI","Philadelphia Phillies","Phillies"],[23,"PIT","Pittsburgh Pirates","Pirates"],[24,"STL","St. Louis Cardinals","Cardinals"],[25,"SD","San Diego Padres","Padres"],[26,"SF","San Francisco Giants","Giants"],[27,"COL","Colorado Rockies","Rockies"],[28,"MIA","Miami Marlins","Marlins"],[29,"ARI","Arizona Diamondbacks","D-backs"],[30,"TB","Tampa Bay Rays","Rays"]]
+    if(BEISBOL_VISIBLE) [[1,"BAL","Baltimore Orioles","Orioles"],[2,"BOS","Boston Red Sox","Red Sox"],[3,"LAA","Los Angeles Angels","Angels"],[4,"CHW","Chicago White Sox","White Sox"],[5,"CLE","Cleveland Guardians","Guardians"],[6,"DET","Detroit Tigers","Tigers"],[7,"KC","Kansas City Royals","Royals"],[8,"MIL","Milwaukee Brewers","Brewers"],[9,"MIN","Minnesota Twins","Twins"],[10,"NYY","New York Yankees","Yankees"],[11,"ATH","Athletics","Athletics"],[12,"SEA","Seattle Mariners","Mariners"],[13,"TEX","Texas Rangers","Rangers"],[14,"TOR","Toronto Blue Jays","Blue Jays"],[15,"ATL","Atlanta Braves","Braves"],[16,"CHC","Chicago Cubs","Cubs"],[17,"CIN","Cincinnati Reds","Reds"],[18,"HOU","Houston Astros","Astros"],[19,"LAD","Los Angeles Dodgers","Dodgers"],[20,"WSH","Washington Nationals","Nationals"],[21,"NYM","New York Mets","Mets"],[22,"PHI","Philadelphia Phillies","Phillies"],[23,"PIT","Pittsburgh Pirates","Pirates"],[24,"STL","St. Louis Cardinals","Cardinals"],[25,"SD","San Diego Padres","Padres"],[26,"SF","San Francisco Giants","Giants"],[27,"COL","Colorado Rockies","Rockies"],[28,"MIA","Miami Marlins","Marlins"],[29,"ARI","Arizona Diamondbacks","D-backs"],[30,"TB","Tampa Bay Rays","Rays"]]
       .forEach(([id,abr,nombre,corto])=>ncaaRegistrar(4e9+id,{abr,nombre,corto,logo:`https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/${abr.toLowerCase()}.png`}));
     function ncaaRegistrarTodos(equipos){ Object.entries(equipos||{}).forEach(([id,e])=>ncaaRegistrar(id,e)); }
     function nbaEquipo(idApi){ return NCAA_POR_ID.get('basquet-'+idApi)||NBA_EQUIPOS.find(e=>e.id==='basquet-'+idApi)||(Number(idApi)>=1e9?{id:'basquet-'+idApi, abr:"", nombre:nbaLigaTxt(Number(idApi)), corto:nbaLigaTxt(Number(idApi)), logo:NCAA_LOGO_GENERICO}:null)||{id:'basquet-'+idApi, abr:"", nombre:"NBA", corto:"NBA", logo:null}; }
@@ -17344,7 +17346,7 @@
       {id:'americano', nombre:'Fútbol Americano', icono:ICONO_DEPORTE_AMERICANO, activo:true},
       {id:'basquet', nombre:'Básquet', icono:ICONO_DEPORTE_BASQUET, activo:true},
       {id:'tenis', nombre:'Tenis', icono:ICONO_DEPORTE_TENIS, activo:true},
-      {id:'beisbol', nombre:'Béisbol', icono:ICONO_DEPORTE_BEISBOL, activo:true}
+      {id:'beisbol', nombre:'Béisbol', icono:ICONO_DEPORTE_BEISBOL, activo:BEISBOL_VISIBLE}
     ];
     let ligasDeporteActivo='futbol';
 
@@ -22322,6 +22324,7 @@
         if(hb) historialBusquedas=JSON.parse(hb);
         let da=localStorage.getItem('rt_deportes_activos');
         if(da) deportesActivos=new Set(JSON.parse(da));
+        if(!BEISBOL_VISIBLE) deportesActivos.delete('beisbol');
         if(Object.keys(partidosSeguidos).length){
           intervaloStats=setInterval(pollTodosLosPartidos, 60000);
           pollTodosLosPartidos();

@@ -100,6 +100,7 @@ comportamiento de producción.
   24/12/2026 (`MOSTRAR_LIGAS_API`): no se muestra ninguna liga sin historial.
   `basquet-historial.js` lo va juntando (Argentina, España y Brasil) con los cruces de cada par de equipos;
   avance en `basquet-ligas?action=estado`. Prender una liga solo con su historial completo y OK de Daniel.
+- MLB publicada pero OCULTA (`BEISBOL_VISIBLE=false`; `mlb-guardar` comentada en netlify.toml) hasta que se confirme la temporada 2027.
 - MLB (24/12/2026): `mlb.js` + `lib/mlb-comun.js`. En `index.html` viaja como una liga más de básquet
   (`_deporte:'basquet'`, ids desde 4.000.000.000, `esMlbId`) con botón propio (`beisbol`); las dos comparten la
   lista del día y `basquetVisibles` muestra solo la del deporte prendido. Historial 2020–2026 en

@@ -23,8 +23,9 @@
 [functions."basquet-historial"]
   schedule = "*/10 * * * *"
 
-[functions."mlb-guardar"]
-  schedule = "@hourly"
+# MLB oculta (BEISBOL_VISIBLE en index.html); al mostrarla, reactivar:
+# [functions."mlb-guardar"]
+#   schedule = "@hourly"
 
 [functions."tenis-guardar"]
   schedule = "@hourly"
