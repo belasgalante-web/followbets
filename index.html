@@ -12994,7 +12994,7 @@
     // Rivales de otras divisiones: se conocen a medida que aparecen en una respuesta.
     function ncaaRegistrar(idApi, e){
       let id='basquet-'+idApi;
-      if(e && e.nombre && esNcaaId(id) && !NCAA_POR_ID.has(id)) NCAA_POR_ID.set(id, {id, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:e.conf||null, logo:e.logo||NCAA_LOGO_GENERICO});
+      if(e && e.nombre && esNcaaId(id) && !NCAA_POR_ID.has(id)) NCAA_POR_ID.set(id, {id, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:e.conf||null, logo:NCAA_LOGO_GENERICO}); // ESPN no tiene el escudo de casi ninguno
     }
     function ncaaRegistrarTodos(equipos){ Object.entries(equipos||{}).forEach(([id,e])=>ncaaRegistrar(id,e)); }
     function nbaEquipo(idApi){ return NCAA_POR_ID.get('basquet-'+idApi)||NBA_EQUIPOS.find(e=>e.id==='basquet-'+idApi)||(esNcaaId(Number(idApi))?{id:'basquet-'+idApi, abr:"", nombre:"NCAA", corto:"NCAA", logo:NCAA_LOGO_GENERICO}:null)||{id:'basquet-'+idApi, abr:"", nombre:"NBA", corto:"NBA", logo:null}; }
@@ -13032,7 +13032,8 @@
     function normalizarPartidoNBA(x){
       let eq=e=>{
         ncaaRegistrar(e.id, e);
-        return {id:'basquet-'+e.id, name:(NCAA_POR_ID.get('basquet-'+e.id)||e).corto, logo:e.logo, _abr:e.abr, _rk:e.rk||null};
+        let u=NCAA_POR_ID.get('basquet-'+e.id)||e; // NCAA: nombre y escudo salen siempre de la misma lista
+        return {id:'basquet-'+e.id, name:u.corto, logo:u.logo, _abr:e.abr, _rk:e.rk||null};
       };
       return {
         _deporte:'basquet', _nba:x,
