@@ -1,0 +1,38 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Prueba NFL</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0B1626;color:#E7EEF7;font:15px/1.4 system-ui,-apple-system,sans-serif;padding:16px 14px 90px;max-width:560px;margin:auto}
+h1{font-size:20px;margin:0 0 2px}p{margin:0;color:#9DB0C7;font-size:13px}.par{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.t{background:#16243A;border-radius:16px;padding:14px;text-align:center;border:2px solid transparent}.t.nuevo{border-color:#00D49A}
+.t h2{font-size:12px;letter-spacing:.06em;margin:0 0 6px;color:#9DB0C7}.t b{font-size:32px;display:block;line-height:1.1;font-variant-numeric:tabular-nums}.t small{display:block;color:#9DB0C7;font-size:12px;margin-top:4px}
+.c{background:#16243A;border-radius:16px;padding:14px;margin-bottom:12px}.c h3{font-size:15px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{font-size:11px;color:#9DB0C7;text-align:right;font-weight:600;padding:4px 0}td{text-align:right;padding:6px 0;border-top:1px solid #24364F;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}.dif{color:#FFC54D;font-weight:700}.gr{font-size:18px;font-weight:700;color:#3EE0A8;margin:0 0 2px}
+</style></head><body><h1>Eagles – Texans</h1><p id="est">Cargando…</p><div class="par" id="par"></div><div id="res"></div><div id="jug"></div>
+<script>
+const demo=new URLSearchParams(location.search).get('demo'), $=i=>document.getElementById(i);
+if(demo) document.querySelector('h1').textContent='Packers – Dolphins (terminado)';
+let previo={}, cambio={};
+const hora=t=>t?new Date(t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}):'—';
+const seg=s=>Math.abs(s)<60?Math.abs(s)+' s':Math.floor(Math.abs(s)/60)+' min '+Math.abs(s)%60+' s';
+const frase=(r,n)=>!r?`<p>${n}: todavía sin datos.</p>`:`<p class="gr">${n}: ${r.mediana===0?'iguales':`${r.mediana>0?'gratuita':'paga'} ${seg(r.mediana)} antes`}</p><p style="margin-bottom:10px">${r.casos} cambios · la gratuita llegó primero en ${r.espnAntes}, la paga en ${r.apiAntes}</p>`;
+function tarjeta(k,nom,x){
+  if(x.error) return `<div class="t"><h2>${nom}</h2><b>—</b><small>No respondió</small></div>`;
+  const s=x.l+'-'+x.v; if(previo[k]!==undefined&&previo[k]!==s) cambio[k]=Date.now(); previo[k]=s;
+  return `<div class="t${cambio[k]&&Date.now()-cambio[k]<40000?' nuevo':''}"><h2>${nom}</h2><b>${x.empezo?s:'–'}</b><small>${x.final?'Final':x.empezo?`Cuarto ${x.periodo} · ${x.reloj}`:'No empezó'}</small>${cambio[k]?`<small>Cambió ${hora(cambio[k])}</small>`:''}</div>`;
+}
+async function cargar(){
+  try{
+    const d=await (await fetch('/.netlify/functions/prueba-nfl'+(demo?'?demo=1':''))).json(); if(d.error) throw 0;
+    $('est').textContent=(d.espn.empezo||demo?'':'Empieza '+new Date(d.inicio).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})+' · ')+'leído '+hora(d.ahora)+(d.grabando?' · registrando':'');
+    $('par').innerHTML=tarjeta('e','GRATUITA (ESPN)',d.espn)+tarjeta('a','PAGA (API-SPORTS)',d.api);
+    const r=d.registro;
+    $('res').innerHTML=demo?'':`<div class="c"><h3>Cuál actualiza primero</h3>${r?frase(r.marcador,'Marcador')+frase(r.jugadores,'Yardas de jugadores')+(r.detalle.length?`<table><tr><th>Marcador</th><th>Gratuita</th><th>Paga</th></tr>${r.detalle.slice().reverse().map(x=>`<tr><td>${x.valor}</td><td>${x.e===0?'ya estaba':hora(x.e)}</td><td>${x.a===0?'ya estaba':hora(x.a)}</td></tr>`).join('')}</table>`:''):'<p>Se registra solo desde 20 minutos antes del partido, con la página abierta al menos una vez en ese rato.</p>'}<p style="margin-top:8px">Se leen las dos cada 15 segundos, las yardas de la paga cada 30. Diferencias menores a eso no cuentan.</p></div>`;
+    const E=d.espn.jugadores||{},A=d.api.jugadores||{},C=[['pyds','yds pase'],['comp','completos'],['ryds','yds carrera'],['acar','acarreos'],['recyds','yds recep.'],['rec','recepciones'],['td','TD'],['tack','tackles'],['sacks','sacks']];
+    const filas=[];let iguales=0,total=0;
+    new Set([...Object.keys(E),...Object.keys(A)]).forEach(k=>C.forEach(([c,t])=>{const e=(E[k]||{})[c]||0,a=(A[k]||{})[c]||0;if(!e&&!a)return;total++;if(e===a)iguales++;filas.push({n:(E[k]||A[k]).nombre,t,e,a,o:C.findIndex(x=>x[0]===c)});}));
+    filas.sort((x,y)=>(y.e!==y.a)-(x.e!==x.a)||x.o-y.o||y.e-x.e);
+    $('jug').innerHTML=total?`<div class="c"><h3>Jugadores: ${iguales} de ${total} valores iguales</h3><table><tr><th>Jugador</th><th>Gratuita</th><th>Paga</th></tr>${filas.slice(0,60).map(f=>`<tr><td>${f.n} <span style="color:#9DB0C7">${f.t}</span></td><td class="${f.e!==f.a?'dif':''}">${f.e}</td><td class="${f.e!==f.a?'dif':''}">${f.a}</td></tr>`).join('')}</table></div>`:'';
+  }catch(e){ $('est').textContent='No se pudo leer, reintentando…'; }
+}
+cargar(); if(!demo) setInterval(cargar,10000);
+</script></body></html>
