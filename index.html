@@ -3428,9 +3428,10 @@
     .calfav-dia-hoy{ font-size:8.5px; font-weight:800; letter-spacing:0.08em; color:var(--green); }
     .calfav-noche .calfav-dia.hoy.con-partido .calfav-dia-num{ color:#3EE0A8; }
     .calfav-noche .calfav-dia.hoy.con-partido .calfav-dia-hoy{ display:none; }
-    .calfav-noche .calfav-dia.seleccionado{ box-shadow:0 0 0 2px var(--menta), 0 0 22px rgba(0,212,154,0.4); }
+    .calfav-noche .calfav-dia.seleccionado, .calfav-noche .calfav-dia.con-partido.seleccionado:not(.pasado){ box-shadow:0 0 0 2px var(--menta), 0 0 22px rgba(0,212,154,0.4); }
     .calfav-noche .calfav-dia.seleccionado .calfav-dia-num{ background:none; color:#fff; border:none; }
-    .calfav-noche .calfav-dia.hoy.seleccionado .calfav-dia-num{ color:var(--navy); }
+    .calfav-noche .calfav-dia.hoy.seleccionado:not(.con-partido) .calfav-dia-num{ color:var(--navy); }
+    .calfav-noche .calfav-dia.hoy.con-partido.seleccionado .calfav-dia-num{ color:#3EE0A8; }
     .calfav-noche .calfav-detalle{ padding:12px 14px 30px; gap:10px; }
     .calfav-noche .calfav-detalle-titulo{ font-family:'Inter',sans-serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#6F86A3; margin:0 2px; }
     .calfav-noche .calfav-dia-vacio{ margin:0 2px; font-size:14px; color:#6F86A3; }
@@ -17405,7 +17406,9 @@
       } else {
         talon=`<b>${new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</b><span>HS</span>`;
       }
-      let eq=t=>`<span class="calfav-entrada-eq">${t.logo?`<img src="${t.logo}" alt="">`:""}<b>${nombreEquipoCalFav(t, f)}</b></span>`;
+      // La entrada es clara: los logos de NBA van en su versión para fondo claro (la de fondo oscuro tiene partes blancas).
+      let logoClaro=u=>u.replace("/500-dark/scoreboard/","/500/");
+      let eq=t=>`<span class="calfav-entrada-eq">${t.logo?`<img src="${logoClaro(t.logo)}" alt="">`:""}<b>${nombreEquipoCalFav(t, f)}</b></span>`;
       return `
         <div class="calfav-entrada" onclick="calFavAbrirPartido('${f.fixture.id}')">
           <div class="calfav-entrada-cuerpo">
