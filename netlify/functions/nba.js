@@ -1,8 +1,8 @@
 // Datos de NBA para FollowBets. No usa API-Football ni ninguna clave secreta:
 //   - En vivo (lista del día, ficha de partido, posiciones): ESPN, fuente pública no oficial.
 //   - Historial desde 2009-10 (H2H, Líneas, Resultados, Jugadores): proyecto propio de Supabase
-//     "followbets-datos". Se lee con la clave publicable, que solo puede ejecutar la función
-//     nba_previa (estadísticas, solo lectura); las tablas están cerradas.
+//     "followbets-datos". Se lee con la clave publicable, que solo puede ejecutar las
+//     funciones nba_previa, nba_equipo y nba_buscar (solo lectura); las tablas están cerradas.
 // Los ids de partido, equipo y jugador son los mismos en las dos fuentes.
 //
 // Uso:
@@ -10,6 +10,8 @@
 //   ?action=partido&id=401910171                          marcador, planillas y curva de diferencia
 //   ?action=previa&local=9&visitante=6&antes=2026-12-23T03:30:00Z
 //   ?action=posiciones
+//   ?action=equipo&id=9                                   partidos, próximos, plantel y promedios
+//   ?action=buscar&texto=doncic                           jugadores de la temporada
 //
 // Copia compartida: las respuestas se guardan en el CDN de Netlify por unos segundos, así que
 // muchos teléfonos mirando a la vez cuestan un solo pedido a ESPN. Por eso el frontend NO agrega
@@ -49,16 +51,24 @@ exports.handler = async function (event) {
       if (!/^\d{1,3}$/.test(p.local || "") || !/^\d{1,3}$/.test(p.visitante || "") || isNaN(antes)) {
         return error(400, "Faltan los parámetros 'local', 'visitante' y/o 'antes'.");
       }
-      const r = await fetch(`${SUPABASE}/rest/v1/rpc/nba_previa`, {
-        method: "POST", signal: AbortSignal.timeout(8000),
-        headers: { apikey: SUPABASE_PUBLICABLE, "Content-Type": "application/json" },
-        body: JSON.stringify({ p_local: Number(p.local), p_visitante: Number(p.visitante), p_antes: antes.toISOString() })
-      });
-      if (!r.ok) throw new Error(`Supabase ${r.status}`);
-      return ok(await r.json(), 1800);
+      return ok(await consultar("nba_previa", { p_local: Number(p.local), p_visitante: Number(p.visitante), p_antes: antes.toISOString() }), 1800);
     }
 
     if (p.action === "posiciones") return ok({ grupos: posiciones(await pedir(ESPN_TABLA)) }, 300);
+
+    if (p.action === "equipo") {
+      const id = Number(p.id);
+      if (!/^\d{1,2}$/.test(p.id || "") || id < 1 || id > 30) return error(400, "Falta el parámetro 'id'.");
+      const [d, recientes] = await Promise.all([consultar("nba_equipo", { p_equipo: id }), partidosRecientes(id)]);
+      sumarRecientes(d, recientes);
+      return ok(d, d.enJuego.length ? 60 : 600);
+    }
+
+    if (p.action === "buscar") {
+      const texto = String(p.texto || "").trim().slice(0, 40);
+      if (texto.length < 3) return error(400, "Escribí al menos 3 letras.");
+      return ok({ jugadores: await consultar("nba_buscar", { p_texto: texto }) }, 3600);
+    }
 
     return error(400, "Acción no reconocida.");
   } catch (e) {
@@ -66,6 +76,35 @@ exports.handler = async function (event) {
     return error(502, "No se pudo conectar con el servicio de estadísticas.");
   }
 };
+
+async function consultar(funcion, parametros) {
+  const r = await fetch(`${SUPABASE}/rest/v1/rpc/${funcion}`, {
+    method: "POST", signal: AbortSignal.timeout(8000),
+    headers: { apikey: SUPABASE_PUBLICABLE, "Content-Type": "application/json" },
+    body: JSON.stringify(parametros)
+  });
+  if (!r.ok) throw new Error(`Supabase ${r.status}`);
+  return r.json();
+}
+
+// El historial se carga a la mañana: los partidos de anoche y los que se están jugando se leen de
+// ESPN. Si ESPN no contesta, la ficha sale igual con lo que hay en el historial.
+async function partidosRecientes(equipo) {
+  try {
+    const hoy = hoyArgentina();
+    const dias = await Promise.all([sumarDias(hoy, -1), hoy].map(f => pedir(`${ESPN}/scoreboard?limit=100&dates=${f.replace(/-/g, "")}`)));
+    return dias.flatMap(d => (d.events || []).map(partidoDeLista)).filter(x => x && (x.local.id === equipo || x.visitante.id === equipo));
+  } catch (e) { return []; }
+}
+function sumarRecientes(d, recientes) {
+  d.enJuego = recientes.filter(x => enJuego(x.estado));
+  const fuera = new Set(recientes.filter(x => x.estado !== "NS").map(x => x.id));
+  d.proximos = d.proximos.filter(x => !fuera.has(String(x.id)));
+  const conocidos = new Set(d.pasados.map(x => String(x.id)));
+  recientes.filter(x => x.estado === "FT" && !conocidos.has(x.id)).forEach(x =>
+    d.pasados.push({ id: Number(x.id), inicio: x.inicio, tipo: null, local: x.local.id, visitante: x.visitante.id, pl: x.pl, pv: x.pv, est: null, periodos: null }));
+  d.pasados.sort((a, b) => Date.parse(b.inicio) - Date.parse(a.inicio));
+}
 
 async function pedir(url) {
   const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
@@ -80,7 +119,7 @@ function ok(cuerpo, segundos) {
       "Content-Type": "application/json",
       "Cache-Control": "public, max-age=0, must-revalidate",
       "Netlify-CDN-Cache-Control": `public, durable, max-age=${segundos}`,
-      "Netlify-Vary": "query=action|fecha|id|local|visitante|antes"
+      "Netlify-Vary": "query=action|fecha|id|local|visitante|antes|texto"
     },
     body: JSON.stringify(cuerpo)
   };

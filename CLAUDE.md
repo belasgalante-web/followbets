@@ -70,7 +70,13 @@ comportamiento de producción.
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
 - NBA (24/12/2026): no usa API-Football. `netlify/functions/nba.js` (+ `lib/nba-comun.js`) lee en vivo
   de ESPN (fuente pública no oficial) y el historial 2009-10 → hoy del proyecto de Supabase
-  `followbets-datos` (función `nba_previa`, solo lectura; se actualiza sola a las 11 y 15 h). Ids con
+  `followbets-datos` (funciones `nba_previa`, `nba_equipo` y `nba_buscar`, solo lectura; se actualiza sola a las 11 y 15 h). Ids con
   prefijo `basquet-`; en `index.html` todo lo propio empieza con `nba` (bloque "NBA (básquet)").
   Las URLs de `nba` van SIN `&_=Date.now()`: la copia compartida del CDN depende de eso.
-  Falta: carga de apuestas, ficha de equipo/jugador y buscador para NBA.
+  Si se agrega un parámetro nuevo a la función, sumarlo a `Netlify-Vary`.
+  Apuestas: mercados con tipo propio `nba_…` (los puntos de equipo son `Points`); `esPorCuartos(p)` =
+  americano o NBA. Seguimiento: `aplicarResultadoAFixtureBasquet`, un pedido `action=partido` por
+  partido. Por cuarto/mitad solo hay puntos (la 2ª mitad y el 4º van sin alargue). Jugador que no
+  entró = "Sin dato", se marca a mano. Ficha de equipo, favoritos y buscador: `action=equipo` y
+  `action=buscar`; un jugador se abre en el Plantel de su equipo, desplegado.
+  Falta: ficha propia de jugador, y NBA en Tipster (los picks los resuelve el backend, que no la conoce).
