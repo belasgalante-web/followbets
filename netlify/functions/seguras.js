@@ -32,12 +32,12 @@ exports.handler = async function (event) {
     let extra = await leerExtra(fecha), armando = false;
     if ((!extra || !extra.completo) && (fecha === hoy || fecha === manana)) armando = await pedirExtra(event, fecha);
     if (extra && Date.now() - inicio < 5000) extra = await resolverExtra(extra, headers);
-    // Diagnóstico: % cumplido por mercado|racha de jugadores y cuántas líneas dio cada partido.
+    // Diagnóstico: % cumplido por mercado de jugador (NFL: |racha; fútbol: |línea|promedio) y cuántas líneas dio cada partido.
     if (params.solo === "jugadores") {
       const h = {};
       for (const d of ["futbol", "nfl"]) {
         const b = await getStore("seguras").get(`bt:jug:${d}`, { type: "json" }).catch(() => null);
-        h[d] = Object.entries((b && b.h) || {}).filter(([k]) => d === "nfl" || k.startsWith("*")).map(([k, [ok, t]]) => `${k} ${Math.round(ok / t * 100)}% (${t})`);
+        h[d] = Object.entries((b && b.h) || {}).filter(([, [ok, t]]) => t >= 100 && ok / t >= 0.7).map(([k, [ok, t]]) => `${k} ${Math.round(ok / t * 100)}% (${t})`);
       }
       return responder(200, { resumen: extra && extra.resumen, partidos: extra && Object.entries(extra.partidos).map(([k, p]) => `${k} ${p.info.liga.nombre} ${p.candidatos.length}`), h });
     }

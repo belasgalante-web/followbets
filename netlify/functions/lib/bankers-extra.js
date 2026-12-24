@@ -9,6 +9,10 @@
 //   jugó (NBA, NFL) o en que fue titular (fútbol), en cualquier condición: acierta igual o más y
 //   usa partidos más recientes.
 //
+// En fútbol los valores son chicos y la racha sola no alcanza (remates 10 de 10: 73%). Ahí los
+// "casos parecidos" son la misma línea en jugadores con promedio parecido (de a 0,5), superada al
+// menos 8 de 10. Así una de remates +0.5 distingue al que patea 1 por partido del que patea 4.
+//
 // Store "seguras": dia-extra:{fecha} (la lista) · jug:futbol:{liga} y jug:nfl (planilla corta de
 // cada jugador, se le suman solo los partidos nuevos) · bt:jug:futbol y bt:jug:nfl (histórico).
 // El histórico de NBA está en Supabase (tabla nba_banker_hist, se rearma los lunes).
@@ -20,7 +24,7 @@ const { partidosFutbolDelDia, partidosNflDelDia } = require("./seguras-generar")
 const { wilson, etiquetaRival } = require("./seguras-comun");
 const { partidoDeFicha } = require("./nba-comun");
 
-const VERSION = 1; // subirla rearma los días ya guardados
+const VERSION = 2; // subirla rearma los días ya guardados
 const SUPABASE = "https://ruavohbwvrcxhqpdalmw.supabase.co";
 const SUPABASE_PUBLICABLE = "sb_publishable_zVqglmwbE7dA-eYQIICNkA_ADXyjJGf";
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
@@ -31,11 +35,11 @@ const n = v => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
 // repetidos en la función interno.nba_banker_hist_rearmar de Supabase.
 const MERCADOS = {
   futbol: [
-    { k: "jf_tiros", label: "remates", min: 1.5, v: s => n(s.shots && s.shots.total) },
+    { k: "jf_tiros", label: "remates", min: 0.5, v: s => n(s.shots && s.shots.total) },
     { k: "jf_arco", label: "remates al arco", min: 0.5, v: s => n(s.shots && s.shots.on) },
     { k: "jf_fcom", label: "faltas cometidas", min: 0.5, v: s => n(s.fouls && s.fouls.committed) },
     { k: "jf_frec", label: "faltas recibidas", min: 0.5, v: s => n(s.fouls && s.fouls.drawn) },
-    { k: "jf_entr", label: "entradas", min: 1.5, v: s => n(s.tackles && s.tackles.total) },
+    { k: "jf_entr", label: "entradas", min: 0.5, v: s => n(s.tackles && s.tackles.total) },
     { k: "jf_ataj", label: "atajadas", min: 1.5, v: s => n(s.goals && s.goals.saves) },
     { k: "jf_goles", label: "goles", min: 0.5, v: s => n(s.goals && s.goals.total) },
     { k: "jf_asist", label: "asistencias", min: 0.5, v: s => n(s.goals && s.goals.assists) },
@@ -87,9 +91,19 @@ function elegirLinea(valores, minimo, esperado) {
   }
   return null;
 }
+const promedioParecido = valores => Math.min(Math.round(valores.reduce((a, b) => a + b, 0) / valores.length * 2) / 2, 8);
+// casos(linea, promedio) → [cumplidas, casos]
+function elegirLineaFutbol(valores, minimo, casos) {
+  const orden = valores.slice().sort((a, b) => b - a), prom = promedioParecido(valores);
+  for (let linea = orden[7] - 0.5; linea >= minimo; linea--) {
+    const h = casos(linea, prom);
+    if (h && h[1] >= MINIMO_CASOS && h[0] / h[1] >= UMBRAL_ESPERADO) return { linea, n: valores.filter(v => v > linea).length, t: 10, esp: { ok: h[0], t: h[1] } };
+  }
+  return null;
+}
 const redondear = x => Math.round(x * 1000) / 1000;
-function candidatoJugador(lado, jugador, m, serie, esperado) {
-  const e = elegirLinea(serie.map(x => x.v), m.min, esperado);
+function candidatoJugador(lado, jugador, m, serie, esperado, elegir = elegirLinea) {
+  const e = elegir(serie.map(x => x.v), m.min, esperado);
   if (!e) return null;
   return { equipo: lado, jugador, mercado: m.k, mercadoLabel: m.label, linea: e.linea, n: e.n, t: e.t, esp: e.esp, serie, rival: null, etiqueta: "sin", puntaje: redondear(wilson(e.n, e.t) - 0.03), resultado: null };
 }
@@ -152,6 +166,18 @@ function historico(filas, mercados, sumar) {
     });
   });
 }
+function historicoFutbol(filas, sumar) {
+  const porJugador = new Map();
+  filas.forEach(f => { const l = porJugador.get(f[4]); if (l) l.push(f); else porJugador.set(f[4], [f]); });
+  porJugador.forEach(lista => {
+    for (let i = 10; i < lista.length; i++) MERCADOS.futbol.forEach((m, k) => {
+      const v = [];
+      for (let j = i - 10; j < i; j++) v.push(lista[j][5 + k]);
+      const orden = v.slice().sort((a, b) => b - a), prom = promedioParecido(v);
+      for (let linea = orden[7] - 0.5; linea >= m.min; linea--) sumar(`${m.k}|${linea}|${prom}`, lista[i][5 + k] > linea ? 1 : 0);
+    });
+  });
+}
 function acumulador() {
   const h = {};
   return { h, sumar: (clave, ok) => { const a = h[clave] || (h[clave] = [0, 0]); a[0] += ok; a[1]++; } };
@@ -165,10 +191,10 @@ function seriesDelEquipo(filas, equipoId, antesDe) {
   previas.forEach(f => { const l = porJugador.get(f[4]); if (l) l.push(f); });
   return [...porJugador].map(([id, l]) => [id, l.slice(-10)]).filter(([, l]) => l.length === 10 && l[9][2] === equipoId);
 }
-function candidatosDePlanilla(filas, nombres, mercados, info, foto, esperado) {
+function candidatosDePlanilla(filas, nombres, mercados, info, foto, esperado, elegir) {
   const antes = Math.floor(new Date(info.kickoff).getTime() / 1000);
   return ["home", "away"].flatMap(lado => seriesDelEquipo(filas, info[lado].id, antes).flatMap(([id, lista]) =>
-    mercados.map((m, k) => candidatoJugador(lado, { id, nombre: nombres[id], foto: foto(id) }, m, lista.map(f => ({ v: f[5 + k], r: f[3] })), r => esperado(m.k, r))).filter(Boolean)));
+    mercados.map((m, k) => candidatoJugador(lado, { id, nombre: nombres[id], foto: foto(id) }, m, lista.map(f => ({ v: f[5 + k], r: f[3] })), (...x) => esperado(m.k, ...x), elegir)).filter(Boolean)));
 }
 
 // ---------- NBA ----------
@@ -240,7 +266,7 @@ async function generarExtra(fecha, headers, presupuestoMs) {
         .filter(x => x.golesHome !== null && x.golesHome !== undefined).map(x => ({ id: x.fixtureId, clave: claveFixture(x.fixtureId) })), getStore("partidos-completos"), filasFutbol, vencio);
       completa = completa && r.completa;
       planillas.set(liga, r.doc);
-      historico(r.doc.filas, MERCADOS.futbol, (k, x, ok) => { sumar(`${liga}|${k}|${x}`, ok); sumar(`*|${k}|${x}`, ok); });
+      historicoFutbol(r.doc.filas, sumar);
     }
     await seguras.setJSON("bt:jug:futbol", { generado: new Date().toISOString(), h });
     resumen.futbol = { partidosLeidos: [...planillas.values()].reduce((s, d) => s + d.hechos.length, 0), completa };
@@ -248,8 +274,7 @@ async function generarExtra(fecha, headers, presupuestoMs) {
       const d = planillas.get(f.league.id);
       if (!d) return;
       const info = { deporte: "futbol", id: f.fixture.id, kickoff: f.fixture.date, liga: { id: f.league.id, nombre: f.league.name, logo: f.league.logo }, home: equipo(f.teams.home), away: equipo(f.teams.away) };
-      const esperado = (k, r) => { const a = h[`${f.league.id}|${k}|${r}`]; return a && a[1] >= MINIMO_CASOS ? a : h[`*|${k}|${r}`]; };
-      partidos[`f-${f.fixture.id}`] = { info, candidatos: candidatosDePlanilla(d.filas, d.nombres, MERCADOS.futbol, info, id => `https://media.api-sports.io/football/players/${id}.png`, esperado) };
+      partidos[`f-${f.fixture.id}`] = { info, candidatos: candidatosDePlanilla(d.filas, d.nombres, MERCADOS.futbol, info, id => `https://media.api-sports.io/football/players/${id}.png`, (k, linea, prom) => h[`${k}|${linea}|${prom}`], elegirLineaFutbol) };
     });
   } catch (e) { resumen.errorFutbol = e.message; }
 
