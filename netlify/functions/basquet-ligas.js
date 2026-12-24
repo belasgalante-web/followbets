@@ -7,11 +7,11 @@
 //     Los resultados se van guardando: el historial de cada equipo arranca el 23/12/2026.
 //
 // Mismas acciones y misma forma que nba.js: dia, partido, previa, equipo, posiciones. Además:
-//   ?action=clubes     equipos de Euroliga y EuroCup (para el buscador)
+//   ?action=clubes     equipos conocidos (para el buscador): Euroliga, EuroCup y los que ya jugaron en las demás ligas
 //   ?action=estado     pedidos de API-Basketball usados hoy
 //
 // Store "basquet-ligas": euro:{E|U}{año} · dia:{fecha} · j:{id} (partido terminado) · eq:{id} (últimos
-// 40 de cada equipo) · st:{id} (estadísticas) · cuota:{día UTC}.
+// 40 de cada equipo) · clubes (los vistos en las demás ligas) · st:{id} (estadísticas) · cuota:{día UTC}.
 
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { hoyArgentina, sumarDias, diaArgentina } = require("./lib/nba-comun");
@@ -29,6 +29,8 @@ exports.handler = async function (event) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p.fecha || "")) return error(400, "Falta el parámetro 'fecha' (AAAA-MM-DD).");
       const listas = await Promise.all([euroDelDia("E", p.fecha), euroDelDia("U", p.fecha), apiDelDia(p.fecha)].map(x => x.catch(e => { console.error("basquet-ligas", e.message); return null; })));
       if (listas.every(l => l === null)) throw new Error("sin fuentes");
+      // Al abrir hoy se cierra también ayer (un pedido, si algo quedó sin terminar): si no, faltaría en el historial.
+      if (p.fecha === hoyArgentina()) await apiDelDia(sumarDias(p.fecha, -1)).catch(() => {});
       const partidos = listas.flatMap(l => l || []).sort((a, b) => a.inicio.localeCompare(b.inicio));
       const activo = partidos.some(x => C.enJuego(x.estado) || (x.estado === "NS" && Math.abs(Date.parse(x.inicio) - Date.now()) < 15 * MIN));
       return ok({ partidos }, activo ? 20 : p.fecha >= hoyArgentina() ? 300 : 1800);
@@ -69,8 +71,8 @@ exports.handler = async function (event) {
       return ok({ grupos: C.tablaEuro(copa, await pedir(`${EURO}/v3/competitions/${copa.clave}/seasons/${copa.clave}${anio}/rounds/${ronda}/basicstandings`)) }, 600);
     }
     if (p.action === "clubes") {
-      const [e, u] = await Promise.all(["E", "U"].map(c => temporada(c, anioActual())));
-      return ok({ equipos: { ...u.clubes, ...e.clubes } }, 86400);
+      const [e, u, otros] = await Promise.all([temporada("E", anioActual()), temporada("U", anioActual()), clubesVistos()]);
+      return ok({ equipos: { ...otros, ...u.clubes, ...e.clubes } }, 3 * 3600);
     }
     if (p.action === "estado") return ok({ usados: await usados(), tope: TOPE_DIARIO }, 0);
     return error(400, "Acción no reconocida.");
@@ -152,10 +154,25 @@ async function apiDelDia(fecha) {
     if (!r) return g ? g.partidos : [];
     const partidos = r.map(C.partidoApi).filter(Boolean);
     await guardar(`dia:${fecha}`, { ts: ahora, partidos });
+    await anotarClubes(partidos);
     const antes = new Set(((g && g.partidos) || []).filter(x => x.estado === "FT").map(x => x.id));
     await archivar(partidos.filter(x => x.estado === "FT" && !antes.has(x.id)));
     return partidos;
   } catch (e) { if (g) return g.partidos; throw e; }
+}
+// Los clubes de las demás ligas se conocen a medida que aparecen en la lista de un día.
+async function anotarClubes(partidos) {
+  const vistos = (await leer("clubes")) || {}, antes = JSON.stringify(vistos);
+  partidos.forEach(x => [x.local, x.visitante].forEach(e => {
+    const pais = /^(Europe|World)$/.test(x.liga.pais || "") ? null : x.liga.pais, v = vistos[e.id];
+    if (!v || (!v.pais && pais)) vistos[e.id] = { nombre: e.nombre, corto: e.corto, abr: e.abr, logo: e.logo, pais };
+  }));
+  if (JSON.stringify(vistos) !== antes) await guardar("clubes", vistos);
+  return vistos;
+}
+async function clubesVistos() {
+  const hoy = hoyArgentina();
+  return (await leer("clubes")) || anotarClubes((await Promise.all([-1, 0, 1].map(n => leer(`dia:${sumarDias(hoy, n)}`)))).flatMap(g => (g && g.partidos) || []));
 }
 async function archivar(nuevos) {
   const porEquipo = new Map();
