@@ -5455,7 +5455,7 @@
           let mas=regStatsMas(p);
           if(mas.includes(m)){
             regPonerEtiqueta(mer,'Estadística');
-            let c=regSelectABotones(mer,"reg-chips reg-grilla",o=>REG_ETIQ_STAT[o.value]||o.textContent,o=>mas.includes(o.value));
+            let c=regSelectABotones(mer,"reg-chips reg-grilla",o=>o.textContent==='Carreras'?'Carreras':REG_ETIQ_STAT[o.value]||o.textContent,o=>mas.includes(o.value));
             mer.addEventListener("change",()=>{ wizard.mercadoLinea=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,document.getElementById("selectAlcance").value,mer.value,false); });
           } else mer.closest('.campo-mini').classList.add('reg-oculto');
         }
@@ -5474,13 +5474,13 @@
         if(mer){
           regPonerEtiqueta(mer,'Estadística');
           if(wizard.mercadoJugador && [...mer.options].some(o=>o.value===wizard.mercadoJugador)) mer.value=wizard.mercadoJugador;
-          regSelectABotones(mer,"reg-chips reg-grilla",o=>REG_ETIQ_STAT[o.value]||o.textContent);
+          regSelectABotones(mer,"reg-chips reg-grilla",o=>o.textContent==='Carreras'?'Carreras':REG_ETIQ_STAT[o.value]||o.textContent);
           mer.addEventListener("change",()=>{ wizard.mercadoJugador=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,null,mer.value,true); });
           regPrepararLinea(p,null,mer.value,true);
         }
       } else if(cat==='comparacion'){
         let mer=document.getElementById("selectMercado");
-        if(mer){ regPonerEtiqueta(mer,'Estadística'); regSelectABotones(mer,"reg-chips reg-grilla",o=>REG_ETIQ_STAT[o.value]||o.textContent); }
+        if(mer){ regPonerEtiqueta(mer,'Estadística'); regSelectABotones(mer,"reg-chips reg-grilla",o=>o.textContent==='Carreras'?'Carreras':REG_ETIQ_STAT[o.value]||o.textContent); }
       } else if(cat==='ambos_equipos'){
         let mer=document.getElementById("selectMercadoAmbos");
         if(mer){ regPonerEtiqueta(mer,'¿De qué?'); regSelectABotones(mer,"reg-seg"); }
@@ -13394,7 +13394,7 @@
       let x=fx._nba, a=x.cuartosLocal, b=x.cuartosVisitante, q=Math.max(9,a.length,b.length), actual=Math.max(a.length,b.length);
       let v=n=>n===null||n===undefined?"–":n, falta=(l,i)=>l[i]===undefined?(!vivo && i<actual?"x":"–"):l[i];
       let fila=(t,l,o,tot,h,e)=>`<tr><th>${t._abr||nombreCortoAny(t.name,t.id)}</th>${Array.from({length:q},(_,i)=>`<td${l[i]>0?' class="g"':""}>${falta(l,i)}</td>`).join("")}<td class="t">${v(tot)}</td><td>${v(h)}</td><td>${v(e)}</td></tr>`;
-      return `<table class="nba-cuartos mlb-entradas"><thead><tr><th></th>${Array.from({length:q},(_,i)=>`<th${vivo&&i+1===actual?' class="vivo"':""}>${i+1}</th>`).join("")}<th>C</th><th>H</th><th>E</th></tr></thead><tbody>${fila(fx.teams.away,b,a,x.pv,x.hv,x.ev)}${fila(fx.teams.home,a,b,x.pl,x.hl,x.el)}</tbody></table>
+      return `<table class="nba-cuartos mlb-entradas"><thead><tr><th></th>${Array.from({length:q},(_,i)=>`<th${vivo&&i+1===actual?' class="vivo"':""}>${i+1}</th>`).join("")}<th>C</th><th>H</th><th>E</th></tr></thead><tbody>${fila(fx.teams.home,a,b,x.pl,x.hl,x.el)}${fila(fx.teams.away,b,a,x.pv,x.hv,x.ev)}</tbody></table>
         <p class="ln-nota" style="margin-top:12px;">C: carreras · H: hits · E: errores${!vivo && actual<9?` · Partido de ${actual} entradas`:""}</p>`;
     }
     function nbaRenderResumen(){
