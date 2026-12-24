@@ -20275,15 +20275,17 @@
     // Texto del botón del desplegable y de "Mostrando": hasta dos nombres, si no la cantidad.
     function segDespResumen(sel, catalogo, plural){
       if(!sel.length) return "Todos";
-      let nombres=sel.map(k=>(catalogo.find(c=>c.k===k)||{t:k}).t);
+      let nombres=sel.map(k=>{ let c=catalogo.find(c=>c.k===k)||{t:k}; return c.r||c.t; });
       return nombres.length<=2?nombres.join(", "):`${nombres.length} ${plural}`;
     }
     // Mercados agrupados por deporte (básquet junta NBA y NCAA), solo los que hay en la lista.
+    // Cada opción es "grupo:mercado"; si hay más de un deporte, el resumen dice de cuál es ("Puntos NFL").
+    const SEG_GRUPOS_MER=[{k:"futbol",t:"FÚTBOL",c:"Fútbol",d:["futbol"]},{k:"nfl",t:"NFL",c:"NFL",d:["nfl"]},{k:"basquet",t:"BÁSQUET",c:"Básquet",d:["nba","ncaa"]}];
+    function segGrupoDep(dep){ let g=SEG_GRUPOS_MER.find(g=>g.d.includes(dep)); return g?g.k:dep; }
     function segGruposMercado(lista){
-      let grupos=[{k:"futbol",t:"FÚTBOL",d:["futbol"]},{k:"nfl",t:"NFL",d:["nfl"]},{k:"basquet",t:"BÁSQUET",d:["nba","ncaa"]}];
-      let res=grupos.map(g=>{ let ks=new Set(lista.filter(x=>g.d.includes(x.partido.deporte)).map(x=>SEG_CHIP_DE[x.mercado])); return {t:g.t, ops:SEG_MERCADOS_CHIP.filter(m=>ks.has(m.k))}; }).filter(g=>g.ops.length);
-      if(res.length===1) res[0].t=""; // con un solo deporte, sin título de grupo
-      return res;
+      let res=SEG_GRUPOS_MER.map(g=>{ let ks=new Set(lista.filter(x=>g.d.includes(x.partido.deporte)).map(x=>SEG_CHIP_DE[x.mercado])); return {g, ops:SEG_MERCADOS_CHIP.filter(m=>ks.has(m.k))}; }).filter(x=>x.ops.length);
+      let varios=res.length>1;
+      return res.map(({g,ops})=>({t:varios?g.t:"", ops:ops.map(m=>({k:`${g.k}:${m.k}`, t:m.t, r:varios?`${m.t} ${g.c}`:m.t}))}));
     }
     function segDespHtml(k, sel, catalogo, plural, grupos, columnas){
       let abierto=seguras.desp===k;
@@ -20327,9 +20329,11 @@
       // Se descartan las elecciones que ya no aparecen (otro día u otro deporte), para no quedar en una lista vacía.
       seguras.filtroDep=seguras.filtroDep.filter(k=>deportes.some(d=>d.k===k));
       let porDep=items.filter(x=>(!seguras.filtroDep.length||seguras.filtroDep.includes(x.partido.deporte))&&(seguras.filtroTipo==="todos"||(seguras.filtroTipo==="jug")===!!x.jugador));
-      let mercadosPresentes=new Set(porDep.map(x=>SEG_CHIP_DE[x.mercado]));
+      let merDe=x=>`${segGrupoDep(x.partido.deporte)}:${SEG_CHIP_DE[x.mercado]}`;
+      let mercadosPresentes=new Set(porDep.map(merDe));
       seguras.filtroMer=seguras.filtroMer.filter(k=>mercadosPresentes.has(k));
-      let lista=porDep.filter(x=>!seguras.filtroMer.length||seguras.filtroMer.includes(SEG_CHIP_DE[x.mercado]));
+      let gruposMer=segGruposMercado(porDep);
+      let lista=porDep.filter(x=>!seguras.filtroMer.length||seguras.filtroMer.includes(merDe(x)));
       // % esperado (histórico de líneas parecidas): ordena la lista y, si está activado,
       // oculta las combinaciones que históricamente se cumplen menos del 75%.
       let stE=seguras.stats.todo&&seguras.stats.todo!=="cargando"?seguras.stats.todo:null;
@@ -20364,7 +20368,7 @@
         if(seguras.filtroRes!=="todas") partes.push({ok:"Cumplidas",ko:"No cumplidas",pend:"Pendientes"}[seguras.filtroRes]);
         if(seguras.filtroDep.length) partes.push(segDespResumen(seguras.filtroDep, SEG_DEPORTES, "deportes"));
         if(seguras.filtroTipo!=="todos") partes.push(seguras.filtroTipo==="jug"?"Jugadores":"Equipos y partido");
-        if(seguras.filtroMer.length) partes.push(segDespResumen(seguras.filtroMer, SEG_MERCADOS_CHIP, "mercados"));
+        if(seguras.filtroMer.length) partes.push(segDespResumen(seguras.filtroMer, gruposMer.flatMap(g=>g.ops), "mercados"));
         html+=`<div class="seg-mostrando">Mostrando: <b>${partes.join(" · ")}</b>${txtOcultas} <button onclick="segurasLimpiar()">Limpiar</button></div>`;
       } else if(resumenTxt.split('<span style="margin-left:auto;">')[0] || txtOcultas){
         // Sin filtros: cómo salió ayer (lo del día ya lo muestra la barra) y cuántas se ocultan.
@@ -20380,7 +20384,7 @@
           <div class="ln-lbl">RESULTADO</div><div class="ln-ops">${op("res","todas","Todas",seguras.filtroRes==="todas")}${op("res","pend","Pendientes",seguras.filtroRes==="pend")}${op("res","ok","Cumplidas",seguras.filtroRes==="ok")}${op("res","ko","No cumplidas",seguras.filtroRes==="ko")}</div>
           ${deportes.length>1?`<div class="ln-lbl">DEPORTE</div>${segDespHtml("dep", seguras.filtroDep, SEG_DEPORTES, "deportes", [{ops:deportes}], false)}`:""}
           ${hayJug?`<div class="ln-lbl">LÍNEAS DE</div><div class="ln-ops">${op("tipo","todos","Todas",seguras.filtroTipo==="todos")}${op("tipo","eq","Equipos y partido",seguras.filtroTipo==="eq")}${op("tipo","jug","Jugadores",seguras.filtroTipo==="jug")}</div>`:""}
-          <div class="ln-lbl">MERCADO</div>${segDespHtml("mer", seguras.filtroMer, SEG_MERCADOS_CHIP, "mercados", segGruposMercado(porDep), true)}
+          <div class="ln-lbl">MERCADO</div>${segDespHtml("mer", seguras.filtroMer, gruposMer.flatMap(g=>g.ops), "mercados", gruposMer, true)}
           <button class="ln-hoja-ok" onclick="segurasAbrirHoja(false)">Ver ${lista.length} línea${lista.length===1?"":"s"}</button>
         </div>`:"";
       let raiz=document.getElementById("segHojaRaiz");
