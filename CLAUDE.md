@@ -70,7 +70,7 @@ comportamiento de producción.
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
 - NBA (24/12/2026): no usa API-Football. `netlify/functions/nba.js` (+ `lib/nba-comun.js`) lee en vivo
   de ESPN (fuente pública no oficial) y el historial 2009-10 → hoy del proyecto de Supabase
-  `followbets-datos` (funciones `nba_previa`, `nba_equipo` y `nba_buscar`, solo lectura; se actualiza sola a las 11 y 15 h). Ids con
+  `followbets-datos` (funciones `nba_previa`, `nba_equipo`, `nba_jugador` y `nba_buscar`, solo lectura; se actualiza sola a las 11 y 15 h). Ids con
   prefijo `basquet-`; en `index.html` todo lo propio empieza con `nba` (bloque "NBA (básquet)").
   Las URLs de `nba` van SIN `&_=Date.now()`: la copia compartida del CDN depende de eso.
   Si se agrega un parámetro nuevo a la función, sumarlo a `Netlify-Vary`.
@@ -78,5 +78,6 @@ comportamiento de producción.
   americano o NBA. Seguimiento: `aplicarResultadoAFixtureBasquet`, un pedido `action=partido` por
   partido. Por cuarto/mitad solo hay puntos (la 2ª mitad y el 4º van sin alargue). Jugador que no
   entró = "Sin dato", se marca a mano. Ficha de equipo, favoritos y buscador: `action=equipo` y
-  `action=buscar`; un jugador se abre en el Plantel de su equipo, desplegado.
-  Falta: ficha propia de jugador, y NBA en Tipster (los picks los resuelve el backend, que no la conoce).
+  `action=buscar`. Ficha de jugador (`abrirPantallaJugadorNBA`, `action=jugador`): Líneas, Partidos y
+  Temporadas. Picks de Tipster con NBA: los evalúa la app (`tipsterEvalNBA` + `nbaFichaAPartido`),
+  igual que fútbol y NFL; `picks.js` solo los guarda.

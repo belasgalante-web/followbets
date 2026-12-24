@@ -2,7 +2,7 @@
 //   - En vivo (lista del día, ficha de partido, posiciones): ESPN, fuente pública no oficial.
 //   - Historial desde 2009-10 (H2H, Líneas, Resultados, Jugadores): proyecto propio de Supabase
 //     "followbets-datos". Se lee con la clave publicable, que solo puede ejecutar las
-//     funciones nba_previa, nba_equipo y nba_buscar (solo lectura); las tablas están cerradas.
+//     funciones nba_previa, nba_equipo, nba_jugador y nba_buscar (solo lectura); las tablas están cerradas.
 // Los ids de partido, equipo y jugador son los mismos en las dos fuentes.
 //
 // Uso:
@@ -11,6 +11,7 @@
 //   ?action=previa&local=9&visitante=6&antes=2026-12-23T03:30:00Z
 //   ?action=posiciones
 //   ?action=equipo&id=9                                   partidos, próximos, plantel y promedios
+//   ?action=jugador&id=3945274                            últimos partidos y temporadas de un jugador
 //   ?action=buscar&texto=doncic                           jugadores de la temporada
 //
 // Copia compartida: las respuestas se guardan en el CDN de Netlify por unos segundos, así que
@@ -64,6 +65,14 @@ exports.handler = async function (event) {
       return ok(d, d.enJuego.length ? 60 : 600);
     }
 
+    if (p.action === "jugador") {
+      if (!/^\d{1,9}$/.test(p.id || "")) return error(400, "Falta el parámetro 'id'.");
+      const d = await consultar("nba_jugador", { p_jugador: Number(p.id) });
+      if (!d || !d.jugador) return error(404, "No se encontró ese jugador.");
+      await sumarPartidoReciente(d);
+      return ok(d, 900);
+    }
+
     if (p.action === "buscar") {
       const texto = String(p.texto || "").trim().slice(0, 40);
       if (texto.length < 3) return error(400, "Escribí al menos 3 letras.");
@@ -104,6 +113,24 @@ function sumarRecientes(d, recientes) {
   recientes.filter(x => x.estado === "FT" && !conocidos.has(x.id)).forEach(x =>
     d.pasados.push({ id: Number(x.id), inicio: x.inicio, tipo: null, local: x.local.id, visitante: x.visitante.id, pl: x.pl, pv: x.pv, est: null, periodos: null }));
   d.pasados.sort((a, b) => Date.parse(b.inicio) - Date.parse(a.inicio));
+}
+
+// Partido de anoche que todavía no está en el historial: se toma de la planilla de ESPN.
+async function sumarPartidoReciente(d) {
+  const equipo = d.jugador.equipo, conocidos = new Set(d.partidos.map(x => String(x.id)));
+  if (!equipo) return;
+  const faltan = (await partidosRecientes(equipo)).filter(x => x.estado === "FT" && !conocidos.has(x.id));
+  await Promise.all(faltan.map(async x => {
+    try {
+      const f = partidoDeFicha(await pedir(`${ESPN}/summary?event=${x.id}`));
+      const j = ((f && f.jugadores[equipo]) || []).find(y => String(y.id) === String(d.jugador.id));
+      if (!j || !(j.min > 0)) return;
+      const { min, pts, reb, ast, rob, tap, per, t3, t3i, tc, tci, tl, tli } = j;
+      d.partidos.push({ id: Number(x.id), inicio: x.inicio, temp: d.temporada, tipo: null, eq: equipo, local: x.local.id, visitante: x.visitante.id, pl: x.pl, pv: x.pv,
+        min, pts, reb, ast, rob, tap, per, t3, t3i, tc, tci, tl, tli });
+    } catch (e) { /* queda para la carga de la mañana */ }
+  }));
+  d.partidos.sort((a, b) => Date.parse(b.inicio) - Date.parse(a.inicio));
 }
 
 async function pedir(url) {
