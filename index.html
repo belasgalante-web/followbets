@@ -4115,6 +4115,9 @@
     .dp-probable-aviso b{ color:var(--gold); font-weight:700; }
 
     /* ===== NBA (24/12) ===== */
+    .rk{ margin-right:4px; font-size:.78em; font-weight:700; color:var(--text-dim); }
+    .dp-pos-header.dp-pos-ncaa, .dp-pos-fila.dp-pos-ncaa{ grid-template-columns:22px 1fr 40px 44px 40px 44px; cursor:default; }
+    .dp-pos-header.dp-pos-rank, .dp-pos-fila.dp-pos-rank{ grid-template-columns:22px 1fr 60px 60px; cursor:default; }
     .nba-tit{ display:flex; justify-content:space-between; align-items:baseline; margin:4px 0 6px; }
     .nba-tit h3, .nba-h3{ margin:0; font-family:var(--font-display); font-size:16px; font-weight:700; }
     .nba-tit small{ font-size:12px; color:var(--text-dim); }
@@ -4951,7 +4954,7 @@
         } else {
           let equiposFutbol=(dataFutbol.response||[]).slice(0,6).map(r=>({id:r.team.id, nombre:r.team.name, pais:r.team.country}));
           let equiposAmericano=(dataAmericano.response||[]).slice(0,4).map(r=>({id:'americano-'+r.team.id, nombre:r.team.name, pais:"Fútbol americano"}));
-          let equiposNBA=nbaBuscarEquipos(nombre).slice(0,4).map(e=>({id:e.id, nombre:e.nombre, pais:"NBA"}));
+          let equiposNBA=nbaBuscarEquipos(nombre).slice(0,8).map(e=>({id:e.id, nombre:e.nombre, pais:nbaLigaTxt(e.id)}));
           wizard.equipos=[...equiposNBA, ...equiposFutbol, ...equiposAmericano];
           if(!wizard.equipos.length) wizard.error="No se encontraron equipos con ese nombre.";
         }
@@ -5185,6 +5188,7 @@
     const REG_ETIQ_STAT={"nba_pts":"Puntos","nba_reb":"Rebotes","nba_ast":"Asistencias","nba_t3":"Triples","nba_pra":"P+R+A","nba_rob":"Robos","nba_tap":"Tapas","nba_per":"Pérdidas","Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos","TD Anotados":"TD anotados","Total Yards":"Yardas totales","Passing Yards":"Yardas de pase","Rushing Yards":"Yardas de carrera","Receiving Yards":"Yardas de recepción","Receptions":"Recepciones","Passing Attempts":"Intentos pase","Rushing Attempts":"Intentos carrera"};
     // Línea sugerida [partido, equipo] para arrancar el contador (se puede cambiar con − / +).
     const REG_LINEA_DEF={"Goals":[2.5,1.5],"Corner Kicks":[9.5,4.5],"Total Shots":[22.5,10.5],"Shots on Goal":[7.5,3.5],"Fouls":[22.5,11.5],"Cards":[4.5,2.5],"Yellow Cards":[4.5,1.5],"Red Cards":[0.5,0.5],"Throwins":[40.5,20.5],"Goal Kicks":[16.5,8.5],"Goalkeeper Saves":[5.5,2.5],"Offsides":[3.5,1.5],"Points":[44.5,21.5],"nba_reb":[87.5,43.5],"nba_ast":[52.5,26.5],"nba_t3":[26.5,12.5],"nba_rob":[16.5,8.5],"nba_tap":[9.5,4.5],"nba_per":[27.5,13.5]};
+    const REG_PUNTOS_NCAA=[149.5,74.5];
     const REG_PUNTOS_NBA=[228.5,114.5]; // partido completo; por mitad o cuarto se divide
     const REG_STATS_MAS_NBA=["nba_rob","nba_tap","nba_per"];
     function regStatsMas(p){ return p && p._deporte==='basquet' ? REG_STATS_MAS_NBA : REG_STATS_MAS; }
@@ -5350,7 +5354,7 @@
       if(p._deporte==='basquet' && !esJugador && tipo==='Points'){
         let per=(document.getElementById("selectPeriodo")||{}).value||'partido';
         let parte=per==='partido'?1:(per[0]==='H'?2:4);
-        def=Math.floor(REG_PUNTOS_NBA[alcanceSel==='partido'?0:1]/parte)+0.5;
+        def=Math.floor((esNcaaId(p.homeId)?REG_PUNTOS_NCAA:REG_PUNTOS_NBA)[alcanceSel==='partido'?0:1]/parte)+0.5;
       }
       input.dataset.def=def;
       if(!input.dataset.tocado) input.value=regFmt(def);
@@ -6407,7 +6411,7 @@
       if(wizard && wizard.destino==='tipster' && p._deporte!=='basquet') return ''; // los picks de fútbol y NFL no distinguen período
       // NBA: por cuarto o mitad solo hay dato de puntos (los otros mercados son del partido entero).
       if(p._deporte==='basquet' && wizard && wizard.categoria==='linea' && (wizard.mercadoLinea||'Points')!=='Points') return '';
-      let ops=esPorCuartos(p)?PERIODOS_AMERICANO:PERIODOS_FUTBOL;
+      let ops=esNcaaId(p.homeId)?PERIODOS_AMERICANO.slice(0,3):esPorCuartos(p)?PERIODOS_AMERICANO:PERIODOS_FUTBOL; // NCAA: dos tiempos, sin cuartos
       return `<div class="campo-mini">
           <label for="selectPeriodo">Período</label>
           <select id="selectPeriodo">${ops.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>
@@ -7193,6 +7197,9 @@
       p.golesHome=x.pl; p.golesAway=x.pv; p.golesHomeHT=null; p.golesAwayHT=null;
       p.cuartosHome=x.cuartosLocal && x.cuartosLocal.length ? x.cuartosLocal : null;
       p.cuartosAway=x.cuartosVisitante && x.cuartosVisitante.length ? x.cuartosVisitante : null;
+      // NCAA: dos tiempos de 20'. Se acomodan en los lugares de los cuartos (1º y 3º) para que
+      // "1ª mitad" y "2ª mitad" se evalúen igual que en NBA.
+      if(esNcaaId(p.homeId)) ['cuartosHome','cuartosAway'].forEach(k=>{ let q=p[k]; if(q) p[k]=[q[0]||0,0,q[1]||0,0].concat(q.slice(2)); });
       let equipos=d.equipos||{};
       p.stats=[x.local, x.visitante].filter(t=>equipos[t.id]).map(t=>({team:{id:'basquet-'+t.id},
         statistics:['reb','ast','t3','rob','tap','per'].filter(k=>equipos[t.id][k]!==null && equipos[t.id][k]!==undefined).map(k=>({type:'nba_'+k, value:equipos[t.id][k]}))}));
@@ -7946,7 +7953,7 @@
       cont.innerHTML=`
         <button class="deporte-btn${deportesActivos.has('futbol')?" active":""}" onclick="toggleDeporte('futbol')" aria-label="Fútbol" title="Fútbol">${ICONO_SEL_FUTBOL}</button>
         <button class="deporte-btn${deportesActivos.has('americano')?" active":""}" onclick="toggleDeporte('americano')" aria-label="Fútbol Americano" title="Fútbol Americano">${ICONO_SEL_AMERICANO}</button>
-        <button class="deporte-btn${deportesActivos.has('basquet')?" active":""}" onclick="toggleDeporte('basquet')" aria-label="NBA" title="NBA">${ICONO_SEL_BASQUET}</button>
+        <button class="deporte-btn${deportesActivos.has('basquet')?" active":""}" onclick="toggleDeporte('basquet')" aria-label="Básquet" title="Básquet">${ICONO_SEL_BASQUET}</button>
         <button class="deporte-btn proximo" aria-label="Tenis (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_TENIS}</button>
         <button class="deporte-btn proximo" aria-label="Béisbol (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_BEISBOL}</button>
       `;
@@ -8411,7 +8418,7 @@
             <div class="dp-header-card">
               <div class="dp-header-equipo" onclick="event.stopPropagation(); abrirPantallaEquipo('${fx.teams.home.id}')" style="cursor:pointer;">
                 ${fx.teams.home.logo?`<img src="${fx.teams.home.logo}" class="dp-escudo" alt="">`:""}
-                <div class="dp-nombre-eq${ganoLocal?" ganador":""}">${nombreCorto(fx.teams.home.name, fx.teams.home.id)}</div>
+                <div class="dp-nombre-eq${ganoLocal?" ganador":""}">${fx.teams.home._rk?`<span class="rk">${fx.teams.home._rk}</span>`:""}${nombreCorto(fx.teams.home.name, fx.teams.home.id)}</div>
               </div>
               <div class="dp-header-centro">
                 ${noArrancado && (esAmericano ? fx.league.id===LIGA_NFL_ID_TEXTO : LIGAS_PREDICTOR_SOPORTADAS.includes(Number(fx.league.id)))
@@ -8422,7 +8429,7 @@
               </div>
               <div class="dp-header-equipo" onclick="event.stopPropagation(); abrirPantallaEquipo('${fx.teams.away.id}')" style="cursor:pointer;">
                 ${fx.teams.away.logo?`<img src="${fx.teams.away.logo}" class="dp-escudo" alt="">`:""}
-                <div class="dp-nombre-eq${ganoVisita?" ganador":""}">${nombreCorto(fx.teams.away.name, fx.teams.away.id)}</div>
+                <div class="dp-nombre-eq${ganoVisita?" ganador":""}">${fx.teams.away._rk?`<span class="rk">${fx.teams.away._rk}</span>`:""}${nombreCorto(fx.teams.away.name, fx.teams.away.id)}</div>
               </div>
             </div>
             <div class="dp-arbitro">${fechaTxt}${jornadaTxt?` · ${jornadaTxt}${dpIdaVueltaTexto||""}`:""}${arbitro?` · ${arbitro}`:""}</div>
@@ -9527,6 +9534,7 @@
       3969:"Guemes"
     };
     function nombreCorto(nombre, id){
+      if(typeof id==='string' && id.startsWith('basquet-') && nombre) return nombre; // ya viene corto; "Georgia" acá es la universidad
       // Confirmado con un caso real de NCAA: la API a veces manda un partido con el nombre de
       // alguno de los dos equipos todavía en null (partido a confirmar, cargado con
       // anticipación). Sin este resguardo, el template literal interpola "null" como texto.
@@ -12947,13 +12955,18 @@
       return html;
     }
 
-    // ==================== NBA (básquet) ====================
+    // ==================== NBA y NCAA (básquet) ====================
+    // NCAA (masculina) usa todo lo de NBA. Sus ids llevan 1.000.000.000 sumado ("basquet-1000000150"):
+    // esNcaaId alcanza para saber la liga. Diferencias: dos tiempos, ranking top 25, conferencias, y
+    // en Games se ven solo los partidos con un top 25 (o favoritos) hasta tocar "Ver todos".
     // Mismo sistema que los otros deportes: cada partido se traduce a la forma de un partido de
     // fútbol y usa la misma lista y la misma ficha. Los ids llevan prefijo "basquet-".
     // Datos: función "nba" (en vivo desde ESPN, historial desde la base propia). Sus URLs van SIN
     // "&_=Date.now()": la respuesta se comparte unos segundos entre todos los que miran.
     const FUNCION_NBA="/.netlify/functions/nba";
-    const LIGA_NBA_ID='basquet-nba';
+    const LIGA_NBA_ID='basquet-nba', LIGA_NCAA_ID='basquet-ncaa';
+    function esNcaaId(id){ return Number(String(id).replace('basquet-',''))>=1e9 && (typeof id==='number' || String(id).startsWith('basquet-')); }
+    function nbaLigaTxt(id){ return esNcaaId(id)?'NCAA Básquet':'NBA'; }
 
     function esPartidoBasquet(){ return !!(dpDatos && dpDatos._deporte==='basquet'); }
     function nbaIdApi(id){ return Number(String(id).replace('basquet-','')); }
@@ -12973,13 +12986,26 @@
     const NBA_EQUIPOS=[[1,"ATL","Atlanta Hawks"],[2,"BOS","Boston Celtics"],[17,"BKN","Brooklyn Nets"],[30,"CHA","Charlotte Hornets"],[4,"CHI","Chicago Bulls"],[5,"CLE","Cleveland Cavaliers"],[6,"DAL","Dallas Mavericks"],[7,"DEN","Denver Nuggets"],[8,"DET","Detroit Pistons"],[9,"GS","Golden State Warriors"],[10,"HOU","Houston Rockets"],[11,"IND","Indiana Pacers"],[12,"LAC","LA Clippers"],[13,"LAL","Los Angeles Lakers"],[29,"MEM","Memphis Grizzlies"],[14,"MIA","Miami Heat"],[15,"MIL","Milwaukee Bucks"],[16,"MIN","Minnesota Timberwolves"],[3,"NO","New Orleans Pelicans"],[18,"NY","New York Knicks"],[25,"OKC","Oklahoma City Thunder"],[19,"ORL","Orlando Magic"],[20,"PHI","Philadelphia 76ers"],[21,"PHX","Phoenix Suns"],[22,"POR","Portland Trail Blazers"],[23,"SAC","Sacramento Kings"],[24,"SA","San Antonio Spurs"],[28,"TOR","Toronto Raptors"],[26,"UTAH","Utah Jazz"],[27,"WSH","Washington Wizards"]]
       .map(([id,abr,nombre])=>({id:'basquet-'+id, abr, nombre, corto:/Trail Blazers$/.test(nombre)?"Trail Blazers":nombre.split(" ").slice(-1)[0],
         logo:`https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${abr.toLowerCase()}.png`}));
-    function nbaEquipo(idApi){ return NBA_EQUIPOS.find(e=>e.id==='basquet-'+idApi)||{id:'basquet-'+idApi, abr:"", nombre:"NBA", corto:"NBA", logo:null}; }
+    // Los 365 de la División I (id de ESPN, sigla, nombre corto, nombre, conferencia), temporada 2026-27.
+    const NCAA_EQUIPOS=[[2029,"UAPB","AR-Pine Bluff","Arkansas-Pine Bluff Golden Lions",26],[2000,"ACU","Abilene Chrstn","Abilene Christian Wildcats",30],[2005,"AF","Air Force","Air Force Falcons",44],[2006,"AKR","Akron","Akron Zips",14],[333,"ALA","Alabama","Alabama Crimson Tide",23],[2010,"AAMU","Alabama A&M","Alabama A&M Bulldogs",26],[2011,"ALST","Alabama St","Alabama State Hornets",26],[2016,"ALCN","Alcorn St","Alcorn State Braves",26],[44,"AMER","American","American University Eagles",22],[2026,"APP","App State","App State Mountaineers",27],[12,"ARIZ","Arizona","Arizona Wildcats",8],[9,"ASU","Arizona St","Arizona State Sun Devils",8],[8,"ARK","Arkansas","Arkansas Razorbacks",23],[2032,"ARST","Arkansas St","Arkansas State Red Wolves",27],[349,"ARMY","Army","Army Black Knights",22],[2,"AUB","Auburn","Auburn Tigers",23],[2046,"APSU","Austin Peay","Austin Peay Governors",30],[252,"BYU","BYU","BYU Cougars",8],[2934,"CSUB","Bakersfield","Cal State Bakersfield Roadrunners",9],[2050,"BALL","Ball State","Ball State Cardinals",14],[239,"BAY","Baylor","Baylor Bears",8],[91,"BELL","Bellarmine","Bellarmine Knights",46],[2057,"BEL","Belmont","Belmont Bruins",18],[2065,"BCU","Bethune","Bethune-Cookman Wildcats",26],[2066,"BING","Binghamton","Binghamton Bearcats",1],[68,"BOIS","Boise St","Boise State Broncos",21],[103,"BC","Boston College","Boston College Eagles",2],[104,"BU","Boston U","Boston University Terriers",22],[189,"BGSU","Bowling Green","Bowling Green Falcons",14],[71,"BRAD","Bradley","Bradley Braves",18],[225,"BRWN","Brown","Brown Bears",12],[2803,"BRY","Bryant","Bryant Bulldogs",1],[2083,"BUCK","Bucknell","Bucknell Bison",22],[2084,"BUF","Buffalo","Buffalo Bulls",14],[2086,"BTLR","Butler","Butler Bulldogs",4],[2110,"CARK","C Arkansas","Central Arkansas Bears",30],[2115,"CCSU","C Connecticut","Central Connecticut Blue Devils",19],[2117,"CMU","C Michigan","Central Michigan Chippewas",14],[2856,"CBU","CA Baptist","California Baptist Lancers",9],[2463,"CSUN","CSU Northridge","Cal State Northridge Matadors",9],[13,"CP","Cal Poly","Cal Poly Mustangs",9],[25,"CAL","California","California Golden Bears",2],[2097,"CAM","Campbell","Campbell Fighting Camels",10],[2099,"CAN","Canisius","Canisius Golden Griffins",13],[232,"COFC","Charleston","Charleston Cougars",10],[2127,"CHSO","Charleston So","Charleston Southern Buccaneers",6],[2429,"CLT","Charlotte","Charlotte 49ers",62],[236,"UTC","Chattanooga","Chattanooga Mocs",24],[2130,"CHST","Chicago St","Chicago State Cougars",19],[2132,"CIN","Cincinnati","Cincinnati Bearcats",8],[228,"CLEM","Clemson","Clemson Tigers",2],[325,"CLE","Cleveland St","Cleveland State Vikings",45],[324,"CCU","Coastal","Coastal Carolina Chanticleers",27],[2142,"COLG","Colgate","Colgate Raiders",22],[38,"COLO","Colorado","Colorado Buffaloes",8],[36,"CSU","Colorado St","Colorado State Rams",21],[171,"COLU","Columbia","Columbia Lions",12],[2154,"COPP","Coppin St","Coppin State Eagles",16],[172,"COR","Cornell","Cornell Big Red",12],[156,"CREI","Creighton","Creighton Bluejays",4],[159,"DART","Dartmouth","Dartmouth Big Green",12],[2166,"DAV","Davidson","Davidson Wildcats",3],[2168,"DAY","Dayton","Dayton Flyers",3],[305,"DEP","DePaul","DePaul Blue Demons",4],[48,"DEL","Delaware","Delaware Blue Hens",11],[2169,"DSU","Delaware St","Delaware State Hornets",16],[2172,"DEN","Denver","Denver Pioneers",29],[2174,"DETM","Detroit Mercy","Detroit Mercy Titans",45],[2181,"DRKE","Drake","Drake Bulldogs",18],[2182,"DREX","Drexel","Drexel Dragons",10],[150,"DUKE","Duke","Duke Blue Devils",2],[2184,"DUQ","Duquesne","Duquesne Dukes",3],[2197,"EIU","E Illinois","Eastern Illinois Panthers",20],[2198,"EKU","E Kentucky","Eastern Kentucky Colonels",30],[2199,"EMU","E Michigan","Eastern Michigan Eagles",14],[331,"EWU","E Washington","Eastern Washington Eagles",5],[2193,"ETSU","ETSU","East Tennessee State Buccaneers",24],[151,"ECU","East Carolina","East Carolina Pirates",62],[2837,"ETAM","East Texas A&M","East Texas A&M Lions",25],[2210,"ELON","Elon","Elon Phoenix",10],[339,"EVAN","Evansville","Evansville Purple Aces",18],[2226,"FAU","FAU","Florida Atlantic Owls",62],[161,"FDU","FDU","Fairleigh Dickinson Knights",19],[526,"FGCU","FGCU","Florida Gulf Coast Eagles",46],[2229,"FIU","FIU","Florida International Panthers",11],[2217,"FAIR","Fairfield","Fairfield Stags",13],[57,"FLA","Florida","Florida Gators",23],[50,"FAMU","Florida A&M","Florida A&M Rattlers",26],[52,"FSU","Florida St","Florida State Seminoles",2],[2230,"FOR","Fordham","Fordham Rams",3],[278,"FRES","Fresno St","Fresno State Bulldogs",21],[2239,"CSUF","Fullerton","Cal State Fullerton Titans",9],[231,"FUR","Furman","Furman Paladins",24],[45,"GW","G Washington","George Washington Revolutionaries",3],[290,"GASO","GA Southern","Georgia Southern Eagles",27],[2241,"GWEB","Gardner-Webb","Gardner-Webb Runnin' Bulldogs",6],[2244,"GMU","George Mason","George Mason Patriots",3],[46,"GTWN","Georgetown","Georgetown Hoyas",4],[61,"UGA","Georgia","Georgia Bulldogs",23],[2247,"GAST","Georgia St","Georgia State Panthers",27],[59,"GT","Georgia Tech","Georgia Tech Yellow Jackets",2],[2250,"GONZ","Gonzaga","Gonzaga Bulldogs",21],[2755,"GRAM","Grambling","Grambling Tigers",26],[2253,"GCU","Grand Canyon","Grand Canyon Lopes",44],[2739,"GB","Green Bay","Green Bay Phoenix",45],[2261,"HAMP","Hampton","Hampton Pirates",10],[108,"HARV","Harvard","Harvard Crimson",12],[62,"HAW","Hawai'i","Hawai'i Rainbow Warriors",44],[2272,"HPU","High Point","High Point Panthers",6],[2275,"HOF","Hofstra","Hofstra Pride",10],[107,"HC","Holy Cross","Holy Cross Crusaders",22],[2277,"HCU","Hou Christian","Houston Christian Huskies",25],[248,"HOU","Houston","Houston Cougars",8],[47,"HOW","Howard","Howard Bison",16],[85,"IUIN","IU Indy","IU Indianapolis Jaguars",45],[70,"IDHO","Idaho","Idaho Vandals",5],[304,"IDST","Idaho St","Idaho State Bengals",5],[356,"ILL","Illinois","Illinois Fighting Illini",7],[2287,"ILST","Illinois St","Illinois State Redbirds",18],[2916,"UIW","Incarnate Word","Incarnate Word Cardinals",25],[84,"IU","Indiana","Indiana Hoosiers",7],[282,"INST","Indiana St","Indiana State Sycamores",18],[314,"IONA","Iona","Iona Gaels",13],[2294,"IOWA","Iowa","Iowa Hawkeyes",7],[66,"ISU","Iowa State","Iowa State Cyclones",8],[2296,"JKST","Jackson St","Jackson State Tigers",26],[294,"JAX","Jacksonville","Jacksonville Dolphins",46],[256,"JMU","James Madison","James Madison Dukes",27],[55,"JXST","Jax State","Jacksonville State Gamecocks",11],[2305,"KU","Kansas","Kansas Jayhawks",8],[140,"KC","Kansas City","Kansas City Roos",49],[2306,"KSU","Kansas St","Kansas State Wildcats",8],[338,"KENN","Kennesaw St","Kennesaw State Owls",11],[2309,"KENT","Kent State","Kent State Golden Flashes",14],[96,"UK","Kentucky","Kentucky Wildcats",23],[2351,"LMU","LMU","Loyola Marymount Lions",29],[99,"LSU","LSU","LSU Tigers",23],[2443,"NOLA","LSU N Orleans","LSU New Orleans Privateers",25],[2325,"LAS","La Salle","La Salle Explorers",3],[322,"LAF","Lafayette","Lafayette Leopards",22],[2320,"LAM","Lamar","Lamar Cardinals",25],[2330,"LEM","Le Moyne","Le Moyne Dolphins",19],[2329,"LEH","Lehigh","Lehigh Mountain Hawks",22],[2335,"LIB","Liberty","Liberty Flames",11],[2815,"LIN","Lindenwood","Lindenwood Lions",20],[288,"LIP","Lipscomb","Lipscomb Bisons",46],[2031,"LR","Little Rock","Little Rock Trojans",30],[299,"LBSU","Long Beach St","Long Beach State Beach",9],[112358,"LIU","Long Island","Long Island University Sharks",19],[2344,"LONG","Longwood","Longwood Lancers",6],[309,"UL","Louisiana","Louisiana Ragin' Cajuns",27],[2348,"LT","Louisiana Tech","Louisiana Tech Bulldogs",27],[97,"LOU","Louisville","Louisville Cardinals",2],[2350,"LUC","Loyola Chicago","Loyola Chicago Ramblers",3],[2352,"L-MD","Loyola MD","Loyola Maryland Greyhounds",22],[2379,"UMES","MD Eastern","Maryland Eastern Shore Hawks",16],[2393,"MTSU","MTSU","Middle Tennessee Blue Raiders",11],[311,"ME","Maine","Maine Black Bears",1],[2363,"MAN","Manhattan","Manhattan Jaspers",13],[2368,"MRST","Marist","Marist Red Foxes",13],[269,"MARQ","Marquette","Marquette Golden Eagles",4],[276,"MRSH","Marshall","Marshall Thundering Herd",27],[120,"MD","Maryland","Maryland Terrapins",7],[2377,"MCN","McNeese","McNeese Cowboys",25],[235,"MEM","Memphis","Memphis Tigers",62],[2382,"MER","Mercer","Mercer Bears",24],[2385,"MERC","Mercyhurst","Mercyhurst Lakers",19],[2771,"MRMK","Merrimack","Merrimack Warriors",13],[2390,"MIA","Miami","Miami Hurricanes",2],[193,"M-OH","Miami OH","Miami (OH) RedHawks",14],[130,"MICH","Michigan","Michigan Wolverines",7],[127,"MSU","Michigan St","Michigan State Spartans",7],[270,"MILW","Milwaukee","Milwaukee Panthers",45],[135,"MINN","Minnesota","Minnesota Golden Gophers",7],[2400,"MVSU","Miss Valley St","Mississippi Valley State Delta Devils",26],[344,"MSST","Mississippi St","Mississippi State Bulldogs",23],[142,"MIZ","Missouri","Missouri Tigers",23],[2623,"MOST","Missouri St","Missouri State Bears",11],[2405,"MONM","Monmouth","Monmouth Hawks",10],[149,"MONT","Montana","Montana Grizzlies",5],[147,"MTST","Montana St","Montana State Bobcats",5],[2413,"MORE","Morehead St","Morehead State Eagles",20],[2415,"MORG","Morgan St","Morgan State Bears",16],[116,"MSM","Mount St Marys","Mount St. Mary's Mountaineers",13],[93,"MUR","Murray St","Murray State Racers",18],[2464,"NAU","N Arizona","Northern Arizona Lumberjacks",5],[2458,"UNCO","N Colorado","Northern Colorado Bears",5],[2449,"NDSU","N Dakota St","North Dakota State Bison",49],[2459,"NIU","N Illinois","Northern Illinois Huskies",45],[94,"NKU","N Kentucky","Northern Kentucky Norse",45],[2466,"NWST","N'Western St","Northwestern State Demons",25],[2448,"NCAT","NC A&T","North Carolina A&T Aggies",10],[2428,"NCCU","NC Central","North Carolina Central Eagles",16],[152,"NCSU","NC State","NC State Wolfpack",2],[2885,"NJIT","NJIT","NJIT Highlanders",1],[2426,"NAVY","Navy","Navy Midshipmen",22],[158,"NEB","Nebraska","Nebraska Cornhuskers",7],[2440,"NEV","Nevada","Nevada Wolf Pack",44],[160,"UNH","New Hampshire","New Hampshire Wildcats",1],[2441,"NHVN","New Haven","New Haven Chargers",19],[167,"UNM","New Mexico","New Mexico Lobos",44],[166,"NMSU","New Mexico St","New Mexico State Aggies",11],[315,"NIA","Niagara","Niagara Purple Eagles",13],[2447,"NICH","Nicholls","Nicholls Colonels",25],[2450,"NORF","Norfolk St","Norfolk State Spartans",16],[2453,"UNA","North Alabama","North Alabama Lions",30],[153,"UNC","North Carolina","North Carolina Tar Heels",2],[155,"UND","North Dakota","North Dakota Fighting Hawks",49],[2454,"UNF","North Florida","North Florida Ospreys",46],[249,"UNT","North Texas","North Texas Mean Green",62],[111,"NE","Northeastern","Northeastern Huskies",10],[2460,"UNI","Northern Iowa","Northern Iowa Panthers",18],[77,"NU","Northwestern","Northwestern Wildcats",7],[87,"ND","Notre Dame","Notre Dame Fighting Irish",2],[2473,"OAK","Oakland","Oakland Golden Grizzlies",45],[195,"OHIO","Ohio","Ohio Bobcats",14],[194,"OSU","Ohio State","Ohio State Buckeyes",7],[201,"OU","Oklahoma","Oklahoma Sooners",23],[197,"OKST","Oklahoma St","Oklahoma State Cowboys",8],[295,"ODU","Old Dominion","Old Dominion Monarchs",27],[145,"MISS","Ole Miss","Ole Miss Rebels",23],[2437,"OMA","Omaha","Omaha Mavericks",49],[198,"ORU","Oral Roberts","Oral Roberts Golden Eagles",49],[2483,"ORE","Oregon","Oregon Ducks",7],[204,"ORST","Oregon St","Oregon State Beavers",21],[279,"PAC","Pacific","Pacific Tigers",29],[219,"PENN","Penn","Pennsylvania Quakers",12],[213,"PSU","Penn State","Penn State Nittany Lions",7],[2492,"PEPP","Pepperdine","Pepperdine Waves",29],[221,"PITT","Pitt","Pittsburgh Panthers",2],[2501,"PORT","Portland","Portland Pilots",29],[2502,"PRST","Portland St","Portland State Vikings",5],[2504,"PV","Prairie View","Prairie View A&M Panthers",26],[2506,"PRES","Presbyterian","Presbyterian Blue Hose",6],[163,"PRIN","Princeton","Princeton Tigers",12],[2507,"PROV","Providence","Providence Friars",4],[2509,"PUR","Purdue","Purdue Boilermakers",7],[2870,"PFW","Purdue FW","Purdue Fort Wayne Mastodons",45],[2511,"QUC","Queens","Queens University Royals",46],[2514,"QUIN","Quinnipiac","Quinnipiac Bobcats",13],[2515,"RAD","Radford","Radford Highlanders",6],[227,"URI","Rhode Island","Rhode Island Rams",3],[242,"RICE","Rice","Rice Owls",62],[257,"RICH","Richmond","Richmond Spiders",3],[2520,"RID","Rider","Rider Broncs",13],[2523,"RMU","Robert Morris","Robert Morris Colonials",45],[164,"RUTG","Rutgers","Rutgers Scarlet Knights",7],[2571,"SDST","S Dakota St","South Dakota State Jackrabbits",49],[79,"SIU","S Illinois","Southern Illinois Salukis",18],[88,"USI","S Indiana","Southern Indiana Screaming Eagles",20],[2569,"SCST","SC State","South Carolina State Bulldogs",16],[2908,"UPST","SC Upstate","South Carolina Upstate Spartans",6],[2545,"SELA","SE Louisiana","SE Louisiana Lions",25],[2546,"SEMO","SE Missouri","Southeast Missouri State Redhawks",20],[2617,"SFA","SF Austin","Stephen F. Austin Lumberjacks",25],[2565,"SIUE","SIUE","SIU Edwardsville Cougars",20],[2567,"SMU","SMU","SMU Mustangs",2],[16,"SAC","Sacramento St","Sacramento State Hornets",9],[2529,"SHU","Sacred Heart","Sacred Heart Pioneers",13],[2603,"JOES","Saint Joseph's","Saint Joseph's Hawks",3],[139,"SLU","Saint Louis","Saint Louis Billikens",3],[2608,"SMC","Saint Mary's","Saint Mary's Gaels",29],[2612,"SPU","Saint Peter's","Saint Peter's Peacocks",13],[2534,"SHSU","Sam Houston","Sam Houston Bearkats",11],[2535,"SAM","Samford","Samford Bulldogs",24],[301,"USD","San Diego","San Diego Toreros",29],[21,"SDSU","San Diego St","San Diego State Aztecs",21],[2539,"SF","San Francisco","San Francisco Dons",29],[23,"SJSU","San José St","San José State Spartans",44],[2540,"UCSB","Santa Barbara","UC Santa Barbara Gauchos",9],[2541,"SCU","Santa Clara","Santa Clara Broncos",29],[2547,"SEA","Seattle U","Seattle U Redhawks",29],[2550,"HALL","Seton Hall","Seton Hall Pirates",4],[2561,"SIE","Siena","Siena Saints",13],[6,"USA","South Alabama","South Alabama Jaguars",27],[2579,"SC","South Carolina","South Carolina Gamecocks",23],[233,"SDAK","South Dakota","South Dakota Coyotes",49],[58,"USF","South Florida","South Florida Bulls",62],[2582,"SOU","Southern","Southern Jaguars",26],[2572,"USM","Southern Miss","Southern Miss Golden Eagles",27],[253,"SUU","Southern Utah","Southern Utah Thunderbirds",5],[179,"SBU","St Bonaventure","St. Bonaventure Bonnies",3],[2599,"SJU","St John's","St. John's Red Storm",4],[2900,"STMN","St Thomas","St. Thomas Tommies",49],[24,"STAN","Stanford","Stanford Cardinal",2],[56,"STET","Stetson","Stetson Hatters",46],[284,"STO","Stonehill","Stonehill Skyhawks",19],[2619,"STBK","Stony Brook","Stony Brook Seawolves",10],[183,"SYR","Syracuse","Syracuse Orange",2],[2628,"TCU","TCU","TCU Horned Frogs",8],[2627,"TAR","Tarleton St","Tarleton State Texans",30],[218,"TEM","Temple","Temple Owls",62],[2633,"TENN","Tennessee","Tennessee Volunteers",23],[2634,"TNST","Tennessee St","Tennessee State Tigers",20],[2635,"TNTC","Tennessee Tech","Tennessee Tech Golden Eagles",24],[251,"TEX","Texas","Texas Longhorns",23],[245,"TA&M","Texas A&M","Texas A&M Aggies",23],[357,"AMCC","Texas A&M-CC","Texas A&M-Corpus Christi Islanders",25],[2640,"TXSO","Texas Southern","Texas Southern Tigers",26],[326,"TXST","Texas St","Texas State Bobcats",21],[2641,"TTU","Texas Tech","Texas Tech Red Raiders",8],[2643,"CIT","The Citadel","The Citadel Bulldogs",24],[2649,"TOL","Toledo","Toledo Rockets",14],[119,"TOW","Towson","Towson Tigers",10],[2653,"TROY","Troy","Troy Trojans",27],[2655,"TULN","Tulane","Tulane Green Wave",62],[202,"TLSA","Tulsa","Tulsa Golden Hurricane",62],[5,"UAB","UAB","UAB Blazers",62],[399,"UALB","UAlbany","UAlbany Great Danes",1],[302,"UCD","UC Davis","UC Davis Aggies",44],[300,"UCI","UC Irvine","UC Irvine Anteaters",9],[27,"UCR","UC Riverside","UC Riverside Highlanders",9],[28,"UCSD","UC San Diego","UC San Diego Tritons",9],[2116,"UCF","UCF","UCF Knights",8],[26,"UCLA","UCLA","UCLA Bruins",7],[41,"CONN","UConn","UConn Huskies",4],[82,"UIC","UIC","UIC Flames",18],[2433,"ULM","UL Monroe","UL Monroe Warhawks",27],[2378,"UMBC","UMBC","UMBC Retrievers",1],[113,"MASS","UMass","Massachusetts Minutemen",14],[2349,"UML","UMass Lowell","UMass Lowell River Hawks",1],[2427,"UNCA","UNC Asheville","UNC Asheville Bulldogs",6],[2430,"UNCG","UNC Greensboro","UNC Greensboro Spartans",24],[350,"UNCW","UNC Wilmington","UNC Wilmington Seahawks",10],[2439,"UNLV","UNLV","UNLV Rebels",44],[30,"USC","USC","USC Trojans",7],[250,"UTA","UT Arlington","UT Arlington Mavericks",30],[2630,"UTM","UT Martin","UT Martin Skyhawks",20],[292,"RGV","UT Rio Grande","UT Rio Grande Valley Vaqueros",25],[2638,"UTEP","UTEP","UTEP Miners",44],[2636,"UTSA","UTSA","UTSA Roadrunners",62],[254,"UTAH","Utah","Utah Utes",8],[328,"USU","Utah State","Utah State Aggies",21],[3101,"UTU","Utah Tech","Utah Tech Trailblazers",5],[3084,"UVU","Utah Valley","Utah Valley Wolverines",9],[2670,"VCU","VCU","VCU Rams",3],[2678,"VMI","VMI","VMI Keydets",24],[2674,"VAL","Valparaiso","Valparaiso Beacons",18],[238,"VAN","Vanderbilt","Vanderbilt Commodores",23],[261,"UVM","Vermont","Vermont Catamounts",1],[222,"VILL","Villanova","Villanova Wildcats",4],[258,"UVA","Virginia","Virginia Cavaliers",2],[259,"VT","Virginia Tech","Virginia Tech Hokies",2],[2717,"WCU","W Carolina","Western Carolina Catamounts",24],[2710,"WIU","W Illinois","Western Illinois Leathernecks",20],[2711,"WMU","W Michigan","Western Michigan Broncos",14],[2681,"WAG","Wagner","Wagner Seahawks",19],[154,"WAKE","Wake Forest","Wake Forest Demon Deacons",2],[264,"WASH","Washington","Washington Huskies",7],[265,"WSU","Washington St","Washington State Cougars",21],[2692,"WEB","Weber St","Weber State Wildcats",5],[2697,"UWF","West Florida","West Florida Argonauts",46],[2698,"WGA","West Georgia","West Georgia Wolves",30],[277,"WVU","West Virginia","West Virginia Mountaineers",8],[98,"WKU","Western KY","Western Kentucky Hilltoppers",11],[2724,"WICH","Wichita St","Wichita State Shockers",62],[2729,"W&M","William & Mary","William & Mary Tribe",10],[2737,"WIN","Winthrop","Winthrop Eagles",6],[275,"WIS","Wisconsin","Wisconsin Badgers",7],[2747,"WOF","Wofford","Wofford Terriers",24],[2750,"WRST","Wright St","Wright State Raiders",45],[2751,"WYO","Wyoming","Wyoming Cowboys",44],[2752,"XAV","Xavier","Xavier Musketeers",4],[43,"YALE","Yale","Yale Bulldogs",12],[2754,"YSU","Youngstown St","Youngstown State Penguins",45]]
+      .map(([id,abr,corto,nombre,conf])=>({id:'basquet-'+(1e9+id), abr, nombre, corto, conf, logo:`https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${id}.png`}));
+    const NCAA_POR_ID=new Map(NCAA_EQUIPOS.map(e=>[e.id,e]));
+    const NCAA_LOGO_GENERICO="https://a.espncdn.com/i/teamlogos/default-team-logo-500.png";
+    // Rivales de otras divisiones: se conocen a medida que aparecen en una respuesta.
+    function ncaaRegistrar(idApi, e){
+      let id='basquet-'+idApi;
+      if(e && e.nombre && esNcaaId(id) && !NCAA_POR_ID.has(id)) NCAA_POR_ID.set(id, {id, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:e.conf||null, logo:e.logo||NCAA_LOGO_GENERICO});
+    }
+    function ncaaRegistrarTodos(equipos){ Object.entries(equipos||{}).forEach(([id,e])=>ncaaRegistrar(id,e)); }
+    function nbaEquipo(idApi){ return NCAA_POR_ID.get('basquet-'+idApi)||NBA_EQUIPOS.find(e=>e.id==='basquet-'+idApi)||(esNcaaId(Number(idApi))?{id:'basquet-'+idApi, abr:"", nombre:"NCAA", corto:"NCAA", logo:NCAA_LOGO_GENERICO}:null)||{id:'basquet-'+idApi, abr:"", nombre:"NBA", corto:"NBA", logo:null}; }
     const nbaSinAcentos=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
     // Por nombre, ciudad o sigla exacta ("okc", "gs").
     function nbaBuscarEquipos(texto){
       let q=nbaSinAcentos(texto);
       if(q.length<2) return [];
-      return NBA_EQUIPOS.filter(e=>e.abr.toLowerCase()===q || (q.length>2 && nbaSinAcentos(e.nombre).includes(q)));
+      let va=e=>e.abr.toLowerCase()===q || (q.length>2 && (nbaSinAcentos(e.nombre).includes(q) || nbaSinAcentos(e.corto).includes(q)));
+      let puntaje=e=>nbaSinAcentos(e.corto)===q?0 : nbaSinAcentos(e.nombre).startsWith(q)?1 : 2;
+      return NBA_EQUIPOS.filter(va).concat(NCAA_EQUIPOS.filter(va).sort((a,b)=>puntaje(a)-puntaje(b)).slice(0,10));
     }
     async function nbaBuscarJugadores(texto){
       let q=nbaSinAcentos(texto);
@@ -12990,6 +13016,7 @@
     // formulario de apuestas y los partidos para cargar una apuesta.
     async function nbaPedirEquipo(teamId){
       let d=await nbaPedir(`action=equipo&id=${nbaIdApi(teamId)}`);
+      ncaaRegistrarTodos(d.propio); ncaaRegistrarTodos(d.equipos);
       return {
         pasados:(d.pasados||[]).map(h=>nbaPartidoHistorial(h, d.equipos)),
         proximos:(d.proximos||[]).map(h=>nbaPartidoHistorial(h, d.equipos)).concat((d.enJuego||[]).map(normalizarPartidoNBA)).sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date)),
@@ -12999,12 +13026,18 @@
 
     const NBA_LIGA={id:LIGA_NBA_ID, name:'NBA', country:'', flag:'https://media.api-sports.io/flags/us.svg', logo:null, season:null, round:''};
 
+    const NCAA_LIGA=Object.assign({}, NBA_LIGA, {id:LIGA_NCAA_ID, name:'NCAA Básquet'});
+    const ncaaConNombre=n=>Object.assign({}, NCAA_LIGA, {name:'NCAA · '+n});
+
     function normalizarPartidoNBA(x){
-      let eq=e=>({id:'basquet-'+e.id, name:e.corto, logo:e.logo, _abr:e.abr});
+      let eq=e=>{
+        ncaaRegistrar(e.id, e);
+        return {id:'basquet-'+e.id, name:e.corto, logo:e.logo, _abr:e.abr, _rk:e.rk||null};
+      };
       return {
         _deporte:'basquet', _nba:x,
         fixture:{_idApi:x.id, id:'basquet-'+x.id, date:x.inicio, status:{short:x.estado, long:'', elapsed:null}, referee:null},
-        league:NBA_LIGA,
+        league:!esNcaaId(Number(x.id))?NBA_LIGA:x.torneo?ncaaConNombre('March Madness'):NCAA_LIGA,
         teams:{home:eq(x.local), away:eq(x.visitante)},
         goals:{home:x.pl, away:x.pv}, score:null, _estadoTxt:x.texto||x.estado
       };
@@ -13013,13 +13046,15 @@
     // Partido del historial (viene con ids de equipo; nombres y siglas llegan aparte, una sola vez).
     function nbaPartidoHistorial(h, equipos){
       let eq=id=>{
+        if(esNcaaId(Number(id))){ let e=nbaEquipo(id); return {id, abr:e.abr, corto:e.corto, logo:e.logo}; }
         let e=equipos[id]||{nombre:"", abr:""};
         return {id, abr:e.abr, corto:/Trail Blazers$/.test(e.nombre)?"Trail Blazers":e.nombre.split(" ").slice(-1)[0],
           logo:`https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${e.abr.toLowerCase()}.png`};
       };
       let f=normalizarPartidoNBA({id:String(h.id), inicio:new Date(h.inicio).toISOString(), estado:h.pl===undefined?'NS':'FT', texto:null, local:eq(h.local), visitante:eq(h.visitante), pl:h.pl===undefined?null:h.pl, pv:h.pv===undefined?null:h.pv});
       f._est=h.est||{}; f._periodos=h.periodos;
-      if(h.tipo===3) f.league=Object.assign({}, NBA_LIGA, {name:'NBA · Playoffs'});
+      if(esNcaaId(Number(h.id))){ if(h.tipo===3) f.league=ncaaConNombre(/^(NCAA )?Men's Basketball Championship/.test(h.nota||"")?'March Madness':'Postemporada'); }
+      else if(h.tipo===3) f.league=Object.assign({}, NBA_LIGA, {name:'NBA · Playoffs'});
       else if(h.tipo===5) f.league=Object.assign({}, NBA_LIGA, {name:'NBA · Play-in'});
       return f;
     }
@@ -13029,18 +13064,37 @@
     let partidosPorDiaBasquet={};
     const NBA_EXCLUIDOS=['PST','CANC'];
 
+    let ncaaFallo=false, ncaaVerTodos=false;
+    // En un día hay hasta 150 partidos de NCAA: de entrada van los que tienen un top 25, los del
+    // torneo final (March Madness) y los favoritos.
+    function ncaaDestacado(f){
+      let x=f._nba;
+      return !!(x.local.rk || x.visitante.rk || x.torneo || partidosFavoritos.has(String(f.fixture.id)) || equiposPreferidos.has(f.teams.home.id) || equiposPreferidos.has(f.teams.away.id));
+    }
+    // Agrega al listado de Games el botón para ver el resto, debajo del bloque de NCAA.
+    function ncaaRecortar(lista, armar){
+      let esN=f=>f.league.id===LIGA_NCAA_ID, total=lista.filter(esN).length, visibles=lista.filter(f=>!esN(f) || ncaaDestacado(f));
+      let ocultos=lista.length-visibles.length;
+      let boton=ocultos?`<button class="btn-abandonar" onclick="ncaaVerTodos=!ncaaVerTodos; renderPartidosDia();">${ncaaVerTodos?"Ver solo Top 25 y favoritos de NCAA ▲":`Ver todos los partidos de NCAA (${total}) ▼`}</button>`:"";
+      let html=armar(ncaaVerTodos?lista:visibles);
+      return html.includes(NCAA_MARCA) ? html.replace(NCAA_MARCA, boton) : html+boton;
+    }
+    const NCAA_MARCA='<i data-ncaa-boton></i>';
+
     async function nbaPedirDia(fecha){
-      let d=await nbaPedir(`action=dia&fecha=${fecha}`);
-      return (d.partidos||[]).map(normalizarPartidoNBA).filter(f=>!NBA_EXCLUIDOS.includes(f.fixture.status.short));
+      let [d, u]=await Promise.all([nbaPedir(`action=dia&fecha=${fecha}`), nbaPedir(`action=dia&liga=ncaa&fecha=${fecha}`).catch(()=>null)]);
+      ncaaFallo=!u; // si no llegó, NBA se ve igual y NCAA se reintenta en el próximo ciclo
+      return (d.partidos||[]).concat((u&&u.partidos)||[]).map(normalizarPartidoNBA).filter(f=>!NBA_EXCLUIDOS.includes(f.fixture.status.short));
     }
     function basquetNecesitaRefresco(){
-      if(!partidosDiaBasquet.cargado) return true;
+      if(!partidosDiaBasquet.cargado || ncaaFallo) return true;
       return partidosDiaBasquet.lista.some(f=>{
         let e=f.fixture.status.short;
         return ESTADOS_EN_VIVO.includes(e) || (e==='NS' && Date.parse(f.fixture.date)<=Date.now()+10*60000);
       });
     }
     async function cargarPartidosDiaBasquet(){
+      ncaaMarcarPrincipalPrimeraVez();
       let fecha=fechaISOParaIdx(diaSeleccionadoIdx);
       let destino=partidosDiaBasquet;
       destino.cargando=true;
@@ -13072,7 +13126,16 @@
         if(localStorage.getItem('rt_nba_estreno')) return;
         localStorage.setItem('rt_nba_estreno','1');
       }catch(e){ return; }
-      if(ligasFavoritas.size) ligasFavoritas.add(LIGA_NBA_ID);
+      if(ligasFavoritas.size){ ligasFavoritas.add(LIGA_NBA_ID); ligasFavoritas.add(LIGA_NCAA_ID); }
+    }
+
+    // Quien ya tenía NBA entre sus ligas principales estrena NCAA marcada (se puede sacar después).
+    function ncaaMarcarPrincipalPrimeraVez(){
+      try{
+        if(localStorage.getItem('rt_ncaab_estreno')) return;
+        localStorage.setItem('rt_ncaab_estreno','1');
+      }catch(e){ return; }
+      if(ligasFavoritas.has(LIGA_NBA_ID)){ ligasFavoritas.add(LIGA_NCAA_ID); guardarEstado(); }
     }
 
     // ---------- Ficha de partido ----------
@@ -13147,21 +13210,27 @@
       n.previaCargando=true;
       try{
         let d=await nbaPedir(`action=previa&local=${nbaIdApi(fx.teams.home.id)}&visitante=${nbaIdApi(fx.teams.away.id)}&antes=${encodeURIComponent(fx.fixture.date)}`);
+        ncaaRegistrarTodos(d.equipos);
         let conv=l=>(l||[]).map(h=>nbaPartidoHistorial(h, d.equipos));
         n.previa={equipos:d.equipos, home:conv(d.local), away:conv(d.visitante), h2h:conv(d.h2h), plantel:{home:d.plantel_local||[], away:d.plantel_visitante||[]}};
       }catch(e){ n.previaFallo=true; }
       n.previaCargando=false;
       if(dpDatos===datos) renderDetallePartido();
     }
-    let nbaPosicionesCache=null;
-    async function nbaPedirPosiciones(){
+    let nbaPosicionesCache=null, ncaaPosicionesCache={};
+    async function nbaPedirPosiciones(ids){
+      if(ids.some(esNcaaId)){ // las conferencias de esos equipos + el ranking
+        let conf=[...new Set(ids.map(id=>nbaEquipo(id).conf).filter(Boolean))].sort((a,b)=>a-b).join(','), c=ncaaPosicionesCache[conf];
+        if(!c || Date.now()-c.ts>5*60000) c=ncaaPosicionesCache[conf]={ts:Date.now(), grupos:(await nbaPedir(`action=posiciones&liga=ncaa&conf=${conf}`)).grupos||[]};
+        return c.grupos;
+      }
       if(!nbaPosicionesCache || Date.now()-nbaPosicionesCache.ts>5*60000) nbaPosicionesCache={ts:Date.now(), grupos:(await nbaPedir("action=posiciones")).grupos||[]};
       return nbaPosicionesCache.grupos;
     }
     async function nbaCargarPosiciones(){
       let datos=dpDatos, n=datos._nba;
       n.posCargando=true;
-      try{ n.posiciones=await nbaPedirPosiciones(); }
+      try{ n.posiciones=await nbaPedirPosiciones([nbaIdApi(datos.fixture.teams.home.id), nbaIdApi(datos.fixture.teams.away.id)]); }
       catch(e){ n.posFallo=true; }
       n.posCargando=false;
       if(dpDatos===datos) renderDetallePartido();
@@ -13191,6 +13260,7 @@
       return p.length>1 ? p.slice(1).join(' ') : p[0];
     }
     function nbaFoto(j, clase){
+      if(!j.foto && esNcaaId(j.id)) j.foto=`https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/${j.id-1e9}.png`;
       let ini=(String(j.nombre)[0]||"")+(nbaApellido(j.nombre)[0]||"");
       return `<span class="nba-foto ${clase||""}">${ini}${j.foto?`<img src="${j.foto}" alt="" loading="lazy" onerror="this.remove()">`:""}</span>`;
     }
@@ -13203,13 +13273,14 @@
     // ---------- Resumen (en vivo y final) ----------
     function nbaCurvaHtml(c, fx){
       if(!c || c.puntos.length<2) return "";
-      let W=358, total=c.fin>2880 ? 2880+Math.ceil((c.fin-2880)/300)*300 : 2880;
+      let univ=esNcaaId(fx.fixture.id), base=univ?2400:2880;
+      let W=358, total=c.fin>base ? base+Math.ceil((c.fin-base)/300)*300 : base;
       let arriba=Math.max(c.maxVisitante,6), abajo=Math.max(c.maxLocal,6), K=140/(arriba+abajo), Z=6+arriba*K, H=152;
       let X=t=>t/total*W, Y=d=>Z-d*K;
       let linea="M"+c.puntos.map(p=>`${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("L");
       let [ft,fd]=c.puntos[c.puntos.length-1], fxp=X(ft), fyp=Y(fd);
       let area=linea+`L${fxp.toFixed(1)} ${Z.toFixed(1)}L0 ${Z.toFixed(1)}Z`;
-      let cortes=[720,1440,2160]; for(let t=2880;t<total;t+=300) cortes.push(t);
+      let cortes=univ?[1200]:[720,1440,2160]; for(let t=base;t<total;t+=300) cortes.push(t);
       let txt=fd===0?"Empate":"+"+Math.abs(fd);
       let alFinal=fxp>W-46;
       let etiqueta=`<text x="${alFinal?W-10:fxp+10}" y="${Math.min(H-4,Math.max(14, alFinal ? fyp+(fd>=0?24:-14) : fyp+5)).toFixed(1)}" text-anchor="${alFinal?"end":"start"}" class="nba-curva-txt">${txt}</text>`;
@@ -13229,8 +13300,9 @@
       let fx=dpDatos.fixture, x=fx._nba, eq=nbaEquiposFicha();
       let vivo=!dpEsFinalizado(fx.fixture.status.short);
       let html=nbaCurvaHtml(dpDatos._nba.ficha.curva, fx);
-      let q=Math.max(4, x.cuartosLocal.length, x.cuartosVisitante.length), actual=Math.max(x.cuartosLocal.length, x.cuartosVisitante.length);
-      let cab=Array.from({length:q},(_,i)=>`<th${vivo&&i+1===actual?' class="vivo"':""}>${i<4?i+1:(i===4?"OT":(i-3)+"OT")}</th>`).join("");
+      let reg=esNcaaId(fx.fixture.id)?2:4;
+      let q=Math.max(reg, x.cuartosLocal.length, x.cuartosVisitante.length), actual=Math.max(x.cuartosLocal.length, x.cuartosVisitante.length);
+      let cab=Array.from({length:q},(_,i)=>`<th${vivo&&i+1===actual?' class="vivo"':""}>${i<reg?(reg===2?`${i+1}T`:i+1):(i===reg?"OT":(i-reg+1)+"OT")}</th>`).join("");
       let fila=(t,a,b,tot)=>`<tr><th>${nombreCortoAny(t.name,t.id)}</th>${Array.from({length:q},(_,i)=>`<td${a[i]>b[i]?' class="g"':""}>${a[i]===undefined||a[i]===null?"–":a[i]}</td>`).join("")}<td class="t">${tot===null?"–":tot}</td></tr>`;
       html+=`<table class="nba-cuartos"><thead><tr><th></th>${cab}<th>T</th></tr></thead><tbody>${fila(fx.teams.home,x.cuartosLocal,x.cuartosVisitante,x.pl)}${fila(fx.teams.away,x.cuartosVisitante,x.cuartosLocal,x.pv)}</tbody></table>`;
       if(eq.home.jug.length && eq.away.jug.length){
@@ -13314,8 +13386,20 @@
       {hasta:8, color:"#2F7BD9", texto:"Play-In: le alcanza con ganar 1 de 2"},
       {hasta:10, color:"#C77E0A", texto:"Play-In: tiene que ganar 2 de 2"}
     ];
+    // NCAA: la conferencia de cada equipo y el ranking.
+    function ncaaTablaPosiciones(grupos, ids){
+      let fila=(e,cls,num,cols)=>`<div class="dp-pos-fila ${cls}${ids.includes(e.id)?" dp-pos-destacado":""}" onclick="abrirPantallaEquipo('basquet-${e.id}')"><span class="dp-pos-num">${num}</span>
+          <span class="dp-pos-equipo"><img src="${e.logo}" class="dp-pos-escudo" alt=""><span class="dp-pos-nombre">${e.rk?`<span class="rk">${e.rk}</span>`:""}${e.corto}</span></span>${cols.map((c,i)=>`<span class="dp-pos-col${i===cols.length-1?" dp-pos-pts":""}">${c}</span>`).join("")}</div>`;
+      let cab=(cls,cols)=>`<div class="dp-pos-header ${cls}"><span class="dp-pos-num">#</span><span>Equipo</span>${cols.map(c=>`<span class="dp-pos-col">${c}</span>`).join("")}</div>`;
+      let racha=t=>t?String(t).replace("W","G").replace("L","P"):"-";
+      return grupos.map((g,i)=>`<p class="historial-titulo"${i?' style="margin-top:1em;"':""}>${g.nombre}</p>`+(g.ranking
+        ? cab("dp-pos-rank",["Récord","Antes"])+g.equipos.map(e=>fila(Object.assign({}, e, {corto:nbaEquipo(e.id).corto}),"dp-pos-rank",e.pos,[e.total||"-", e.antes||"–"])).join("")
+        : cab("dp-pos-ncaa",["Conf","Total","Racha","Dif"])+g.equipos.map((e,k)=>fila(e,"dp-pos-ncaa",k+1,[e.conf, e.total||"-", racha(e.racha), e.dif===null?"-":(e.dif>0?"+":"")+e.dif])).join(""))).join("")
+        +`<p class="dp-pos-nota-anual">Conf: partidos contra equipos de su conferencia. Total: todos los de la temporada. El número chico es el puesto en el ranking.</p>`;
+    }
     function nbaTablaPosiciones(grupos, ids){
       if(!grupos.length) return nbaMensaje("No hay tabla de posiciones disponible.");
+      if(ids.some(esNcaaId)) return ncaaTablaPosiciones(grupos, ids);
       let tiene=g=>g.equipos.some(e=>ids.includes(e.id));
       return grupos.slice().sort((a,b)=>(tiene(b)?1:0)-(tiene(a)?1:0)).map((g,i)=>`<p class="historial-titulo"${i?' style="margin-top:1em;"':""}>${g.nombre}</p>
         <div class="dp-pos-header dp-pos-nba"><span class="dp-pos-num">#</span><span>Equipo</span><span class="dp-pos-col">G</span><span class="dp-pos-col">P</span><span class="dp-pos-col">%</span><span class="dp-pos-col">Últ 10</span><span class="dp-pos-col">Dif</span></div>
@@ -13436,14 +13520,15 @@
           ${nbaEscalera("Todas las líneas (total)", totales, dpH2HLinea, 'dpH2HElegirLinea')}`;
       }
 
+      let univ=esNcaaId(H.id), muchos=univ?75:110;
       let rec=dpH2HRecord(partidos, fx);
       html+=`<div class="h2h-rec"><img src="${H.logo}" alt=""><div class="h2h-rec-barra">${rec.vLocal?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} V</div>`:""}${rec.vVisitante?`<div class="vis" style="flex:${rec.vVisitante};">${rec.vVisitante} V</div>`:""}</div><img src="${V.logo}" alt=""></div>`;
       let crono=partidos.slice().reverse(), IC=t=>`<span style="font-family:var(--font-display);font-size:10.5px;font-weight:800;">${t}</span>`;
       html+=`<div class="ln-card h2h-kpis">${[
         h2hKpiFilaHtml(crono, IC("≤5"), "Partido cerrado (5 pts o menos)", f=>Math.abs(f.goals.home-f.goals.away)<=5),
-        h2hKpiFilaHtml(crono, IC("110"), "Los dos anotan 110 o más", f=>f.goals.home>=110 && f.goals.away>=110),
+        h2hKpiFilaHtml(crono, IC(String(muchos)), `Los dos anotan ${muchos} o más`, f=>f.goals.home>=muchos && f.goals.away>=muchos),
         h2hKpiFilaHtml(crono, IC("L"), "Ganó el que jugaba de local", f=>f.goals.home>f.goals.away),
-        h2hKpiFilaHtml(crono, IC("OT"), "Hubo tiempo extra", f=>f._periodos?f._periodos>4:null)
+        h2hKpiFilaHtml(crono, IC("OT"), "Hubo tiempo extra", f=>f._periodos?f._periodos>(univ?2:4):null)
       ].join("")}</div>
       <p class="partidos-lista-titulo-eq" style="margin-top:16px;">Enfrentamientos</p>
       <div class="h2h-tabla-partidos">${partidos.map(f=>h2hFilaPartidoHtml(f, (ff,id)=>nbaValorMercado(ff,id,'Points'), nombreCortoAny)).join("")}</div>`;
@@ -13465,7 +13550,7 @@
       let valores=j.partidos.map(NBA_JUG_VALOR[n.jugMercado]);
       if(n.jugLinea===null) n.jugLinea=lnLineaAuto(valores);
       let items=j.partidos.map((p,i)=>({valor:valores[i], fecha:lnFechaCorta(p[1]), onclick:`abrirDetallePartido('basquet-${p[0]}', true)`,
-        logo:`https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${((n.previa.equipos[p[2]]||{}).abr||"").toLowerCase()}.png`}));
+        logo:esNcaaId(p[2])?nbaEquipo(p[2]).logo:`https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${((n.previa.equipos[p[2]]||{}).abr||"").toLowerCase()}.png`}));
       return html+`<div class="ln-card">${nbaCabeceraLinea(n.jugLinea, valores.filter(v=>v>n.jugLinea).length, valores.length, 'nbaJugPaso', 'por encima')}
           ${lnBarrasHtml(items, n.jugLinea, {alto:130})}${nbaResumenSerie(valores, n.jugLinea)}
           <div style="text-align:center;"><button class="pl-ficha" onclick="abrirPantallaJugadorNBA(${j.id})">Ver ficha del jugador →</button></div></div>
@@ -13521,11 +13606,11 @@
             ${conLineaDetalle?`<button class="fp-fav-zona-inferior" onclick="event.stopPropagation(); toggleFavoritoPartido('${f.fixture.id}');" aria-label="Marcar como favorito"></button>`:""}
             <div class="fp-nombre fp-fila1">
               ${f.teams.home.logo?`<img src="${f.teams.home.logo}" class="escudo-equipo" alt="" onerror="this.style.display='none'">`:""}
-              <span class="nombre-equipo${ganoLocal?" equipo-ganador":""}">${nombreCorto(f.teams.home.name, f.teams.home.id)}</span>
+              <span class="nombre-equipo${ganoLocal?" equipo-ganador":""}">${f.teams.home._rk?`<span class="rk">${f.teams.home._rk}</span>`:""}${nombreCorto(f.teams.home.name, f.teams.home.id)}</span>
             </div>
             <div class="fp-nombre fp-fila2">
               ${f.teams.away.logo?`<img src="${f.teams.away.logo}" class="escudo-equipo" alt="" onerror="this.style.display='none'">`:""}
-              <span class="nombre-equipo${ganoVisitante?" equipo-ganador":""}">${nombreCorto(f.teams.away.name, f.teams.away.id)}</span>
+              <span class="nombre-equipo${ganoVisitante?" equipo-ganador":""}">${f.teams.away._rk?`<span class="rk">${f.teams.away._rk}</span>`:""}${nombreCorto(f.teams.away.name, f.teams.away.id)}</span>
             </div>
             ${noArrancado
               ? `<div class="fp-hora-ns">${horaTxt}</div>`
@@ -13567,7 +13652,7 @@
     function bloquePorLiga(lista){
       return agruparPorLiga(lista).map(g=>`
         ${barraLiga(g)}
-        ${g.partidos.map(filaPartido).join("")}
+        ${g.partidos.map(filaPartido).join("")}${g.id===LIGA_NCAA_ID?NCAA_MARCA:""}
       `).join("");
     }
 
@@ -13631,7 +13716,7 @@
           if(!enVivo.cargado) return `<p class="partido-liga">Buscando partidos en vivo…</p>`;
           return `<p class="partido-liga">No hay partidos en vivo${soloPrincipales?" en tus ligas principales":""} en este momento.</p>`;
         }
-        return ordenListado==='horario' ? bloqueHorario(vivos) : bloquePorLiga(vivos);
+        return ncaaRecortar(vivos, l=>ordenListado==='horario' ? bloqueHorario(l) : bloquePorLiga(l));
       }
 
       let lista=listaPartidosCombinada();
@@ -13669,11 +13754,12 @@
         base=listaConFiltroTiempo;
       }
 
-      if(vistaPartidos==='favoritos' || soloPrincipales){
+      if(vistaPartidos==='favoritos'){
         html+= ordenListado==='horario' ? bloqueHorario(base) : bloquePorLiga(base);
-      } else if(ordenListado==='horario'){
-        html+=bloqueHorario(base);
+      } else if(soloPrincipales || ordenListado==='horario'){
+        html+=ncaaRecortar(base, l=>ordenListado==='horario' ? bloqueHorario(l) : bloquePorLiga(l));
       } else {
+        html+=ncaaRecortar(base, base=>{ let html="";
         let favoritas=base.filter(f=>categoriaLiga(f)==='favorita');
         let destacadas=base.filter(f=>categoriaLiga(f)==='destacada');
         let otras=base.filter(f=>categoriaLiga(f)==='otra');
@@ -13684,6 +13770,7 @@
           html+=`<button class="btn-abandonar" onclick="toggleOtrasLigas()">${mostrarOtrasLigas?"Ocultar otras ligas ▲":`Ver otras ligas (${otras.length}) ▼`}</button>`;
           if(mostrarOtrasLigas) html+=seccionCategoria("Otras ligas", otras);
         }
+        return html; });
       }
       return html;
     }
@@ -13826,7 +13913,7 @@
         ];
         let arbitros=(dataArbitros.resultados||[]);
         let jugadores=[
-          ...jugadoresNBA.slice(0,10).map(j=>({...j, _basquet:true})),
+          ...jugadoresNBA.map(j=>({...j, _basquet:true})),
           ...(dataJugadores.response||[]).slice(0,15),
           ...(dataJugadoresAmericano.response||[]).slice(0,10).map(j=>({...j, _americano:true}))
         ];
@@ -13842,7 +13929,7 @@
             ${eq.team.logo?`<img class="resultado-equipo-escudo" src="${eq.team.logo}" alt="">`:""}
             <div class="resultado-equipo-info">
               <div class="resultado-equipo-nombre">${eq.team.name}</div>
-              ${eq._basquet?`<div class="resultado-equipo-liga"><span>NBA</span></div>`:eq.team.country?`<div class="resultado-equipo-liga"><span>${traducirPais(eq.team.country)}</span></div>`:""}
+              ${eq._basquet?`<div class="resultado-equipo-liga"><span>${nbaLigaTxt(eq.team.id)}</span></div>`:eq.team.country?`<div class="resultado-equipo-liga"><span>${traducirPais(eq.team.country)}</span></div>`:""}
             </div>
             <span class="resultado-equipo-flecha">›</span>
           </div>`).join("");
@@ -13862,7 +13949,7 @@
               ${nbaFoto(j)}
               <div class="resultado-equipo-info">
                 <div class="resultado-equipo-nombre">${j.nombre}</div>
-                <div class="resultado-equipo-liga"><span>Jugador · NBA${j.equipo?` · ${nbaEquipo(j.equipo).corto}`:""}</span></div>
+                <div class="resultado-equipo-liga"><span>Jugador · ${nbaLigaTxt(j.id)}${j.equipo?` · ${nbaEquipo(j.equipo).corto}`:""}</span></div>
               </div>
               <span class="resultado-equipo-flecha">›</span>
             </div>`;
@@ -13950,7 +14037,7 @@
       document.getElementById("buscadorApuestaManualContenido").innerHTML=`
         <div class="buscador-hint">
           <div class="buscador-hint-icono">⚽</div>
-          Buscá uno de los equipos del partido (fútbol, fútbol americano o NBA) para encontrarlo entre sus últimos resultados.
+          Buscá uno de los equipos del partido (fútbol, fútbol americano o básquet) para encontrarlo entre sus últimos resultados.
         </div>`;
       setTimeout(()=>input.focus(), 100);
     }
@@ -13972,7 +14059,7 @@
         cont.innerHTML=`
           <div class="buscador-hint">
             <div class="buscador-hint-icono">⚽</div>
-            Buscá uno de los equipos del partido (fútbol, fútbol americano o NBA) para encontrarlo entre sus últimos resultados.
+            Buscá uno de los equipos del partido (fútbol, fútbol americano o básquet) para encontrarlo entre sus últimos resultados.
           </div>`;
         return;
       }
@@ -14002,7 +14089,7 @@
             ${eq.team.logo?`<img class="resultado-equipo-escudo" src="${eq.team.logo}" alt="">`:""}
             <div class="resultado-equipo-info">
               <div class="resultado-equipo-nombre">${eq.team.name}</div>
-              ${eq.team.country?`<div class="resultado-equipo-liga"><span>${traducirPais(eq.team.country)}</span></div>`:(eq._basquet?`<div class="resultado-equipo-liga"><span>NBA</span></div>`:eq._americano?`<div class="resultado-equipo-liga"><span>Fútbol americano</span></div>`:"")}
+              ${eq.team.country?`<div class="resultado-equipo-liga"><span>${traducirPais(eq.team.country)}</span></div>`:(eq._basquet?`<div class="resultado-equipo-liga"><span>${nbaLigaTxt(eq.team.id)}</span></div>`:eq._americano?`<div class="resultado-equipo-liga"><span>Fútbol americano</span></div>`:"")}
             </div>
             <span class="resultado-equipo-flecha">›</span>
           </div>`;
@@ -14920,6 +15007,8 @@
       try{ d=await nbaPedirEquipo(teamId); }
       catch(err){ if(equipoActual===abierto) cont.innerHTML=nbaMensaje("No se pudo conectar con el servicio de estadísticas."); return; }
       if(equipoActual!==abierto) return; // ya se abrió otro equipo
+      let conocido=nbaEquipo(nbaIdApi(teamId)); // rival de otra división: recién ahora se sabe quién es
+      equipoActual.nombre=conocido.nombre; equipoActual.escudo=conocido.logo;
       Object.assign(equipoDatos, d, {fixtureCargado:true});
       cambiarTabEquipo(equipoTabActual);
     }
@@ -14927,7 +15016,7 @@
       let abierto=equipoActual, cont=document.getElementById("equipoContenido");
       cont.innerHTML=nbaMensaje("Cargando…");
       let html;
-      try{ html=nbaTablaPosiciones(await nbaPedirPosiciones(), [nbaIdApi(abierto.id)]); }
+      try{ html=nbaTablaPosiciones(await nbaPedirPosiciones([nbaIdApi(abierto.id)]), [nbaIdApi(abierto.id)]); }
       catch(e){ html=nbaMensaje("No se pudo conectar con el servicio de estadísticas."); }
       if(equipoActual===abierto && equipoTabActual==='posiciones') cont.innerHTML=html;
     }
@@ -16365,6 +16454,7 @@
       try{
         let d=await nbaPedir(`action=jugador&id=${id}`);
         if(nbaJugFicha!==ficha) return;
+        ncaaRegistrarTodos(d.equipos);
         ficha.d=d;
         jugadorActual={_deporte:'basquet', id, nombre:d.jugador.nombre};
         nbaJugPintar();
@@ -16396,7 +16486,7 @@
             </div>
           </div>
           ${act?`<div class="nba-ficha-prom">${[["PTS","pts"],["REB","reb"],["AST","ast"],["3P","t3"],["MIN","min"]].map(([t,k])=>`<div><small>${t}</small><b>${nbaComa(act[k])}</b></div>`).join("")}</div>
-          <p class="nba-ficha-temp">${act.tipo===3?"Playoffs":"Temporada"} ${nbaTemporadaTxt(act.temp)} · ${act.pj} partido${act.pj===1?"":"s"}</p>`:""}
+          <p class="nba-ficha-temp">${act.tipo===3?(esNcaaId(j.id)?"Postemporada":"Playoffs"):"Temporada"} ${nbaTemporadaTxt(act.temp)} · ${act.pj} partido${act.pj===1?"":"s"}</p>`:""}
           <div class="equipo-tabs">${tab("lineas","Líneas")}${tab("partidos","Partidos")}${tab("temporadas","Temporadas")}</div>
         </div>`;
       document.getElementById("jugadorContenido").innerHTML=f.tab==="partidos"?nbaJugPartidosHtml():f.tab==="temporadas"?nbaJugTemporadasHtml():nbaJugLineasHtml();
@@ -16431,8 +16521,8 @@
         let e=nbaEquipo(t.eq);
         return `<tr><th><div class="nba-ficha-rival">${e.logo?`<img src="${e.logo}" alt="">`:""}<span>${String(t.temp-1).slice(2)}-${String(t.temp).slice(2)}${t.equipos>1?"*":""}</span></div></th>${cols.map(([n,k])=>`<td${k==="pts"?' class="on"':""}>${k==="ptc"||k==="pt3"?(t[k]===null?"–":Math.round(t[k])):k==="pj"?t.pj:nbaComa(t[k])}</td>`).join("")}</tr>`;
       }).join("")}</tbody></table>`:"";
-      return (tabla("Temporada regular", todas.filter(t=>t.tipo===2))+tabla("Playoffs", todas.filter(t=>t.tipo===3))||nbaMensaje("No hay temporadas para mostrar."))
-        +`<p class="ln-nota" style="margin-top:8px;">Promedios por partido${todas.some(t=>t.temp===2010)?" · datos desde 2009-10":""}${todas.some(t=>t.equipos>1)?" · * jugó en más de un equipo; se ve el último":""}</p>`;
+      return (tabla("Temporada regular", todas.filter(t=>t.tipo===2))+tabla(esNcaaId(nbaJugFicha.id)?"Postemporada":"Playoffs", todas.filter(t=>t.tipo===3))||nbaMensaje("No hay temporadas para mostrar."))
+        +`<p class="ln-nota" style="margin-top:8px;">Promedios por partido${todas.some(t=>t.temp===2010)?" · datos desde 2009-10":""}${esNcaaId(nbaJugFicha.id)?" · datos desde 2022-23":""}${todas.some(t=>t.equipos>1)?" · * jugó en más de un equipo; se ve el último":""}</p>`;
     }
 
     function renderJugadorHeader(){
@@ -17028,7 +17118,7 @@
         }];
       }
       if(deporteId==='basquet'){
-        return [{region:'Básquet', paises:[{pais:'Estados Unidos', flag:'https://media.api-sports.io/flags/us.svg', competiciones:[{id:LIGA_NBA_ID, nombre:'NBA'}]}]}];
+        return [{region:'Básquet', paises:[{pais:'Estados Unidos', flag:'https://media.api-sports.io/flags/us.svg', competiciones:[{id:LIGA_NBA_ID, nombre:'NBA'}, {id:LIGA_NCAA_ID, nombre:'NCAA'}]}]}];
       }
       return []; // deportes todavía sin datos (tenis, béisbol)
     }
@@ -17406,8 +17496,8 @@
       } else {
         talon=`<b>${new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</b><span>HS</span>`;
       }
-      // La entrada es clara: los logos de NBA van en su versión para fondo claro (la de fondo oscuro tiene partes blancas).
-      let logoClaro=u=>u.replace("/500-dark/scoreboard/","/500/");
+      // La entrada es clara: los logos de básquet van en su versión para fondo claro (la de fondo oscuro tiene partes blancas).
+      let logoClaro=u=>u.replace("/500-dark/scoreboard/","/500/").replace("/ncaa/500-dark/","/ncaa/500/");
       let eq=t=>`<span class="calfav-entrada-eq">${t.logo?`<img src="${logoClaro(t.logo)}" alt="">`:""}<b>${nombreEquipoCalFav(t, f)}</b></span>`;
       return `
         <div class="calfav-entrada" onclick="calFavAbrirPartido('${f.fixture.id}')">
@@ -17634,6 +17724,10 @@
         let q=({Q1:1,Q2:2,Q3:3,Q4:4})[p.status];
         if(!q) return null;
         let t=p.estadoTxt||'', mm=/(\d+):(\d+)$/.exec(t), seg=/ (\d+\.\d)$/.exec(t);
+        if(esNcaaId(p.homeId)){ // dos tiempos de 20' ("1T 12:30"); el 2º viaja como Q3
+          let falta=/^Fin/.test(t)?0 : mm?Number(mm[1])+Number(mm[2])/60 : seg?Number(seg[1])/60 : 10;
+          return ((q===1?0:20) + (20-Math.min(20,falta)))/40;
+        }
         let resta=/^Fin/.test(t)?0 : mm?Number(mm[1])+Number(mm[2])/60 : seg?Number(seg[1])/60 : 6;
         return ((q-1)*12 + (12-Math.min(12,resta)))/48;
       }
@@ -20022,7 +20116,7 @@
       html+=`<div class="tpa-tit"><b>Próximos · por horario</b><span style="display:flex;align-items:center;gap:8px"><small>${activos.length} pick${activos.length===1?"":"s"}</small>${adminTipsterDesbloqueado?`<button class="tip-admin-btn" onclick="abrirWizardTipster()" aria-label="Nuevo pick">+</button>`:""}</span></div>`;
       html+=activos.length?activos.map(tpaCard).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">No hay picks activos por ahora.</p>`;
       // Aclaraciones siempre al pie (regla de Daniel, 23/12).
-      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks de fútbol, fútbol americano (NFL y NCAA) y NBA.</p>`;
+      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks de fútbol, fútbol americano (NFL y NCAA) y básquet (NBA y NCAA).</p>`;
       // 22/12: los picks finalizados ya no se muestran (pedido de Daniel); siguen contando en
       // las estadísticas y el ranking.
       cont.innerHTML=html;
