@@ -8154,6 +8154,9 @@
     const ICONO_CAMBIO=`<svg viewBox="0 0 24 24" width="14" height="14"><path d="M7 4v9" stroke="#34D399" stroke-width="2.3" stroke-linecap="round" fill="none"/><path d="M4 10l3 3 3-3" stroke="#34D399" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M17 20v-9" stroke="#FF5C5C" stroke-width="2.3" stroke-linecap="round" fill="none"/><path d="M20 14l-3-3-3 3" stroke="#FF5C5C" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
 
     async function abrirDetallePartido(fixtureId, apilar){
+      // Desde Estadísticas de un equipo: su ficha pinta por encima de la del partido, así que se
+      // oculta igual que al entrar desde Fixture (si no, el partido abre tapado).
+      if(apilar && document.getElementById("overlayEquipo").style.display!=='none') return abrirDesdeEquipo(fixtureId);
       if(apilar && dpDatos) dpPila.push(dpDatos.fixture.fixture.id);
       dpLineas2Equipo="home"; dpLineas2Lado="todos"; dpLineas2Datos={home:null, away:null}; dpLnPorDefecto(); dpLnLinea=null; dpLnHoja=false; dpH2HHoja=false; dpH2HLinea=null; dpH2HVista="mercado"; if(document.getElementById('lnHojaRaiz')) document.getElementById('lnHojaRaiz').innerHTML='';
       dpArbitroDatos=null; dpArbitroFiltroUltimos10=false; dpArbitroFiltroEstaLiga=false; arbPorDefecto('dp');
