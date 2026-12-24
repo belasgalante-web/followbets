@@ -3172,6 +3172,14 @@
     .fp-minuto{ font-size:11.5px; }
     .fp-accion-mas, .fp-accion-ft{ width:30px; height:30px; }
     .fp-accion-ft{ font-size:9px; }
+    /* Íconos de actividad en la fila (24/12): pick pendiente de tipster / apuesta propia. */
+    .fp-actividad{ grid-column:2; grid-row:1 / 3; justify-self:end; align-self:center; display:flex; flex-direction:column; gap:3px; z-index:1; pointer-events:none; }
+    .fila-partido.con-actividad .fp-nombre{ padding-right:22px; }
+    .fp-act{ width:17px; height:17px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .fp-act-pick{ background:var(--blue-soft); color:var(--blue); }
+    .fp-act-apuesta{ background:var(--menta-soft); color:var(--menta); }
+    .games-leyenda{ display:flex; flex-wrap:wrap; gap:6px 14px; margin:14px 2px 6px; font-size:11px; color:var(--text-faint); }
+    .games-leyenda > span{ display:inline-flex; align-items:center; gap:5px; }
     /* bloque azul y pastillas, un poco más bajos */
     .controles-compactos{ gap:10px; padding:0 14px 12px; }
     .deporte-btn{ padding:0.45em 0 0.38em; }
@@ -3266,6 +3274,7 @@
     .stats-podio-valor{ font-family:var(--font-display); font-weight:800; font-size:22px; line-height:1; }
     .stats-podio-col.grande .stats-podio-valor{ font-size:30px; }
     .stats-podio-unidad{ display:none; }
+    .stats-nota-pie{ margin:22px 8px 8px; font-size:12px; text-align:center; color:var(--text-faint); }
     .stats-chips{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 -0.7em 10px; padding:0 0.7em; }
     .stats-chips::-webkit-scrollbar{ display:none; }
     .stats-chip{ flex:none; height:32px; padding:0 13px; border-radius:999px; border:1px solid var(--border); background:#fff; color:var(--text-dim); font-family:'Inter',sans-serif; font-size:13px; font-weight:600; white-space:nowrap; }
@@ -3453,6 +3462,18 @@
     .calfav-noche .calfav-detalle{ padding:12px 14px 30px; gap:10px; }
     .calfav-noche .calfav-detalle-titulo{ font-family:'Inter',sans-serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#6F86A3; margin:0 2px; }
     .calfav-noche .calfav-dia-vacio{ margin:0 2px; font-size:14px; color:#6F86A3; }
+    /* Pulsación larga sobre un escudo (24/12): sin menú de Safari, sin selección ni arrastre. */
+    .calfav-noche [data-lp-fav]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+    .calfav-noche [data-lp-fav] img{ -webkit-touch-callout:none; -webkit-user-drag:none; user-select:none; pointer-events:none; }
+    .calfav-lp-fondo{ position:fixed; inset:0; z-index:90; background:rgba(4,10,18,0.55); display:flex; align-items:flex-end; justify-content:center; animation:calfavLpIn .15s ease-out; }
+    @keyframes calfavLpIn{ from{ opacity:0; } to{ opacity:1; } }
+    .calfav-lp-hoja{ width:100%; max-width:480px; box-sizing:border-box; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); background:#13243A; border-radius:22px 22px 0 0; display:flex; flex-direction:column; gap:10px; color:#fff; }
+    .calfav-lp-equipo{ display:flex; align-items:center; justify-content:center; gap:10px; padding:4px 0 6px; }
+    .calfav-lp-equipo img{ width:34px; height:34px; object-fit:contain; filter:drop-shadow(0 0 1px rgba(255,255,255,0.55)); }
+    .calfav-lp-equipo b{ font-family:var(--font-display); font-size:17px; font-weight:800; }
+    .calfav-lp-hoja button{ width:100%; min-height:48px; border:none; border-radius:14px; font-family:'Inter',sans-serif; font-size:15px; font-weight:700; cursor:pointer; }
+    .calfav-lp-quitar{ background:rgba(255,92,116,0.16); color:var(--red); }
+    .calfav-lp-cancelar{ background:rgba(255,255,255,0.08); color:#fff; }
     .calfav-entrada{ position:relative; display:flex; border-radius:18px; background:#F4EFE3; color:var(--navy); cursor:pointer; overflow:hidden; }
     .calfav-entrada::before, .calfav-entrada::after{ content:''; position:absolute; right:80px; width:18px; height:18px; border-radius:50%; background:#0A1422; }
     .calfav-entrada::before{ top:-9px; } .calfav-entrada::after{ bottom:-9px; }
@@ -3533,6 +3554,9 @@
     .tpa-chip{ flex:none; display:flex; align-items:center; gap:6px; padding:4px 12px 4px 4px; border-radius:99px; border:1px solid var(--border); background:none; color:var(--text-dim); font-size:13px; font-weight:600; }
     .tpa-chip.on{ background:#fff; color:var(--navy); border-color:#fff; }
     .tpa-chip.solo{ padding:6px 14px; }
+    .tpa-orden{ align-items:center; margin-top:2px; }
+    .tpa-orden .tpa-chip.solo{ padding:4px 11px; font-size:12px; }
+    .tpa-orden-lbl{ flex:none; font-size:11px; font-weight:700; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-right:2px; }
     .tpa-av{ flex:none; border-radius:50%; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:800; }
     .tpa-forma{ display:inline-flex; gap:2px; }
     .tpa-forma i{ width:7px; height:7px; border-radius:2px; display:block; }
@@ -3547,9 +3571,18 @@
     .tpa-ok{ color:var(--menta-ink); } .tpa-mal{ color:#FF8A9C; } .tpa-nd{ color:var(--text-faint); }
     .tpa-meta{ display:flex; justify-content:space-between; gap:8px; padding:12px 14px 0; font-size:11.5px; font-weight:600; color:var(--text-faint); text-transform:uppercase; }
     .tpa-meta .hora{ color:var(--gold); text-transform:none; white-space:nowrap; }
+    .tpa-meta .liga{ display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tpa-meta .liga > span:last-child{ overflow:hidden; text-overflow:ellipsis; }
+    .tpa-liga-bandera{ width:15px; height:15px; border-radius:50%; object-fit:cover; flex:none; }
+    .tpa-meta .liga-bandera-icono{ width:15px; height:15px; margin:0; font-size:11px; display:inline-flex; align-items:center; justify-content:center; flex:none; text-transform:none; }
     .tpa-card .pick-evento{ padding:6px 14px 0; }
     .tpa-card .pick-equipos{ font-size:15px; }
     .tpa-card .pick-pronostico{ font-family:var(--font-display); font-size:21px; font-weight:800; color:var(--menta-ink); margin-top:4px; }
+    /* 24/12 (Daniel): tarjetón simple = evento en una línea + pronóstico en otra, misma altura
+       siempre (las combinadas quedan como estaban). Si no entra, tpaAjustarLineas achica la letra. */
+    .tpa-card.simple .pick-equipos, .tpa-card.simple .pick-pronostico{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tpa-card.simple .pick-equipos{ font-size:14.5px; height:19px; line-height:19px; }
+    .tpa-card.simple .pick-pronostico{ font-size:18px; height:24px; line-height:24px; margin-top:4px; }
     .tpa-pie{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 14px; }
     .tpa-nums{ display:flex; gap:16px; }
     .tpa-nums span{ display:block; font-size:9.5px; font-weight:700; letter-spacing:.08em; color:var(--text-faint); }
@@ -3871,10 +3904,6 @@
     .seg-pron{ font-size:15px; font-weight:800; margin-top:1px; line-height:1.25; }
     .seg-linea{ color:var(--gold); } .seg-mer{ font-size:13.5px; font-weight:600; color:#C5D0DF; }
     .seg-badges{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:5px; }
-    .seg-badge{ font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; }
-    .seg-badge.resp{ color:var(--menta-ink); background:rgba(0,212,154,.14); }
-    .seg-badge.neu{ color:#C5D0DF; background:var(--bg-elev3); }
-    .seg-badge.contra{ color:#FF8A9C; background:rgba(255,92,116,.14); }
     .seg-res{ font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; }
     .seg-res.ok{ color:var(--menta-ink); background:rgba(0,212,154,.15); }
     .seg-res.ko{ color:#FF8A9C; background:rgba(255,92,116,.15); }
@@ -3992,6 +4021,24 @@
     .ln-op.activo{ background:#fff; border-color:#fff; color:var(--navy); font-weight:700; }
     .ln-hoja-ayuda{ font-size:12px; color:var(--text-dim); margin:-4px 0 6px; }
     .ln-hoja-ayuda b{ color:var(--text); }
+    /* Desplegable con selección múltiple (bankers, 24/12/2026): se abre dentro de la hoja. */
+    .seg-desp{ margin-bottom:6px; }
+    .seg-desp-btn{ width:100%; min-height:44px; display:flex; align-items:center; gap:8px; padding:0 14px; border-radius:12px; border:1px solid var(--border);
+      background:var(--bg-elev1); color:#fff; font-family:'Inter',sans-serif; font-size:14px; font-weight:600; cursor:pointer; text-align:left; }
+    .seg-desp-btn span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .seg-desp-btn.elegido{ border-color:var(--menta); }
+    .seg-desp-btn small{ font-size:11px; font-weight:800; color:#05261B; background:var(--menta); border-radius:99px; padding:1px 7px; }
+    .seg-desp-btn svg{ flex:none; color:var(--text-dim); transition:transform .15s; }
+    .seg-desp-btn.abierto svg{ transform:rotate(180deg); }
+    .seg-desp-lista{ margin-top:6px; border:1px solid var(--border); border-radius:12px; background:var(--bg-elev1); padding:4px; }
+    .seg-desp-grupo{ font-size:10px; font-weight:800; letter-spacing:0.08em; color:var(--text-faint); padding:10px 10px 4px; }
+    .seg-desp-cols{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .seg-desp-op{ display:flex; align-items:center; gap:9px; width:100%; min-height:40px; padding:0 10px; border:none; border-radius:9px; background:transparent;
+      color:#C5D0DF; font-family:'Inter',sans-serif; font-size:13.5px; font-weight:600; cursor:pointer; text-align:left; }
+    .seg-desp-op.on{ color:#fff; }
+    .seg-desp-op i{ flex:none; width:18px; height:18px; border-radius:5px; border:1.5px solid #46587A; display:inline-flex; align-items:center; justify-content:center; }
+    .seg-desp-op.on i{ background:var(--menta); border-color:var(--menta); }
+    .seg-desp-op.on i::after{ content:""; width:9px; height:5px; border-left:2px solid #05261B; border-bottom:2px solid #05261B; transform:rotate(-45deg) translate(1px,-1px); }
     .ln-hoja-ok{ min-height:52px; border-radius:16px; border:none; background:var(--menta); color:#05261B; font-family:var(--font-display); font-size:16px; font-weight:800; margin-top:6px; cursor:pointer; }
 
     /* ---- Bets (rediseño 19/12): segmentos del boleto, tarjeta por partido, ticket y botón + ---- */
@@ -4156,6 +4203,12 @@
     .tn-fila{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; } .tn-fila-fecha{ width:92px; }
     .tn-fila-jug{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-dim); } .tn-fila-jug.gano{ color:var(--text); font-weight:700; }
     .tn-fila-jug img{ width:16px; height:16px; object-fit:contain; } .tn-fila-jug > span:first-of-type{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tn-h2h-sub{ font-size:11px; color:var(--text-faint); margin-top:1px; }
+    .tn-h2h-record{ flex-shrink:0; font-family:var(--font-display); font-size:15px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+    .tn-h2h-g{ color:var(--green); font-weight:800; } .tn-h2h-p{ color:var(--red); font-weight:800; }
+    .tn-h2h-racha{ width:auto; min-width:28px; padding:0 5px; }
+    .tn-h2h-fila.abierto{ border-color:var(--text-faint); }
+    .tn-h2h-partidos{ margin:-2px 0 8px; }
     .tn-sets-txt{ font-size:12px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
     .mlb-entradas th, .mlb-entradas td{ font-size:12.5px; }
     .nba-cuartos .vivo{ color:#FF7F92; font-weight:700; }
@@ -6079,6 +6132,7 @@
       let importeVal=document.getElementById("inputImporteCombo").value.trim();
       let casaVal=document.getElementById("inputCasaCombo").value.trim();
       let comboId="combo_"+Date.now();
+      let legsGuardadas=comboEnArmado.slice();
       comboEnArmado.forEach(l=>{ l.comboId=comboId; mercados.push(l); });
       // Los datos del partido ya se pidieron al sumar cada selección: se aplican ahora para que una
       // combinada cargada en vivo no arranque en 0 hasta la próxima actualización.
@@ -6096,6 +6150,7 @@
       renderMercados();
       guardarEstado();
       cambiarTab('mercados');
+      ofrecerPublicarComoPick(legsGuardadas, cuotaVal?parseDecimal(cuotaVal):null, casaVal||null);
     }
 
     async function confirmarPickTipster(){
@@ -6161,6 +6216,71 @@
       renderMercados();
       guardarEstado();
       cambiarTab('mercados');
+      ofrecerPublicarComoPick([leg], leg.cuota, leg.casa);
+    }
+
+    // ---------- Publicar una apuesta propia como pick de Tipster (24/12, pedido de Daniel) ----------
+    // Solo para el administrador: al terminar de registrar una apuesta (la apuesta ya quedó
+    // guardada), aparece un paso extra para publicarla también en Picks, como Belicosis (el
+    // tipster "daniel"). Se decide en cada registro: "No, solo la apuesta" cierra sin publicar.
+    // No se ofrece si alguna selección no la puede seguir un pick: a futuro, campeón/clasifica,
+    // por tiempo en fútbol o NFL (los picks no distinguen período), partido ya empezado (Picks no
+    // publica apuestas en vivo) o un partido del que no se tienen los datos.
+    function pickDesdeApuesta(legs, cuota, casa){
+      if(!legs || !legs.length) return null;
+      let out=[];
+      for(let l of legs){
+        if(!l || l.fixtureId===null || l.fixtureId===undefined || l.categoria==='futuro' || l.categoria==='clasifica') return null;
+        let p=partidosSeguidos[l.fixtureId];
+        if(!p || !p.kickoffISO) return null;
+        if(new Date(p.kickoffISO).getTime()<=Date.now()) return null;
+        let basquet=esBasquetId(l.fixtureId) || p._deporte==='basquet';
+        if(tienePeriodo(l) && !basquet) return null;
+        let {id, eventos, comboId, cuota:_cu, importe, casa:_ca, estadoManual, ...resto}=l;
+        let leg={...resto, homeId:p.homeId, homeName:p.homeName, homeLogo:p.homeLogo||null, awayId:p.awayId, awayName:p.awayName, awayLogo:p.awayLogo||null, liga:p.liga, kickoffISO:p.kickoffISO};
+        // NFL/NCAA: los picks se evalúan por el id numérico del partido y deporte "americano"
+        // (igual que los que carga la tarea de Telegram), no con el id "americano-…" de Bets.
+        if(p._deporte==='americano' || esAmericanoId(l.fixtureId)){
+          leg.deporte='americano';
+          leg.fixtureId=Number(String(l.fixtureId).replace('americano-',''));
+        }
+        out.push(leg);
+      }
+      return {legs:out, cuota:cuota||null, casa:casa||null};
+    }
+    function ofrecerPublicarComoPick(legs, cuota, casa){
+      if(!adminTipsterDesbloqueado) return;
+      let pend=pickDesdeApuesta(legs, cuota, casa);
+      if(!pend) return;
+      wizard={paso:"publicar_pick", pickPendiente:pend, error:""};
+      document.getElementById("overlayApuesta").style.display="flex";
+      renderWizard();
+    }
+    async function publicarApuestaComoPick(){
+      let pend=wizard && wizard.pickPendiente;
+      if(!pend) return;
+      let err=document.getElementById("wizardError");
+      err.textContent="";
+      let cuota=parseDecimal(document.getElementById("inputCuotaPickAp").value.trim());
+      if(!cuota || cuota<=1){ err.textContent="Ingresá una cuota válida."; return; }
+      let stake=document.getElementById("inputStakePickAp").value.trim();
+      if(!stake){ err.textContent="Ingresá el stake sugerido."; return; }
+      let pin=prompt("PIN de administrador:");
+      if(!pin) return;
+      let pick={tipster:"daniel", legs:pend.legs, cuota, casa:pend.casa||null, stake, analisis:"", bullets:[]};
+      try{
+        let resp=await fetch(FUNCION_PICKS, {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({pin, action:"create", pick})
+        });
+        let data=await resp.json();
+        if(!resp.ok){ alert(data.error||"No se pudo publicar el pick."); return; }
+        alert("¡Pick publicado en Picks!");
+        cerrarWizard();
+        if(tipsterCargado) cargarTipsterPicks();
+      }catch(e){
+        alert("No se pudo conectar con el servidor para publicar el pick.");
+      }
     }
 
     // ---------- Apuestas A FUTURO (02/12) ----------
@@ -6373,6 +6493,31 @@
             <button class="modal-confirmar" onclick="confirmarCombinada()">Confirmar combinada</button>
           </div>
         `;
+      } else if(wizard.paso==="publicar_pick"){
+        let pend=wizard.pickPendiente;
+        let t=TIPSTERS.find(x=>x.id==="daniel")||{nombre:"Belicosis"};
+        html+=`
+          <h2>¿Publicarla también como pick?</h2>
+          <p class="partido-liga" style="margin:0 0 0.6em;">Tu apuesta ya quedó guardada. Si querés, sale también en Picks como pick de <b>${t.nombre}</b>.</p>
+          <div class="form-compacta">
+            ${pend.legs.map(l=>`<div class="pick-linea"><span>${nombreCortoAny(l.homeName,l.homeId)} vs ${nombreCortoAny(l.awayName,l.awayId)} — ${textoPronosticoLeg(l)}</span></div>`).join("")}
+            <div class="fila-doble">
+              <div class="campo-mini">
+                <label for="inputCuotaPickAp">Cuota</label>
+                <input type="text" id="inputCuotaPickAp" placeholder="2,10" inputmode="decimal" value="${pend.cuota?String(pend.cuota).replace('.',','):""}">
+              </div>
+              <div class="campo-mini">
+                <label for="inputStakePickAp">Stake (unidades)</label>
+                <input type="text" id="inputStakePickAp" placeholder="Ej: 1" value="1" inputmode="decimal">
+              </div>
+            </div>
+            ${pend.casa?`<p class="partido-liga" style="margin:0.4em 0 0;">Casa: ${pend.casa}</p>`:""}
+          </div>
+          <p id="wizardError" class="modal-error"></p>
+          <div class="modal-botones">
+            <button class="modal-cancelar" onclick="cerrarWizard()">No, solo la apuesta</button>
+            <button class="modal-confirmar" onclick="publicarApuestaComoPick()">Publicar pick</button>
+          </div>`;
       } else if(wizard.paso==="finalizar_tipster"){
         html+=`
           <h2>Pick · ${tipsterLegsEnArmado.length} ${tipsterLegsEnArmado.length>1?"selecciones":"selección"}</h2>
@@ -6485,7 +6630,7 @@
       if(wizard.paso===1){ let el=document.getElementById("inputEquipoWizard"); if(el) el.focus(); }
       wizardChipsCategoria();
       regCasasABotones();
-      if(wizard.paso!==1 && wizard.paso!==2 && wizard.paso!=="preguntar" && wizard.paso!=="finalizar_combo" && wizard.paso!=="elegir_siguiente"){
+      if(wizard.paso!==1 && wizard.paso!==2 && wizard.paso!=="preguntar" && wizard.paso!=="finalizar_combo" && wizard.paso!=="elegir_siguiente" && wizard.paso!=="publicar_pick"){
         let defaultCategoria = (wizard.partidoElegido && esPorCuartos(wizard.partidoElegido)) ? "sin_empate" : "resultado";
         wizard.categoria=wizard.categoria||defaultCategoria;
         renderCamposDinamicos();
@@ -13914,6 +14059,55 @@
     function nbaJugPaso(d){ let n=dpDatos._nba; n.jugLinea=Math.max(0.5, n.jugLinea+d); nbaJugRepintar(true); }
     function nbaJugLinea(l){ dpDatos._nba.jugLinea=Number(l); nbaJugRepintar(true); }
 
+    // ---- Actividad en Games (24/12, pedido de Daniel) ----
+    // Dos íconos en la fila del partido: uno si hay un pick de tipster pendiente para ese partido
+    // y otro si el usuario tiene una apuesta propia registrada (activa en Bets o en el historial).
+    // La leyenda va al pie del listado (renderPartidosDia). Los picks se leen de la misma lista
+    // de Picks; si todavía no se abrió esa pestaña, Games pide la lista sola (sin evaluarla) y la
+    // refresca cada 5 minutos como mucho.
+    const ICONO_ACT_PICK=`<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.8 4-5.6 7.2-5.6s6 1.8 7.2 5.6"/></svg>`;
+    const ICONO_ACT_APUESTA=`<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/></svg>`;
+    let gamesPicks=null, gamesPicksPidiendo=false, gamesPicksHora=0, actividadGamesCache=null;
+    // Los picks de NFL/NCAA guardan el id de la API sin el prefijo que usa Games ("americano-").
+    function claveFixtureGames(fid, deporte){
+      let s=String(fid);
+      return (deporte==='americano' && !s.startsWith('americano-')) ? 'americano-'+s : s;
+    }
+    function asegurarPicksParaGames(){
+      try{
+        if(tipsterCargado || gamesPicksPidiendo) return;
+        if(gamesPicks && Date.now()-gamesPicksHora<5*60*1000) return;
+      }catch(e){ return; }
+      gamesPicksPidiendo=true;
+      fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"})
+        .then(r=>r.json())
+        .then(d=>{ gamesPicks=(d.picks||[]).filter(pk=>!TIPSTERS_OCULTOS.includes(pk.tipster)); })
+        .catch(()=>{ gamesPicks=gamesPicks||[]; })
+        .finally(()=>{ gamesPicksHora=Date.now(); gamesPicksPidiendo=false; actividadGamesCache=null; renderPartidosDia(); });
+    }
+    function actividadGames(){
+      if(actividadGamesCache && Date.now()-actividadGamesCache.t<1500) return actividadGamesCache;
+      let picks=new Set(), propias=new Set();
+      try{
+        let lista=tipsterCargado ? tipsterPicks : (gamesPicks||[]);
+        lista.forEach(pk=>{
+          if(pk.resultadoManual) return; // resuelto a mano por el admin: ya no está pendiente
+          (pk.legs && pk.legs.length ? pk.legs : [pk]).forEach(l=>{
+            if(l.fixtureId!=null && l.categoria!=='futuro') picks.add(claveFixtureGames(l.fixtureId, l.deporte||pk.deporte));
+          });
+        });
+      }catch(e){}
+      let sumar=fid=>{ if(fid!=null) propias.add(String(fid)); };
+      (mercados||[]).forEach(m=>sumar(m.fixtureId));
+      (historialApuestas||[]).forEach(h=>{
+        (h.legs||[]).forEach(l=>sumar(l.fixtureId));
+        if(h.pendienteForma) sumar(h.pendienteForma.fixtureId);
+        (h.pendienteFormas||[]).forEach(x=>sumar(x.fixtureId));
+      });
+      actividadGamesCache={t:Date.now(), picks, propias};
+      return actividadGamesCache;
+    }
+
     function filaPartido(f){
       let idx=partidosDia.lista.indexOf(f);
       let estado=f.fixture.status.short;
@@ -13946,9 +14140,15 @@
       // para no tener dos conceptos de estrella distintos, pero con color propio.
       let esFavoritoPorEquipo=!esFavorito && (equiposPreferidos.has(f.teams.home.id) || equiposPreferidos.has(f.teams.away.id));
 
+      // Pick pendiente = hay un pick de tipster para este partido y el partido todavía no terminó.
+      let act=actividadGames(), idFx=String(f.fixture.id);
+      let conPick=!finalizado && act.picks.has(idFx), conApuesta=act.propias.has(idFx);
+      let actHtml=(conPick||conApuesta) ? `<div class="fp-actividad">${conPick?`<span class="fp-act fp-act-pick" title="Pick pendiente de un tipster">${ICONO_ACT_PICK}</span>`:""}${conApuesta?`<span class="fp-act fp-act-apuesta" title="Tenés una apuesta en este partido">${ICONO_ACT_APUESTA}</span>`:""}</div>` : "";
+
       return `
         <div class="fila-wrap">
-          <div class="fila-partido" onclick="abrirDetallePartido('${f.fixture.id}')" style="cursor:pointer;">
+          <div class="fila-partido${actHtml?" con-actividad":""}" onclick="abrirDetallePartido('${f.fixture.id}')" style="cursor:pointer;">
+            ${actHtml}
             <button class="fp-fav-estrella${esFavorito?" activo":(esFavoritoPorEquipo?" activo-equipo":"")}" onclick="event.stopPropagation(); toggleFavoritoPartido('${f.fixture.id}');" aria-label="Marcar como favorito">★</button>
             <button class="fp-fav-zona-padding-izq" onclick="event.stopPropagation(); toggleFavoritoPartido('${f.fixture.id}');" aria-label="Marcar como favorito"></button>
             ${conLineaDetalle?`<button class="fp-fav-zona-inferior" onclick="event.stopPropagation(); toggleFavoritoPartido('${f.fixture.id}');" aria-label="Marcar como favorito"></button>`:""}
@@ -14127,7 +14327,14 @@
       let cont=document.getElementById("partidosDiaContenido");
       if(!cont) return;
 
-      cont.innerHTML=htmlListadoPartidos() || `<p class="partido-liga">No se encontraron partidos.</p>`;
+      asegurarPicksParaGames();
+      actividadGamesCache=null;
+      let html=htmlListadoPartidos();
+      // Leyenda de los íconos de actividad, al pie del listado (solo si hay partidos).
+      if(html && html.includes('fila-partido')){
+        html+=`<p class="games-leyenda"><span><span class="fp-act fp-act-pick">${ICONO_ACT_PICK}</span>Pick pendiente de un tipster</span><span><span class="fp-act fp-act-apuesta">${ICONO_ACT_APUESTA}</span>Tenés una apuesta en este partido</span></p>`;
+      }
+      cont.innerHTML=html || `<p class="partido-liga">No se encontraron partidos.</p>`;
     }
 
     // ---------- SELECTOR DE LIGAS FAVORITAS ----------
@@ -15498,6 +15705,7 @@
           </div>
           <div class="equipo-tabs">
             <button class="equipo-tab-btn${equipoTabActual==='fixture'?" activo":""}" onclick="tocarTabEquipo('fixture')">Fixture</button>
+            ${esTenisId(e.id)?`<button class="equipo-tab-btn${equipoTabActual==='h2h'?" activo":""}" onclick="tocarTabEquipo('h2h')">H2H</button>`:""}
             ${esTenisId(e.id) || (esOtraLigaId(e.id) && !esEuroId(e.id))?"":`<button class="equipo-tab-btn${equipoTabActual==='posiciones'?" activo":""}" onclick="tocarTabEquipo('posiciones')">Posiciones</button>`}
             ${e._deporte==='americano' ? `
             <button class="equipo-tab-btn${equipoTabActual==='roster'?" activo":""}" onclick="tocarTabEquipo('roster')">Roster</button>
@@ -15528,6 +15736,7 @@
         else if(tab==='posiciones') cargarPosicionesEquipoNBA();
         else if(tab==='plantel') plRender();
         else if(tab==='estadisticas') eqLnRender();
+        else if(tab==='h2h') tenisH2HCargar();
         return;
       }
       if(equipoActual._deporte==='americano'){
@@ -15663,6 +15872,65 @@
       let filasResultados=(esTenisId(equipoActual.id)?equipoDatos.pasados.slice(0,45):equipoDatos.pasados).map(filaResultadoEquipo).filter(h=>h);
       html+= filasResultados.length ? filasResultados.join("") : `<p class="partido-liga">Todavía no hay resultados para mostrar.</p>`;
       document.getElementById("equipoContenido").innerHTML=html;
+    }
+
+    // ---------- Tenis: H2H de la ficha del jugador ----------
+    // Todos sus partidos desde 2020 (action=rivales), agrupados por rival: récord, racha actual y los cruces.
+    // Orden: el rival con más partidos primero; si empatan, el cruce más reciente.
+    let tenisH2HAbierto=null, tenisH2HCuantos=30;
+    async function tenisH2HCargar(){
+      let abierto=equipoActual, cont=document.getElementById("equipoContenido");
+      if(!equipoDatos.h2hPartidos){
+        tenisH2HAbierto=null; tenisH2HCuantos=30;
+        cont.innerHTML=nbaMensaje("Cargando…");
+        let d;
+        try{ d=await nbaPedir(`action=rivales&id=${nbaIdApi(abierto.id)}`); }
+        catch(e){ if(equipoActual===abierto && equipoTabActual==='h2h') cont.innerHTML=nbaMensaje("No se pudo conectar con el servicio de estadísticas."); return; }
+        if(equipoActual!==abierto) return;
+        ncaaRegistrarTodos(d.equipos);
+        // Se suman los terminados en las últimas horas que trajo la ficha y todavía no están en el historial.
+        let m=new Map();
+        (equipoDatos.pasados||[]).concat((d.partidos||[]).map(h=>nbaPartidoHistorial(h, d.equipos||{}))).forEach(f=>{ if(!m.has(String(f.fixture.id))) m.set(String(f.fixture.id), f); });
+        equipoDatos.h2hPartidos=[...m.values()].filter(f=>f.goals.home!==null && f.goals.away!==null && f.goals.home!==f.goals.away).sort((a,b)=>new Date(b.fixture.date)-new Date(a.fixture.date));
+      }
+      if(equipoTabActual==='h2h' && equipoActual===abierto) tenisH2HRender();
+    }
+    function tenisH2HRivales(){
+      let yo=equipoActual.id, mapa=new Map();
+      equipoDatos.h2hPartidos.forEach(f=>{ // del más nuevo al más viejo
+        let local=f.teams.home.id===yo, rival=local?f.teams.away:f.teams.home, gane=local?f.goals.home>f.goals.away:f.goals.away>f.goals.home;
+        if(!mapa.has(rival.id)) mapa.set(rival.id, {rival, g:0, p:0, racha:0, rachaG:gane, cortada:false, partidos:[]});
+        let r=mapa.get(rival.id);
+        if(gane) r.g++; else r.p++;
+        if(!r.cortada && gane===r.rachaG) r.racha++; else r.cortada=true;
+        r.partidos.push(f);
+      });
+      return [...mapa.values()].sort((a,b)=>b.partidos.length-a.partidos.length || new Date(b.partidos[0].fixture.date)-new Date(a.partidos[0].fixture.date));
+    }
+    function tenisH2HTocar(i){ tenisH2HAbierto=tenisH2HAbierto===i?null:i; tenisH2HRender(); }
+    function tenisH2HMas(){ tenisH2HCuantos+=30; tenisH2HRender(); }
+    function tenisH2HRender(){
+      let cont=document.getElementById("equipoContenido"), rivales=tenisH2HRivales();
+      if(!rivales.length){ cont.innerHTML=nbaMensaje("Todavía no hay partidos para mostrar."); return; }
+      let fecha=f=>{ let d=new Date(f.fixture.date); return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; };
+      let html=`<p class="seccion-titulo-eq">Contra cada rival</p>`+rivales.slice(0,tenisH2HCuantos).map((r,i)=>{
+        let n=r.partidos.length, abierto=tenisH2HAbierto===i;
+        return `<div class="fila-partido-eq tn-h2h-fila${abierto?" abierto":""}" onclick="tenisH2HTocar(${i})">
+            <div class="fp-rival">
+              ${r.rival.logo?`<img class="fp-rival-escudo" src="${r.rival.logo}" alt="">`:""}
+              <div class="fp-rival-info">
+                <div class="fp-rival-nombre">${r.rival.name}</div>
+                <div class="tn-h2h-sub">${n} ${n===1?"partido":"partidos"} · último ${fecha(r.partidos[0])}</div>
+              </div>
+            </div>
+            <div class="tn-h2h-record"><b class="tn-h2h-g">${r.g}</b>-<b class="tn-h2h-p">${r.p}</b></div>
+            <div class="fp-badge tn-h2h-racha ${r.rachaG?"g":"p"}">${r.rachaG?"G":"P"}${r.racha}</div>
+          </div>
+          ${abierto?`<div class="h2h-tabla-partidos tn-h2h-partidos">${r.partidos.map(f=>tenisFilaHtml(f, `abrirDesdeEquipo('${f.fixture.id}')`)).join("")}</div>`:""}`;
+      }).join("");
+      if(rivales.length>tenisH2HCuantos) html+=`<button class="ver-mas-btn-eq" onclick="tenisH2HMas()">Ver más rivales (${rivales.length-tenisH2HCuantos})</button>`;
+      html+=`<p class="ln-nota" style="margin-top:14px;">Partidos de singles desde 2020. Récord: ganados-perdidos. Racha: G (ganados) o P (perdidos) seguidos desde el último cruce. Tocá un rival para ver sus partidos. Los ganados por retiro cuentan para quien siguió; los que no se jugaron, no cuentan.</p>`;
+      cont.innerHTML=html;
     }
 
     // ---------- Posiciones ----------
@@ -17668,6 +17936,7 @@
     function snapshotIdsPreferidos(){ return [...equiposPreferidos].map(String).sort().join(','); }
 
     function abrirCalendarioFavoritos(){
+      calFavPrepararPulsacionLarga();
       document.getElementById("overlayCalendarioFavoritos").style.display="flex";
       calFav.mesOffset=0;
       calFav.fecha=new Date(); calFav.fecha.setHours(0,0,0,0);
@@ -17675,7 +17944,91 @@
       cargarDatosCalendarioFavoritos();
     }
     function cerrarCalendarioFavoritos(){
+      calFavCerrarMenuQuitar();
       document.getElementById("overlayCalendarioFavoritos").style.display="none";
+    }
+
+    // ---- Quitar un favorito con pulsación larga (24/12, pedido de Daniel) ----
+    // Mantener pulsado el escudo de un equipo (en la fila de arriba o en un día del calendario)
+    // abre "Eliminar de favoritos", sin tener que entrar a su ficha. Va con eventos de puntero
+    // (dedo o mouse) delegados en el overlay; el CSS de .calfav-noche [data-lp-fav] apaga el menú
+    // propio de Safari (copiar/guardar imagen) y la selección de texto. Después de una pulsación
+    // larga se descarta el toque normal que el navegador dispara al soltar.
+    const CALFAV_LP_MS=550;
+    let calFavLp={timer:null, id:null, x:0, y:0, disparo:0};
+    function calFavPrepararPulsacionLarga(){
+      let ov=document.getElementById("overlayCalendarioFavoritos");
+      if(!ov || ov._lpListo) return;
+      ov._lpListo=true;
+      let cancelar=()=>{ if(calFavLp.timer){ clearTimeout(calFavLp.timer); calFavLp.timer=null; } };
+      ov.addEventListener("pointerdown", e=>{
+        if(e.pointerType==='mouse' && e.button!==0) return;
+        let el=e.target.closest && e.target.closest("[data-lp-fav]");
+        cancelar();
+        if(!el) return;
+        calFavLp.id=el.getAttribute("data-lp-fav"); calFavLp.x=e.clientX; calFavLp.y=e.clientY;
+        calFavLp.timer=setTimeout(()=>{
+          calFavLp.timer=null;
+          calFavLp.disparo=Date.now();
+          try{ if(navigator.vibrate) navigator.vibrate(12); }catch(_){}
+          calFavAbrirMenuQuitar(calFavLp.id);
+        }, CALFAV_LP_MS);
+      });
+      ov.addEventListener("pointermove", e=>{
+        if(calFavLp.timer && Math.hypot(e.clientX-calFavLp.x, e.clientY-calFavLp.y)>10) cancelar();
+      });
+      ["pointerup","pointercancel","pointerleave"].forEach(t=>ov.addEventListener(t, cancelar));
+      ov.addEventListener("scroll", cancelar, true);
+      ov.addEventListener("touchend", e=>{ if(Date.now()-calFavLp.disparo<800 && e.cancelable) e.preventDefault(); }, {passive:false});
+      // El toque que llega al soltar una pulsación larga no debe filtrar ni elegir el día.
+      ov.addEventListener("click", e=>{
+        if(Date.now()-calFavLp.disparo<800){ e.preventDefault(); e.stopPropagation(); }
+      }, true);
+      // Menú del sistema (Android, clic derecho): se reemplaza por el nuestro.
+      ov.addEventListener("contextmenu", e=>{
+        let el=e.target.closest && e.target.closest("[data-lp-fav]");
+        if(!el) return;
+        e.preventDefault();
+        if(Date.now()-calFavLp.disparo<800) return; // ya lo abrió la pulsación larga
+        cancelar();
+        calFavLp.disparo=Date.now();
+        calFavAbrirMenuQuitar(el.getAttribute("data-lp-fav"));
+      });
+    }
+    function calFavAbrirMenuQuitar(id){
+      let info=equiposPreferidosInfo[id]||{};
+      let nombre=info.nombre?nombreCortoAny(info.nombre, id):"este equipo";
+      calFavCerrarMenuQuitar();
+      let m=document.createElement("div");
+      m.id="calFavMenuQuitar"; m.className="calfav-lp-fondo";
+      m.innerHTML=`<div class="calfav-lp-hoja" role="dialog" aria-label="Opciones de ${nombre}">
+          <div class="calfav-lp-equipo">${info.escudo?`<img src="${info.escudo}" alt="" draggable="false">`:""}<b></b></div>
+          <button class="calfav-lp-quitar">Eliminar de favoritos</button>
+          <button class="calfav-lp-cancelar">Cancelar</button>
+        </div>`;
+      m.querySelector(".calfav-lp-equipo b").textContent=nombre;
+      m.addEventListener("click", e=>{ if(e.target===m) calFavCerrarMenuQuitar(); });
+      m.querySelector(".calfav-lp-cancelar").onclick=calFavCerrarMenuQuitar;
+      m.querySelector(".calfav-lp-quitar").onclick=()=>calFavQuitarFavorito(id);
+      document.body.appendChild(m);
+    }
+    function calFavCerrarMenuQuitar(){
+      let m=document.getElementById("calFavMenuQuitar");
+      if(m) m.remove();
+    }
+    function calFavQuitarFavorito(id){
+      calFavCerrarMenuQuitar();
+      // Mismo criterio de ids que toggleEquipoPreferido: número en fútbol, texto en el resto.
+      let clave=(esAmericanoId(id)||esBasquetId(id))?id:Number(id);
+      if(!equiposPreferidos.has(clave)) clave=[...equiposPreferidos].find(x=>String(x)===String(id));
+      if(clave===undefined) return;
+      equiposPreferidos.delete(clave);
+      guardarEstado();
+      if(calFav.filtroEquipo!==null && String(calFav.filtroEquipo)===String(id)) calFav.filtroEquipo=null;
+      calFav.partidos=calFav.partidos.filter(p=>String(p.favId)!==String(id));
+      calFav.snapshotPreferidos=snapshotIdsPreferidos();
+      renderCalendarioFavoritos();
+      if(typeof renderPartidosDia==='function') renderPartidosDia(); // Games › Favoritos, debajo
     }
     function calFavCambiarMes(delta){
       let nuevo=calFav.mesOffset+delta;
@@ -17828,25 +18181,17 @@
       return null;
     }
 
-    // Contenido de un día con partido: escudo del favorito + hora (si falta) o resultado (si ya
-    // se jugó, en verde/gris/rojo según ganó/empató/perdió). Si ese día juegan varios favoritos
-    // se muestra el primero y un "+N".
+    // Contenido de un día con partido: escudo del favorito + hora del partido. Si ese día juegan
+    // varios favoritos se muestra el primero y un "+N".
+    // 24/12 (pedido de Daniel): el recuadro del día ya no muestra el resultado, ni con el partido
+    // terminado ni en vivo — queda siempre la hora. El resultado sigue en la entrada de abajo,
+    // al tocar el día. Mantener pulsado el escudo ofrece quitar ese equipo de favoritos.
     function calFavCeldaPartido(entradas, esPasado){
       let unicos=[], vistos=new Set();
       entradas.forEach(e=>{ if(vistos.has(String(e.favId))) return; vistos.add(String(e.favId)); unicos.push(e); });
       let e=unicos[0], f=e.f;
-      let esLocal=String(f.teams.home.id)===String(e.favId);
-      let mi=esLocal?f.goals.home:f.goals.away, ri=esLocal?f.goals.away:f.goals.home;
-      let hayGoles=!(mi===null||mi===undefined||ri===null||ri===undefined);
-      let estado=f.fixture.status.short;
-      let pie;
-      if(estado!=='NS' && hayGoles){
-        let res=mi>ri?"g":(mi<ri?"p":"e");
-        pie=`<span class="calfav-dia-res ${res}">${f.goals.home}-${f.goals.away}</span>`;
-      } else {
-        pie=`<span class="calfav-dia-hora">${new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span>`;
-      }
-      return `<span class="calfav-dia-escudo">${e.escudo?`<img src="${e.escudo}" alt="">`:""}${unicos.length>1?`<b class="calfav-dia-mas">+${unicos.length-1}</b>`:""}</span>${pie}`;
+      let pie=`<span class="calfav-dia-hora">${new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span>`;
+      return `<span class="calfav-dia-escudo" data-lp-fav="${e.favId}">${e.escudo?`<img src="${e.escudo}" alt="" draggable="false">`:""}${unicos.length>1?`<b class="calfav-dia-mas">+${unicos.length-1}</b>`:""}</span>${pie}`;
     }
 
     function renderCalendarioFavoritos(){
@@ -17860,7 +18205,7 @@
           let info=equiposPreferidosInfo[id]||{};
           let activo = calFav.filtroEquipo===null || String(calFav.filtroEquipo)===String(id);
           let nombreAlt=info.nombre?nombreCortoAny(info.nombre, id):"Equipo";
-          return `<button class="calfav-chip${activo?" activo":""}" onclick="calFavElegirEquipo('${id}')" aria-label="${nombreAlt}" title="${nombreAlt}">${info.escudo?`<img src="${info.escudo}" alt="">`:nombreAlt}</button>`;
+          return `<button class="calfav-chip${activo?" activo":""}" data-lp-fav="${id}" onclick="calFavElegirEquipo('${id}')" aria-label="${nombreAlt}" title="${nombreAlt}">${info.escudo?`<img src="${info.escudo}" alt="" draggable="false">`:nombreAlt}</button>`;
         }).join("");
       }
       let tituloMesH=new Date(hoy.getFullYear(), hoy.getMonth()+calFav.mesOffset, 1).toLocaleDateString('es-AR',{month:'long'});
@@ -20097,7 +20442,7 @@
     // partido (escudo del rival y valor), para el equipo y para lo que concedió el rival.
     const FUNCION_SEGURAS="/.netlify/functions/seguras";
     let picksVista="mis";
-    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", ocultarBajas:true, hoja:false, menuDia:false, vista:"lista", stats:{}, statsPeriodo:"todo", statsTab:"liga", statsCelda:null, statsEqCond:"L", statsEqMer:"todos", cargando:false, error:false, filtroDep:"todos", filtroTipo:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
+    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", ocultarBajas:true, hoja:false, menuDia:false, vista:"lista", stats:{}, statsPeriodo:"todo", statsTab:"liga", statsCelda:null, statsEqCond:"L", statsEqMer:"todos", cargando:false, error:false, filtroDep:[], filtroTipo:"todos", filtroMer:[], desp:null, mostrar:25, timer:null, reintentos:0};
 
     function picksPintarVistas(){
       let c=document.getElementById("picksVistas");
@@ -20172,10 +20517,18 @@
     }
     function segurasOcultarBajas(v){ seguras.ocultarBajas=v; seguras.mostrar=25; renderSeguras(); }
     function segurasMenuDia(){ seguras.menuDia=!seguras.menuDia; renderSeguras(); }
-    function segurasAbrirHoja(v){ seguras.hoja=v; seguras.menuDia=false; renderSeguras(); }
-    function segurasLimpiar(){ seguras.ocultarBajas=true; seguras.filtroRes="todas"; seguras.filtroDep="todos"; seguras.filtroTipo="todos"; seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
-    function segurasDia(d){ seguras.menuDia=false; seguras.dia=Number(d); seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
-    function segurasFiltrar(k,v){ if(k==="res"){ seguras.filtroRes=v; seguras.mostrar=25; renderSeguras(); return; } if(k==="dep"||k==="tipo"){ seguras[k==="dep"?"filtroDep":"filtroTipo"]=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
+    function segurasAbrirHoja(v){ seguras.hoja=v; seguras.menuDia=false; seguras.desp=null; renderSeguras(); }
+    function segurasLimpiar(){ seguras.ocultarBajas=true; seguras.filtroRes="todas"; seguras.filtroDep=[]; seguras.filtroTipo="todos"; seguras.filtroMer=[]; seguras.desp=null; seguras.mostrar=25; renderSeguras(); }
+    function segurasDia(d){ seguras.menuDia=false; seguras.dia=Number(d); seguras.filtroMer=[]; seguras.mostrar=25; renderSeguras(); }
+    function segurasFiltrar(k,v){ if(k==="res"){ seguras.filtroRes=v; seguras.mostrar=25; renderSeguras(); return; } if(k==="tipo") seguras.filtroTipo=v; seguras.mostrar=25; renderSeguras(); }
+    // Deporte y Mercado (24/12/2026): desplegables con selección múltiple. Lista vacía = todos.
+    function segurasDesp(k){ seguras.desp=seguras.desp===k?null:k; renderSeguras(); }
+    function segurasMarcar(k,v){
+      let campo=k==="dep"?"filtroDep":"filtroMer";
+      if(v==="todos") seguras[campo]=[];
+      else { let a=seguras[campo]; seguras[campo]=a.includes(v)?a.filter(x=>x!==v):a.concat(v); }
+      seguras.mostrar=25; renderSeguras();
+    }
     function segurasVerMas(){ seguras.mostrar+=25; renderSeguras(); }
 
     // Cada chip junta el mismo dato de equipo y de jugador (y de los tres deportes).
@@ -20221,7 +20574,6 @@
       let jug=it.jugador;
       let titulo=jug?jug.nombre:eqObj?segNombre(eqObj,dep):"Total";
       let r=it.resultado;
-      let badge={resp:["Respaldada","resp"],neu:["Neutral","neu"],contra:["A contramano","contra"],sin:["Sin dato del rival","neu"]}[it.etiqueta]||["",""];
       let resHtml="";
       if(r && r.estado==="ok") resHtml=`<span class="seg-res ok">✓ Se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
       else if(r && r.estado==="ko") resHtml=`<span class="seg-res ko">✗ No se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
@@ -20231,8 +20583,7 @@
       // Jugadores de NFL (24/12): lo que la defensa rival le permitió al jugador del mismo rol en sus últimos 10.
       if(jug && it.rival && it.rival.rol){
         let rivObj=it.equipo==="home"?p.away:p.home;
-        let etqTxt={resp:"Respaldada",neu:"Neutral",contra:"A contramano"}[it.etiqueta];
-        titRival=`Defensa de ${segNombre(rivObj,dep)} vs. ${it.rival.rol}${etqTxt?` · ${etqTxt}`:""}`;
+        titRival=`Defensa de ${segNombre(rivObj,dep)} vs. ${it.rival.rol}`;
       }
       let idAbrir=dep==="nfl"?`americano-${p.id}`:dep==="nba"||dep==="ncaa"?`basquet-${p.id}`:p.id;
       return `<div class="seg-card${r&&r.estado==="ok"?" ok":""}${r&&r.estado==="ko"?" ko":""}">
@@ -20251,6 +20602,27 @@
         ${segFichas(it.serie, it.linea, dep, false)}
         ${it.rival && it.rival.t ? filaTit(titRival, `${it.rival.n}/${it.rival.t}`, true)+segFichas(it.rival.serie, it.linea, dep, true) : ""}
       </div>`;
+    }
+    // Texto del botón del desplegable y de "Mostrando": hasta dos nombres, si no la cantidad.
+    function segDespResumen(sel, catalogo, plural){
+      if(!sel.length) return "Todos";
+      let nombres=sel.map(k=>{ let c=catalogo.find(c=>c.k===k)||{t:k}; return c.r||c.t; });
+      return nombres.length<=2?nombres.join(", "):`${nombres.length} ${plural}`;
+    }
+    // Mercados agrupados por deporte (básquet junta NBA y NCAA), solo los que hay en la lista.
+    // Cada opción es "grupo:mercado"; si hay más de un deporte, el resumen dice de cuál es ("Puntos NFL").
+    const SEG_GRUPOS_MER=[{k:"futbol",t:"FÚTBOL",c:"Fútbol",d:["futbol"]},{k:"nfl",t:"NFL",c:"NFL",d:["nfl"]},{k:"basquet",t:"BÁSQUET",c:"Básquet",d:["nba","ncaa"]}];
+    function segGrupoDep(dep){ let g=SEG_GRUPOS_MER.find(g=>g.d.includes(dep)); return g?g.k:dep; }
+    function segGruposMercado(lista){
+      let res=SEG_GRUPOS_MER.map(g=>{ let ks=new Set(lista.filter(x=>g.d.includes(x.partido.deporte)).map(x=>SEG_CHIP_DE[x.mercado])); return {g, ops:SEG_MERCADOS_CHIP.filter(m=>ks.has(m.k))}; }).filter(x=>x.ops.length);
+      let varios=res.length>1;
+      return res.map(({g,ops})=>({t:varios?g.t:"", ops:ops.map(m=>({k:`${g.k}:${m.k}`, t:m.t, r:varios?`${m.t} ${g.c}`:m.t}))}));
+    }
+    function segDespHtml(k, sel, catalogo, plural, grupos, columnas){
+      let abierto=seguras.desp===k;
+      let opBtn=(v,t,on)=>`<button class="seg-desp-op${on?" on":""}" onclick="segurasMarcar('${k}','${v}')"><i></i>${t}</button>`;
+      let lista=abierto?`<div class="seg-desp-lista">${opBtn("todos","Todos",!sel.length)}${grupos.map(g=>`${g.t?`<div class="seg-desp-grupo">${g.t}</div>`:""}<div class="${columnas?"seg-desp-cols":""}">${g.ops.map(o=>opBtn(o.k,o.t,sel.includes(o.k))).join("")}</div>`).join("")}</div>`:"";
+      return `<div class="seg-desp"><button class="seg-desp-btn${abierto?" abierto":""}${sel.length?" elegido":""}" onclick="segurasDesp('${k}')"><span>${segDespResumen(sel, catalogo, plural)}</span>${sel.length>2?`<small>${sel.length}</small>`:""}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>${lista}</div>`;
     }
     function renderSeguras(){
       let c=document.getElementById("segurasContenido");
@@ -20285,9 +20657,14 @@
 
       let items=hoy.items||[];
       let deportes=SEG_DEPORTES.filter(d=>items.some(x=>x.partido.deporte===d.k)), hayJug=items.some(x=>x.jugador);
-      let porDep=items.filter(x=>(seguras.filtroDep==="todos"||x.partido.deporte===seguras.filtroDep)&&(seguras.filtroTipo==="todos"||(seguras.filtroTipo==="jug")===!!x.jugador));
-      let mercadosPresentes=new Set(porDep.map(x=>SEG_CHIP_DE[x.mercado]));
-      let lista=porDep.filter(x=>seguras.filtroMer==="todos"||SEG_CHIP_DE[x.mercado]===seguras.filtroMer);
+      // Se descartan las elecciones que ya no aparecen (otro día u otro deporte), para no quedar en una lista vacía.
+      seguras.filtroDep=seguras.filtroDep.filter(k=>deportes.some(d=>d.k===k));
+      let porDep=items.filter(x=>(!seguras.filtroDep.length||seguras.filtroDep.includes(x.partido.deporte))&&(seguras.filtroTipo==="todos"||(seguras.filtroTipo==="jug")===!!x.jugador));
+      let merDe=x=>`${segGrupoDep(x.partido.deporte)}:${SEG_CHIP_DE[x.mercado]}`;
+      let mercadosPresentes=new Set(porDep.map(merDe));
+      seguras.filtroMer=seguras.filtroMer.filter(k=>mercadosPresentes.has(k));
+      let gruposMer=segGruposMercado(porDep);
+      let lista=porDep.filter(x=>!seguras.filtroMer.length||seguras.filtroMer.includes(merDe(x)));
       // % esperado (histórico de líneas parecidas): ordena la lista y, si está activado,
       // oculta las combinaciones que históricamente se cumplen menos del 75%.
       let stE=seguras.stats.todo&&seguras.stats.todo!=="cargando"?seguras.stats.todo:null;
@@ -20303,7 +20680,7 @@
 
       // Cabecera compacta (diseño D, 20/12/2026): una sola franja con el día, la barra
       // ✓ ✗ ● (tocables para filtrar) y el botón de filtros; abajo, qué se está mostrando.
-      let filtrosActivos=(seguras.filtroRes!=="todas"?1:0)+(seguras.filtroDep!=="todos"?1:0)+(seguras.filtroTipo!=="todos"?1:0)+(seguras.filtroMer!=="todos"?1:0);
+      let filtrosActivos=(seguras.filtroRes!=="todas"?1:0)+(seguras.filtroDep.length?1:0)+(seguras.filtroTipo!=="todos"?1:0)+(seguras.filtroMer.length?1:0);
       let tot=conteo.ok+conteo.ko+conteo.pend||1;
       let numBtn=(k,txt,cls)=>`<button class="seg-num ${cls}${seguras.filtroRes===k?" on":""}" onclick="segurasFiltrar('res','${seguras.filtroRes===k?"todas":k}')">${txt}</button>`;
       let menuDia=seguras.menuDia?`<div class="seg-dia-menu">${dias.map(off=>`<button class="${seguras.dia===off?"on":""}" onclick="segurasDia(${off})">${nombreDia[off]} ${fechaTxt(off)}</button>`).join("")}</div>`:"";
@@ -20320,9 +20697,9 @@
       if(filtrosActivos){
         let partes=[];
         if(seguras.filtroRes!=="todas") partes.push({ok:"Cumplidas",ko:"No cumplidas",pend:"Pendientes"}[seguras.filtroRes]);
-        if(seguras.filtroDep!=="todos") partes.push(SEG_DEPORTES.find(d=>d.k===seguras.filtroDep).t);
+        if(seguras.filtroDep.length) partes.push(segDespResumen(seguras.filtroDep, SEG_DEPORTES, "deportes"));
         if(seguras.filtroTipo!=="todos") partes.push(seguras.filtroTipo==="jug"?"Jugadores":"Equipos y partido");
-        if(seguras.filtroMer!=="todos") partes.push((SEG_MERCADOS_CHIP.find(m=>m.k===seguras.filtroMer)||{t:seguras.filtroMer}).t);
+        if(seguras.filtroMer.length) partes.push(segDespResumen(seguras.filtroMer, gruposMer.flatMap(g=>g.ops), "mercados"));
         html+=`<div class="seg-mostrando">Mostrando: <b>${partes.join(" · ")}</b>${txtOcultas} <button onclick="segurasLimpiar()">Limpiar</button></div>`;
       } else if(resumenTxt.split('<span style="margin-left:auto;">')[0] || txtOcultas){
         // Sin filtros: cómo salió ayer (lo del día ya lo muestra la barra) y cuántas se ocultan.
@@ -20336,14 +20713,16 @@
           <div class="ln-hoja-head"><b>Filtros</b><small>Líneas bankers</small><button onclick="segurasLimpiar()">Restablecer</button></div>
           <div class="ln-lbl">DÍA</div><div class="ln-ops">${dias.map(off=>`<button class="ln-op${seguras.dia===off?" activo":""}" onclick="segurasDia(${off})">${nombreDia[off]} ${fechaTxt(off)}</button>`).join("")}</div>
           <div class="ln-lbl">RESULTADO</div><div class="ln-ops">${op("res","todas","Todas",seguras.filtroRes==="todas")}${op("res","pend","Pendientes",seguras.filtroRes==="pend")}${op("res","ok","Cumplidas",seguras.filtroRes==="ok")}${op("res","ko","No cumplidas",seguras.filtroRes==="ko")}</div>
-          ${deportes.length>1?`<div class="ln-lbl">DEPORTE</div><div class="ln-ops">${op("dep","todos","Todos",seguras.filtroDep==="todos")}${deportes.map(d=>op("dep",d.k,d.t,seguras.filtroDep===d.k)).join("")}</div>`:""}
+          ${deportes.length>1?`<div class="ln-lbl">DEPORTE</div>${segDespHtml("dep", seguras.filtroDep, SEG_DEPORTES, "deportes", [{ops:deportes}], false)}`:""}
           ${hayJug?`<div class="ln-lbl">LÍNEAS DE</div><div class="ln-ops">${op("tipo","todos","Todas",seguras.filtroTipo==="todos")}${op("tipo","eq","Equipos y partido",seguras.filtroTipo==="eq")}${op("tipo","jug","Jugadores",seguras.filtroTipo==="jug")}</div>`:""}
-          <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${op("mer","todos","Todos",seguras.filtroMer==="todos")}${SEG_MERCADOS_CHIP.filter(m=>mercadosPresentes.has(m.k)).map(m=>op("mer",m.k,m.t,seguras.filtroMer===m.k)).join("")}</div>
+          <div class="ln-lbl">MERCADO</div>${segDespHtml("mer", seguras.filtroMer, gruposMer.flatMap(g=>g.ops), "mercados", gruposMer, true)}
           <button class="ln-hoja-ok" onclick="segurasAbrirHoja(false)">Ver ${lista.length} línea${lista.length===1?"":"s"}</button>
         </div>`:"";
       let raiz=document.getElementById("segHojaRaiz");
       if(!raiz){ raiz=document.createElement("div"); raiz.id="segHojaRaiz"; document.body.appendChild(raiz); }
+      let hojaVieja=raiz.querySelector(".ln-hoja"), scrollHoja=hojaVieja?hojaVieja.scrollTop:0;
       raiz.innerHTML=hojaHtml;
+      let hojaNueva=raiz.querySelector(".ln-hoja"); if(hojaNueva&&scrollHoja) hojaNueva.scrollTop=scrollHoja;
       if(!items.length){
         html+=`<p class="partido-liga" style="text-align:center;padding:2em 0;">${hoy.completo===false?"Armando la lista del día…":(seguras.dia===-1?"No hay líneas bankers guardadas para ese día.":"No hay líneas que pasen el 80% en las ligas que seguimos.")}</p>`;
       } else if(!lista.length){
@@ -20449,6 +20828,16 @@
     // destacado: % de acierto histórico y de los últimos 30 días + forma de los últimos 10) y
     // Ranking (podio + resto, por 30 días o histórico). Tocar un tipster del ranking filtra Picks.
     let tipsterSubtab="picks", tipsterRankPeriodo="30";
+    // 24/12 (Daniel): el Ranking se puede ordenar por Yield (de entrada), Unidades o % de acierto.
+    // ROI no va aparte: con estos datos es la misma cuenta que el Yield (ganancia / unidades
+    // apostadas), porque no hay un bank inicial de cada tipster contra el cual medirlo.
+    let tipsterRankOrden="yld";
+    const TPA_ORDENES={
+      yld:{chip:"Yield", kv:"YIELD", val:m=>m.yld, txt:m=>tpaYld(m.yld), cls:m=>tpaYldCls(m.yld)},
+      u:{chip:"Unidades", kv:"UNIDADES", val:m=>m.u, txt:m=>tpaSigno(m.u)+" u", cls:m=>m.u>=0?"tpa-ok":"tpa-mal"},
+      pct:{chip:"% acierto", kv:"ACIERTO", val:m=>m.pct, txt:m=>tpaPct(m.pct), cls:m=>tpaPctCls(m.pct)}
+    };
+    function tpaOrden(v){ tipsterRankOrden=v; renderTipster(); }
     const TPA_PALETA=['#C9A227','#FF8A00','#E63946','#6FA8FF','#8B7CFF','#2EC4B6','#F15BB5','#7BD389'];
     function tpaColor(id){
       if(id==="daniel") return "#00D49A";
@@ -20529,6 +20918,39 @@
         ${fin.length?fin.map(({pk,cumple})=>dpFilaPickFinalizado(pk,cumple)).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">Todavía no tiene picks finalizados.</p>`}`;
     }
 
+    // Bandera de la liga en el tarjetón (24/12, pedido de Daniel): mismo criterio que la barra de
+    // la liga en Games (bandera → logo → ícono genérico). Los picks nuevos la guardan en
+    // leg.ligaFlag; los viejos la toman del partido ya pedido para evaluarlos (fútbol) o del
+    // deporte (NFL, NBA y NCAA: EE.UU.; Euroliga y EuroCup: la de Europa).
+    const TPA_BANDERA_EEUU='https://media.api-sports.io/flags/us.svg';
+    function tpaBanderaLiga(leg){
+      if(leg.ligaFlag) return leg.ligaFlag;
+      let fid=leg.fixtureId;
+      if(leg.deporte==="americano" || esAmericanoId(fid) || esAmericanoId(leg.homeId)) return TPA_BANDERA_EEUU;
+      if(esBasquetId(fid)){
+        let n=basquetNum(fid);
+        if(n>=3e9 && n<4e9) return BASQUET_BANDERA_EURO;
+        if(n<2e9 || (n>=4e9 && n<6e9)) return TPA_BANDERA_EEUU;
+        return null;
+      }
+      let ev=tipsterEvaluaciones[fid], lg=ev && ev.fixture && ev.fixture.league;
+      return lg ? (lg.flag||lg.logo||null) : null;
+    }
+    function tpaLigaHtml(leg){
+      let f=tpaBanderaLiga(leg);
+      let ic=f?`<img src="${f}" class="tpa-liga-bandera" alt="" onerror="this.remove()">`:`<span class="liga-bandera-icono">${iconoLigaSinBandera(leg.liga||"")}</span>`;
+      return `<span class="liga">${ic}<span>${leg.liga||""}</span></span>`;
+    }
+    // Evento y pronóstico en una sola línea cada uno: si el texto no entra, se achica la letra
+    // de a medio punto hasta un mínimo; si igual no entra, se corta con "…".
+    function tpaAjustarLineas(raiz){
+      (raiz||document).querySelectorAll('.tpa-card.simple .pick-equipos, .tpa-card.simple .pick-pronostico').forEach(el=>{
+        el.style.fontSize="";
+        let tam=parseFloat(getComputedStyle(el).fontSize), min=el.classList.contains('pick-equipos')?11:13;
+        while(el.scrollWidth>el.clientWidth+1 && tam>min){ tam-=0.5; el.style.fontSize=tam+"px"; }
+      });
+    }
+
     function tpaCard(pk){
       let t=listaTipsters().find(x=>x.id===idTipster(pk))||{id:idTipster(pk), nombre:pk.tipsterNombre||"Tipster"};
       let st=tpaStats(t.id), c=tpaColor(t.id), k=tpaKick(pk);
@@ -20537,12 +20959,12 @@
       let hora=new Date(k).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
       let hoy=new Date(k).toDateString()===new Date().toDateString();
       let dia=hoy?"":new Date(k).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})+" · ";
-      return `<div class="tpa-card"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}>
+      return `<div class="tpa-card${esCombo?"":" simple"}"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}>
         <div class="tpa-head" style="background:linear-gradient(100deg,${c}33,transparent 70%)" onclick="event.stopPropagation(); abrirPerfilTipster('${t.id}')">${tpaAv(t,38,true)}
           <div style="flex:1;min-width:0"><div class="tpa-nombre">${t.nombre}</div><div style="margin-top:3px">${tpaForma(st.forma)}</div></div>
           <div style="display:flex;gap:12px"><div class="tpa-kv"><span>HISTÓRICO</span><b class="${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</b></div><div class="tpa-kv"><span>30 DÍAS</span><b class="${tpaPctCls(st.d30)}">${tpaPct(st.d30)}</b></div></div>
         </div>
-        <div class="tpa-meta"><span>${esCombo?`Combinada · ${pk.legs.length}`:(leg0.liga||"")}</span><span class="hora">● ${k<=Date.now()?"en juego":dia+hora}</span></div>
+        <div class="tpa-meta">${esCombo?`<span>Combinada · ${pk.legs.length}</span>`:tpaLigaHtml(leg0)}<span class="hora">● ${k<=Date.now()?"en juego":dia+hora}</span></div>
         <div class="pick-evento">${encabezadoEventoPick(pk)}</div>
         ${adminTipsterDesbloqueado && evaluarPick(pk).finalizado && evaluarPick(pk).cumple===null?`<div style="margin:8px 14px 0;padding:7px 10px;border-radius:10px;background:rgba(242,176,30,.14);color:var(--gold);font-size:12.5px;font-weight:600">Terminó · resolvé el resultado a mano</div>`:""}
         <div class="tpa-pie"><div class="tpa-nums">
@@ -20570,22 +20992,45 @@
         let todos=tips.map(t=>{ let st=tpaStats(t.id); return Object.assign({}, t, st, {m:st.per[clave]}); });
         // 23/12: sin mínimo de picks por ahora (Daniel). Los que no tienen picks resueltos en el
         // período van al final, sin posición.
-        let rk=todos.filter(t=>t.m.n>=TPA_MIN_RANKING).sort((a,b)=>(b.m.yld-a.m.yld) || (b.m.u-a.m.u) || ((b.m.pct||0)-(a.m.pct||0)));
+        let ord=TPA_ORDENES[tipsterRankOrden]||TPA_ORDENES.yld;
+        html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Ordenar por</span>${Object.entries(TPA_ORDENES).map(([v,o])=>`<button class="tpa-chip solo${tipsterRankOrden===v?" on":""}" onclick="tpaOrden('${v}')">${o.chip}</button>`).join("")}</div>`;
+        // Desempate: las otras dos métricas y, al final, cuántos picks resueltos tiene.
+        let claves=[tipsterRankOrden, ...["yld","u","pct"].filter(k=>k!==tipsterRankOrden)];
+        let rk=todos.filter(t=>t.m.n>=TPA_MIN_RANKING).sort((a,b)=>{
+          for(let k of claves){ let d=(TPA_ORDENES[k].val(b.m)||0)-(TPA_ORDENES[k].val(a.m)||0); if(d) return d; }
+          return b.m.n-a.m.n;
+        });
         let enEval=todos.filter(t=>t.m.n<TPA_MIN_RANKING).sort((a,b)=>b.total-a.total);
-        let sub=m=>`${tpaSigno(m.u)} u · ${m.pct}% en ${m.n} pick${m.n===1?"":"s"}`;
+        // Debajo de cada tipster, las otras métricas (la elegida va grande).
+        let sub=m=>{
+          let p=[];
+          if(tipsterRankOrden!=="yld") p.push(`Yield ${tpaYld(m.yld)}`);
+          if(tipsterRankOrden!=="u") p.push(`${tpaSigno(m.u)} u`);
+          if(tipsterRankOrden!=="pct") p.push(`${m.pct}% acierto`);
+          return `${p.join(" · ")} · ${m.n} pick${m.n===1?"":"s"}`;
+        };
         let resto=rk;
         if(rk.length>=3){
           let orden=[[rk[1],2,96],[rk[0],1,122],[rk[2],3,80]];
-          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${tpaYldCls(t.m.yld)}">${tpaYld(t.m.yld)}</div><div class="roi">${sub(t.m)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
+          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="roi">${sub(t.m)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
           resto=rk.slice(3);
         }
         html+=resto.map((t,i)=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">${rk.length>=3?i+4:i+1}</span>${tpaAv(t,34,false)}
           <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-fila-sub">${sub(t.m)}</div><div style="margin-top:3px">${tpaForma(t.forma)}</div></div>
-          <div class="tpa-kv"><span>YIELD</span><b class="${tpaYldCls(t.m.yld)}">${tpaYld(t.m.yld)}</b></div></div>`).join("");
+          <div class="tpa-kv"><span>${ord.kv}</span><b class="${ord.cls(t.m)}">${ord.txt(t.m)}</b></div></div>`).join("");
         html+=enEval.map(t=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">–</span>${tpaAv(t,34,false)}
           <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-fila-sub">Sin picks resueltos</div></div>
-          <div class="tpa-kv"><span>YIELD</span><b class="tpa-nd">—</b></div></div>`).join("");
-        html+=`<p class="tpa-rank-nota tpa-nota-pie">Ordenado por <b>Yield</b>: lo que ganás por cada 100 apostados siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button><br>Se cuentan los picks de fútbol, fútbol americano y básquet desde el 22/12/2026.</p>`;
+          <div class="tpa-kv"><span>${ord.kv}</span><b class="tpa-nd">—</b></div></div>`).join("");
+        // Aclaraciones al pie (regla de Daniel, 23/12). 24/12: tienen que decir siempre qué entra y
+        // qué no entra en el cálculo; si cambia un criterio de tpaStats/tpaMetricas, cambiar acá.
+        let explica={
+          yld:`Ordenado por <b>Yield</b>: lo que ganás por cada 100 unidades apostadas siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button> El ROI da lo mismo: no se lleva un bank aparte por tipster.`,
+          u:`Ordenado por <b>Unidades</b>: lo ganado o perdido en unidades siguiendo sus picks con su stake.`,
+          pct:`Ordenado por <b>% de acierto</b>: picks ganados sobre picks resueltos.`
+        }[tipsterRankOrden];
+        html+=`<p class="tpa-rank-nota tpa-nota-pie">${explica}<br><br>
+          <b>Se cuentan:</b> los picks públicos de los tipsters, de fútbol, fútbol americano y básquet, de partidos desde el 22/12/2026 y ya resueltos (ganados o perdidos). Un pick sin stake cuenta como 1 unidad.<br>
+          <b>No se cuentan:</b> picks de canales VIP o privados, apuestas en vivo (LIVE), picks anulados y picks que todavía no se resolvieron.</p>`;
         cont.innerHTML=html;
         return;
       }
@@ -20614,13 +21059,17 @@
         </div>
         <button class="tpa-ver-perfil" onclick="abrirPerfilTipster('${tipsterSeleccionado}')">Ver historial ›</button>`;
       }
-      html+=`<div class="tpa-tit"><b>Próximos · por horario</b><span style="display:flex;align-items:center;gap:8px"><small>${activos.length} pick${activos.length===1?"":"s"}</small>${adminTipsterDesbloqueado?`<button class="tip-admin-btn" onclick="abrirWizardTipster()" aria-label="Nuevo pick">+</button>`:""}</span></div>`;
+      html+=`<div class="tpa-tit"><b>Próximos · por horario</b><span style="display:flex;align-items:center;gap:8px"><small>${activos.length} pick${activos.length===1?"":"s"}</small></span></div>`;
       html+=activos.length?activos.map(tpaCard).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">No hay picks activos por ahora.</p>`;
       // Aclaraciones siempre al pie (regla de Daniel, 23/12).
-      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks de fútbol, fútbol americano (NFL y NCAA) y básquet (NBA y NCAA).</p>`;
+      // 24/12 (Daniel): el botón "+" de nuevo pick (buscaba equipos) se sacó; el administrador
+      // publica un pick desde el final del registro de una apuesta (ver ofrecerPublicarComoPick).
+      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks públicos de los tipsters: no incluimos picks de canales VIP o privados.<br>
+        Picks de fútbol, fútbol americano (NFL y NCAA) y básquet (NBA y NCAA), siempre antes del partido: no incluimos apuestas en vivo (LIVE).</p>`;
       // 22/12: los picks finalizados ya no se muestran (pedido de Daniel); siguen contando en
       // las estadísticas y el ranking.
       cont.innerHTML=html;
+      tpaAjustarLineas(cont);
     }
 
     // ---------- Detalle de un pick ----------
@@ -22176,6 +22625,7 @@
           ${ganadorHtml}
           ${tiraHtml}
           ${arbitrosHtml}
+          ${d.temporadaAnterior?`<p class="stats-nota-pie">Datos de la temporada ${d.season}. La ${d.temporadaSiguiente&&d.temporadaSiguiente.year||"nueva"} todavía no empezó.</p>`:""}
         `;
         activarDotsCarrusel("jugadores");
         activarDotsCarrusel("equipos");

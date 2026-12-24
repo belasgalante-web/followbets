@@ -66,6 +66,12 @@ comportamiento de producción.
 - Textos de aclaración en la app (notas, avisos tipo "solo publicamos…", explicaciones de cómo
   se ordena algo): SIEMPRE al pie de la pantalla o de la lista, debajo del último elemento, en
   letra chica. Nunca arriba (regla de Daniel, 23/12/2026).
+- Tipsters (24/12/2026): las notas al pie de Picks y Ranking (`renderTipster`) dicen qué picks entran y cuáles no
+  (solo públicos, sin VIP/privados, sin apuestas en vivo, sin anulados ni pendientes, desde el 22/12/2026). Si cambia
+  un criterio de `tpaStats`/`tpaMetricas` o de la tarea que carga los picks, actualizar esas notas en la misma tanda.
+  Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`); ROI no va aparte porque con estos datos da igual
+  que el Yield. El "+" de nuevo pick se sacó: el admin publica un pick al final del registro de una apuesta
+  (`ofrecerPublicarComoPick`), como Belicosis.
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Cuando se agrega, borra o cambia un diagnóstico, actualizar el inventario de este archivo
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
@@ -118,6 +124,9 @@ comportamiento de producción.
   Sin fotos de jugadores (decisión de Daniel, 24/12): bandera + apellido en vertical bajo cada barra (`tenisApellido`).
   Filtros propios (`tenisFil`, uno por solapa): formato Todos/3/5 sets en H2H y Líneas (solo ATP) y Grand Slams/Todos
   también en Resultados (`tenisEsGS`, por nombre del torneo, sin clasificación).
+  Pestaña H2H en la ficha del jugador (24/12/2026, `tenisH2HCargar`/`tenisH2HRender`): `tenis?action=rivales&id=` trae todos
+  sus partidos del historial; la app los agrupa por rival (récord, racha actual, cruces al tocar) y suma los recién
+  terminados de `action=equipo`. Orden: más enfrentamientos primero, empate por cruce más reciente.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara
