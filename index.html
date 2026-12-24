@@ -3189,16 +3189,14 @@
     .nav-inferior{ padding:8px 12px 2px; }
     .nav-inferior-btn{ height:30px; font-size:12.5px; padding:0 11px; }
     #btnAbrirFiltros, #navInferiorPartidos > button:last-child{ width:32px; height:32px; }
-    /* 24/12 (pedido de Daniel): Favoritos, En vivo y Picks pendientes, solo ícono y mismo ancho.
-       La leyenda al pie de Games dice qué es cada uno. */
-    .nav-inferior-btn.nav-inferior-ico{ width:46px; padding:0; justify-content:center; gap:0; }
-    .nav-inferior-ico .nav-inferior-txt{ display:none; }
-    .nav-inferior-ico .nav-inferior-estrella{ font-size:16px; }
-    .nav-inferior-ico .nav-inferior-envivo{ width:12px; height:12px; }
-    .nav-inferior-ico .nav-inferior-envivo span{ width:8px; height:8px; }
-    .nav-inferior-pick{ width:20px; height:20px; }
-    .nav-inferior-pick svg{ width:13px; height:13px; }
-    .games-leyenda-arriba{ width:100%; }
+    /* 24/12 (pedido de Daniel): Favs, Live y Picks (pendientes de tipsters), ícono + palabra
+       corta y los tres del mismo ancho. */
+    .nav-inferior-btn.nav-inferior-ico{ width:66px; padding:0; justify-content:center; gap:4px; font-size:12px; }
+    .nav-inferior-ico .nav-inferior-estrella{ font-size:14px; }
+    .nav-inferior-ico .nav-inferior-envivo{ width:10px; height:10px; }
+    .nav-inferior-ico .nav-inferior-envivo span{ width:7px; height:7px; }
+    .nav-inferior-pick{ display:inline-flex; align-items:center; justify-content:center; color:var(--blue); }
+    .nav-inferior-pick svg{ width:14px; height:14px; }
     main{ padding-top:0.4em; }
 
     /* ===== Tanda 2: Bets ===== */
@@ -4342,16 +4340,16 @@
     </div>
     <div id="navInferiorPartidos" class="nav-inferior" style="display:none;">
     <button class="nav-inferior-btn nav-inferior-ico active" id="navBtnFavoritos" onclick="cambiarVistaPartidos('favoritos')" aria-label="Favoritos" title="Favoritos">
-      <span class="nav-inferior-estrella">★</span><span class="nav-inferior-txt">Favoritos</span>
+      <span class="nav-inferior-estrella">★</span><span class="nav-inferior-txt">Favs</span>
     </button>
     <button class="nav-inferior-btn" id="navBtnTodos" onclick="cambiarVistaPartidos('todos')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Todos
     </button>
     <button class="nav-inferior-btn nav-inferior-ico" id="navBtnEnVivo" onclick="cambiarVistaPartidos('envivo')" aria-label="En vivo" title="En vivo">
-      <span class="nav-inferior-envivo"><span></span></span><span class="nav-inferior-txt">En vivo</span>
+      <span class="nav-inferior-envivo"><span></span></span><span class="nav-inferior-txt">Live</span>
     </button>
     <button class="nav-inferior-btn nav-inferior-ico" id="navBtnPicks" onclick="cambiarVistaPartidos('picks')" aria-label="Con pick pendiente de un tipster" title="Con pick pendiente de un tipster">
-      <span class="fp-act fp-act-pick nav-inferior-pick"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.8 4-5.6 7.2-5.6s6 1.8 7.2 5.6"/></svg></span><span class="nav-inferior-txt">Picks</span>
+      <span class="nav-inferior-pick"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.8 4-5.6 7.2-5.6s6 1.8 7.2 5.6"/></svg></span><span class="nav-inferior-txt">Picks</span>
     </button>
     <button class="nav-inferior-btn" id="btnAbrirFiltros" onclick="toggleMenuFiltros()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/></svg>Filtros
@@ -14356,7 +14354,7 @@
       let html=htmlListadoPartidos();
       // Leyenda de los íconos de actividad, al pie del listado (solo si hay partidos).
       if(html && html.includes('fila-partido')){
-        html+=`<p class="games-leyenda"><span class="games-leyenda-arriba">Botones de arriba: <span class="nav-inferior-estrella">★</span>&nbsp;Favoritos · <span class="nav-inferior-envivo" style="display:inline-flex;width:10px;height:10px"><span style="width:7px;height:7px"></span></span>&nbsp;En vivo · <span class="fp-act fp-act-pick" style="width:15px;height:15px">${ICONO_ACT_PICK}</span>&nbsp;Picks pendientes</span><span><span class="fp-act fp-act-pick">${ICONO_ACT_PICK}</span>Pick pendiente de un tipster</span><span><span class="fp-act fp-act-apuesta">${ICONO_ACT_APUESTA}</span>Tenés una apuesta en este partido</span></p>`;
+        html+=`<p class="games-leyenda"><span><span class="fp-act fp-act-pick">${ICONO_ACT_PICK}</span>Pick pendiente de un tipster</span><span><span class="fp-act fp-act-apuesta">${ICONO_ACT_APUESTA}</span>Tenés una apuesta en este partido</span></p>`;
       }
       cont.innerHTML=html || `<p class="partido-liga">No se encontraron partidos.</p>`;
     }
