@@ -52,16 +52,41 @@ exports.handler = async function (event) {
   // propios datos guardados (los pedidos en vivo a la API ya filtran solos por season).
   // Sin esto, "posesión", "árbitro con más tarjetas", etc. mezclaban partidos de
   // cualquier año que tuviéramos guardado para esa liga.
+  // 24/12/2026: entre temporadas la API ya marca como vigente la temporada que viene (ej.
+  // Argentina: la 2027 pasó a current=true antes de que se juegue un solo partido) y Ranks
+  // quedaba entero en "Sin datos". Ahora se piden TODAS las temporadas de la liga y, si la
+  // vigente todavía no arrancó o no tiene ningún partido jugado guardado, se muestra la
+  // anterior (avisando en la respuesta con temporadaAnterior=true).
   let season = p.season;
   let temporadaInfo = null;
+  let temporadaAnterior = false;
+  let temporadaSiguiente = null;
+  const infoLiga = await llamarAPI(`/leagues?id=${league}`, headers);
+  const temporadas = (infoLiga[0] && infoLiga[0].seasons ? infoLiga[0].seasons : []).slice().sort((a, b) => a.year - b.year);
   if (season) {
-    const infoLiga = await llamarAPI(`/leagues?id=${league}&season=${season}`, headers);
-    temporadaInfo = infoLiga[0] && infoLiga[0].seasons ? infoLiga[0].seasons.find(s => String(s.year) === String(season)) : null;
+    temporadaInfo = temporadas.find(s => String(s.year) === String(season)) || null;
   } else {
-    const infoLiga = await llamarAPI(`/leagues?id=${league}&current=true`, headers);
-    const temporadas = infoLiga[0] && infoLiga[0].seasons ? infoLiga[0].seasons : [];
     temporadaInfo = temporadas.find(s => s.current) || temporadas[temporadas.length - 1] || null;
     season = temporadaInfo ? temporadaInfo.year : new Date().getFullYear();
+  }
+  const hoyAR = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const indiceLiga = await storePartidos.get(`liga:${league}`, { type: "json" }).catch(() => null) || [];
+  function jugadosEnRango(t) {
+    if (!t || !t.start || !t.end) return 0;
+    return indiceLiga.filter(f => f.fecha && f.fecha.slice(0, 10) >= t.start && f.fecha.slice(0, 10) <= t.end
+      && f.golesHome !== null && f.golesHome !== undefined).length;
+  }
+  if (!p.season && temporadaInfo) {
+    const noArranco = temporadaInfo.start && temporadaInfo.start > hoyAR;
+    if (noArranco || jugadosEnRango(temporadaInfo) === 0) {
+      const anterior = temporadas.filter(t => t.year < temporadaInfo.year).pop();
+      if (anterior && (jugadosEnRango(anterior) > 0 || noArranco)) {
+        temporadaSiguiente = { year: temporadaInfo.year, start: temporadaInfo.start || null };
+        temporadaInfo = anterior;
+        season = anterior.year;
+        temporadaAnterior = true;
+      }
+    }
   }
   const fechaDesde = temporadaInfo ? temporadaInfo.start : null;
   const fechaHasta = temporadaInfo ? temporadaInfo.end : null;
@@ -85,7 +110,6 @@ exports.handler = async function (event) {
   };
 
   // ---------- 2. Rankings de equipos (con datos ya guardados) ----------
-  const indiceLiga = await storePartidos.get(`liga:${league}`, { type: "json" }).catch(() => null) || [];
   const indiceLigaTemporada = indiceLiga.filter(f => enTemporada(f.fecha));
   const teamIds = [...new Set(indiceLigaTemporada.flatMap(f => [f.homeId, f.awayId]).filter(Boolean))];
 
@@ -263,6 +287,6 @@ exports.handler = async function (event) {
   return {
     statusCode: 200,
     headers: { "Content-Type": "application/json; charset=utf-8" },
-    body: JSON.stringify({ league, season, goleadoresTop, jugadores, equipos, resultadosPorc, marcadoresFrecuentes, arbitroDestacado, arbitroMasFaltas })
+    body: JSON.stringify({ league, season, temporadaAnterior, temporadaSiguiente, goleadoresTop, jugadores, equipos, resultadosPorc, marcadoresFrecuentes, arbitroDestacado, arbitroMasFaltas })
   };
 };

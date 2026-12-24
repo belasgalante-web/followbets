@@ -3274,6 +3274,7 @@
     .stats-podio-valor{ font-family:var(--font-display); font-weight:800; font-size:22px; line-height:1; }
     .stats-podio-col.grande .stats-podio-valor{ font-size:30px; }
     .stats-podio-unidad{ display:none; }
+    .stats-nota-pie{ margin:22px 8px 8px; font-size:12px; text-align:center; color:var(--text-faint); }
     .stats-chips{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 -0.7em 10px; padding:0 0.7em; }
     .stats-chips::-webkit-scrollbar{ display:none; }
     .stats-chip{ flex:none; height:32px; padding:0 13px; border-radius:999px; border:1px solid var(--border); background:#fff; color:var(--text-dim); font-family:'Inter',sans-serif; font-size:13px; font-weight:600; white-space:nowrap; }
@@ -22335,6 +22336,7 @@
           ${ganadorHtml}
           ${tiraHtml}
           ${arbitrosHtml}
+          ${d.temporadaAnterior?`<p class="stats-nota-pie">Datos de la temporada ${d.season}. La ${d.temporadaSiguiente&&d.temporadaSiguiente.year||"nueva"} todavía no empezó.</p>`:""}
         `;
         activarDotsCarrusel("jugadores");
         activarDotsCarrusel("equipos");
