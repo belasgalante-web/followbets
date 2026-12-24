@@ -4690,7 +4690,7 @@
     }
     // Robots y navegadores automatizados no se cuentan (24/12/2026).
     function trackeoEsRobot(){
-      try{ return navigator.webdriver===true || /bot|crawl|spider|slurp|headless|lighthouse|preview/i.test(navigator.userAgent||''); }catch(e){ return false; }
+      try{ return navigator.webdriver===true || /bot|crawl|spider|slurp|headless|lighthouse|preview|claude|compatible;/i.test(navigator.userAgent||''); }catch(e){ return false; }
     }
     function trackearEvento(seccion, detalle, extra){
       if(trackeoExcluido() || trackeoEsRobot()) return;
@@ -16902,6 +16902,8 @@
     // deportes y ligas abren, de dónde llegan y qué eligen en el buscador.
     // trackeo-admin.js devuelve un resumen por día; todo el armado se hace acá.
     let usoDatos=null, usoPin=null;
+    // usoMetrica queda fija en dispositivos: el selector Dispositivos/Visitas se sacó (24/12/2026) porque
+    // cambiaba el gráfico y no los recuadros. Las visitas se ven en su recuadro y en el horario.
     let usoRango='7', usoDiaElegido=null, usoMetrica='disp', usoSel=null, usoPestanas='partido', usoDonde='pais';
     let usoVerMas=new Set();
     const USO_MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -17048,7 +17050,7 @@
       for(let h=0;h<24;h++){
         let n=0, s=new Set();
         dias.forEach(d=>{ let x=(d.horas||{})[String(h)]; if(x){ n+=x.n; x.d.forEach(i=>s.add(i)); } });
-        vals.push(usoMetrica==='visitas' ? n : s.size);
+        vals.push(n); // el horario siempre en visitas (veces que se abrió la app)
       }
       return vals;
     }
@@ -17097,7 +17099,6 @@
           <div class="uso-chips">${[['hoy','Hoy'],['7','7 días'],['30','30 días'],['anio','Año'],['dia','Elegir día']].map(([v,t])=>
             `<button class="uso-chip${usoRango===v?' on':''}" onclick="usoSetRango('${v}')">${t}</button>`).join("")}</div>
           ${usoRango==='dia'?`<input type="date" class="uso-fecha" min="${usoDatos.desde}" max="${usoDatos.hoy}" value="${usoDiaElegido||usoDatos.hoy}" onchange="usoSetDia(this.value)">`:''}
-          <div class="uso-control-fila"><span class="uso-control-label">Medir</span>${seg([['disp','Dispositivos'],['visitas','Visitas']], usoMetrica, 'usoSetMetrica')}</div>
           <div class="uso-mostrando">
             <span>Mostrando: <strong>${rangoTxt}</strong></span>
             ${(!per.porHora && usoSel!==null)?`<button class="uso-ver-todo" onclick="usoElegirBarra(${usoSel})">Ver todo ✕</button>`:""}
@@ -17130,7 +17131,7 @@
           }).join("")}</div>
           <div class="uso-eje"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>`;
         notaGrafico = usoSel!==null && usoSel<24
-          ? `${usoSel} a ${usoSel+1} h: <strong>${vals[usoSel]}</strong> ${usoMetrica==='visitas'?'visitas':'dispositivos'}`
+          ? `${usoSel} a ${usoSel+1} h: <strong>${vals[usoSel]}</strong> visitas`
           : (Math.max(...vals)>0 ? `Más uso: <strong>${pico} a ${pico+1} h</strong>. Tocá una barra para ver su número.` : 'Sin datos por hora en este día.');
       } else {
         let cols=per.baldes.map(b=>{ let r=resumir(b.fechas); return usoMetrica==='visitas' ? {tot:r.vis, a:r.vis, b:0} : {tot:r.devs.size, a:r.nuevos, b:r.volvieron}; });
@@ -17152,8 +17153,7 @@
           : `<span class="uso-leyenda" style="background:var(--green)"></span>nuevos <span class="uso-leyenda" style="background:#2B5C8A;margin-left:10px;"></span>volvieron · tocá una barra para ver solo ese ${usoRango==='anio'?'mes':'día'}.`;
       }
       // En el gráfico por mes, "nuevos" son los que entraron por primera vez ese mes.
-      let tituloGrafico = per.porHora ? `${usoMetrica==='visitas'?'Visitas':'Dispositivos'} por hora`
-        : `${usoMetrica==='visitas'?'Visitas':'Dispositivos'} por ${usoRango==='anio'?'mes':'día'}`;
+      let tituloGrafico = per.porHora ? 'Visitas por hora' : `Dispositivos por ${usoRango==='anio'?'mes':'día'}`;
 
       // --- Retención: de los que entraron por primera vez en lo que se ve, cuántos volvieron ---
       let setVista=new Set(fechasVista);
@@ -17180,7 +17180,7 @@
         let vals=usoPorHora(diasVista), maxV=Math.max(1,...vals), m=Math.max(...vals), pico=vals.indexOf(m);
         horario=`
           <div class="uso-card">
-            <div class="uso-card-titulo-fila"><h3 class="uso-card-titulo">Horario de uso</h3><span class="uso-card-aux">${m?`más uso: ${pico} a ${pico+1} h`:''}</span></div>
+            <div class="uso-card-titulo-fila"><h3 class="uso-card-titulo">Horario de uso</h3><span class="uso-card-aux">visitas · ${m?`más uso: ${pico} a ${pico+1} h`:''}</span></div>
             ${m?`<div class="uso-grafico uso-grafico-chico">${vals.map((v,h)=>`<div class="uso-barra-btn" style="cursor:default;"><div class="uso-barra" style="height:${v?Math.max(3,Math.round(v/maxV*100)):0}%;"></div></div>`).join("")}</div>
             <div class="uso-eje"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>`
             :`<p class="partido-liga" style="padding:0.4em 0 0;">Sin datos en este período.</p>`}

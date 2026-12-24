@@ -117,4 +117,8 @@ comportamiento de producción.
   También registra `partido` (deporte|liga) y `busqueda` (tipo|nombre elegido). `trackeo-admin.js` resume en
   `resumen4:<fecha>` (no pisa los `resumen:` viejos) con tope de 7 s para rehacer días viejos (`incompleto`).
   El id del dispositivo tiene respaldo en la cookie `fb_disp` (HttpOnly, 400 días) que pone `trackeo-evento`: si
-  llega, manda la cookie y el frontend readopta ese id en `rt_device_id`. Robots (user agent) no se registran.
+  llega, manda la cookie y el frontend readopta ese id en `rt_device_id`. No se registran robots (user agent,
+  incluido Claude-Agent y `node`) ni pedidos desde vistas previas o links fijos de deploy (`*--followbets.netlify.app`):
+  el robot de Netlify abre cada deploy y cada uno contaba como dispositivo nuevo. Del 18 al 24/12 `trackeo-admin`
+  solo cuenta los dispositivos reales que mostraron los registros de Netlify (`REALES`, resúmenes `resumen5:`).
+  La pantalla ya no tiene selector Dispositivos/Visitas: muestra dispositivos, y las visitas en su recuadro y el horario.

@@ -24,7 +24,8 @@
 // la vista de Picks, los partidos abiertos por deporte y liga, lo elegido en el buscador y,
 // de cada apertura, país, provincia, app instalada o navegador, tipo de equipo y de dónde
 // llegó. Se guarda en otra clave ("resumen4:<fecha>") para no pisar los "resumen:" que lee la
-// versión anterior (los Blobs son los mismos en la vista previa y en producción). Como rehacer
+// versión anterior (los Blobs son los mismos en la vista previa y en producción). v5: "resumen5:"
+// (misma forma, con la limpieza de robots de abajo). Como rehacer
 // todos los días viejos puede tardar, hay un tope de tiempo: los días que no llegan a
 // rehacerse usan el resumen anterior (sin horas) y la respuesta trae "incompleto": true; la
 // próxima consulta sigue desde ahí.
@@ -41,6 +42,28 @@ const TRACKEO_DESDE = "2026-10-01";
 const MAX_DIAS = 400;
 const TAMANO_LOTE = 40;
 const TOPE_MS = 7000; // tiempo máximo para rehacer resúmenes viejos en una consulta
+// Limpieza (24/12/2026): del 18 al 24/12 casi todos los "dispositivos" eran el robot de Netlify que
+// saca una captura de cada deploy, navegadores de prueba y scripts, que entraban por las vistas
+// previas y los links fijos de cada deploy (cada uno con su propio almacenamiento, así que cada
+// visita era un dispositivo nuevo). Revisando los registros de Netlify de esos días, solo estos
+// dispositivos entraron de verdad por followbets.netlify.app con un navegador común. Para los
+// eventos de esos días anteriores a LIMPIEZA_HASTA_TS, solo cuentan estos. Desde entonces el filtro
+// está en trackeo-evento (no guarda robots ni pruebas).
+const LIMPIEZA_DESDE = "2026-12-18";
+const LIMPIEZA_HASTA_TS = "2026-12-24T18:40:00Z";
+const REALES = new Set([
+  "e064a565-6aec-460a-9fab-4e1d8e539b3d", "64999e6b-9608-42e3-a949-ea44e9c3ddef",
+  "acf0e21a-0f43-4a59-9744-de71a63ac7d1", "06d50a0a-1a4a-4d6a-98ce-6dad61b42916",
+  "f0e3a481-4f9f-4c3b-b034-7476916e80ce", "97808e51-fd60-42c2-b8f3-1e93be9ce5c3",
+  "4466687e-d0ee-4091-b262-4c67c33d3933", "6804cae4-a232-49e5-8b20-02a9b03f2288",
+  "2f306c07-ee74-446a-8710-a1230bff63ce", "1315f6ab-d79e-417a-a650-8f9f97c00c96",
+  "e1d30ff3-98fc-4483-b156-d26f8a09026f", "fccec612-c6cc-4d5e-ab60-13429fec7c63"
+]);
+function eventoLimpio(ev) {
+  if (ev.fecha < LIMPIEZA_DESDE) return true;
+  if ((ev.ts || "") >= LIMPIEZA_HASTA_TS) return true;
+  return REALES.has(ev.dispositivo);
+}
 
 // Nombres legibles — los ids internos no son lo que querés ver en un reporte.
 const NOMBRES_TAB = { partidos: "Games", mercados: "Bets", tipster: "Picks", bank: "Bank", stats: "Ranks" };
@@ -87,7 +110,7 @@ async function resumirDia(store, fecha) {
   } while (cursor);
 
   const eventos = await porLotes(claves, k => store.get(k, { type: "json" }).catch(() => null));
-  const r = { v: 4, fecha, visitas: {}, dispositivos: [], tab: {}, partido: {}, equipo: {}, picks: {},
+  const r = { v: 5, fecha, visitas: {}, dispositivos: [], tab: {}, partido: {}, equipo: {}, picks: {},
     partidos: {}, busqueda: {}, horas: {}, pais: {}, region: {}, modo: {}, so: {}, origen: {} };
   const disp = new Set();
   const grupos = { tab: r.tab, "partido-tab": r.partido, "equipo-tab": r.equipo, "picks-vista": r.picks,
@@ -98,7 +121,7 @@ async function resumirDia(store, fecha) {
     g[valor][d] = (g[valor][d] || 0) + 1;
   };
   for (const ev of eventos) {
-    if (!ev) continue;
+    if (!ev || !eventoLimpio(ev)) continue;
     const d = ev.dispositivo || "sin-id";
     disp.add(d);
     if (ev.seccion === "app") {
@@ -145,16 +168,16 @@ exports.handler = async function (event) {
   let incompleto = false;
   const resumenes = await porLotes(fechas, async fecha => {
     if (fecha !== hoy && !recalcular) {
-      const guardado = await store.get(`resumen4:${fecha}`, { type: "json" }).catch(() => null);
-      if (guardado && guardado.v === 4) return guardado;
-      if (Date.now() - inicio > TOPE_MS) {
+      const guardado = await store.get(`resumen5:${fecha}`, { type: "json" }).catch(() => null);
+      if (guardado && guardado.v === 5) return guardado;
+      if (Date.now() - inicio > TOPE_MS && fecha < LIMPIEZA_DESDE) {
         // Sin tiempo para rehacerlo ahora: va el resumen anterior (sin horas ni datos nuevos).
         const viejo = await store.get(`resumen:${fecha}`, { type: "json" }).catch(() => null);
         if (viejo && viejo.v === 3) { incompleto = true; return viejo; }
       }
     }
     const r = await resumirDia(store, fecha);
-    if (fecha !== hoy) await store.setJSON(`resumen4:${fecha}`, r).catch(() => {});
+    if (fecha !== hoy) await store.setJSON(`resumen5:${fecha}`, r).catch(() => {});
     return r;
   });
 

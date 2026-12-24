@@ -21,7 +21,8 @@
 // llega la cookie, manda la cookie: el evento se guarda con ese id y la respuesta lo devuelve
 // para que el frontend lo vuelva a guardar en localStorage. La app instalada en el iPhone y
 // Safari tienen cookies separadas, así que siguen contando como dos.
-// Robots (24/12/2026): si el user agent es de un robot conocido, no se guarda nada.
+// Robots y pruebas (24/12/2026): si el user agent es de un robot conocido, o el pedido viene de
+// una vista previa o del link fijo de un deploy, no se guarda nada.
 //
 // Uso real (GET, desde el frontend): ?seccion=tab&detalle=mercados&dispositivo=<uuid>
 // seccion: "app" (abrió la app), "tab" (pestaña principal), "partido-tab" (sub-pestaña de
@@ -37,7 +38,10 @@ const corto = (v, n) => String(v || "").slice(0, n);
 const COOKIE = "fb_disp";
 const MAX_AGE = 400 * 24 * 3600;
 const ID_VALIDO = /^[A-Za-z0-9-]{8,60}$/;
-const ROBOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|pingdom|monitor|curl|wget|python|node-fetch|axios/i;
+const ROBOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|pingdom|monitor|curl|wget|python|node-fetch|axios|claude|compatible;|^node/i;
+// Vistas previas y links fijos de cada deploy ("deploy-preview-14--followbets…", "6b2d…--followbets…"):
+// ahí entran el robot de Netlify que saca la captura de cada deploy y las pruebas. No se cuentan.
+const HOST_PRUEBA = /--followbets\.netlify\.app$/i;
 
 function leerCookie(req) {
   const m = (req.headers.get("cookie") || "").match(/(?:^|;\s*)fb_disp=([^;]+)/);
@@ -50,6 +54,9 @@ export default async (req, context) => {
   const detalle = corto(params.get("detalle"), 80);
   if (!seccion) return respond(400, { error: "Falta 'seccion'." });
   if (ROBOT.test(req.headers.get("user-agent") || "")) return respond(200, { ok: false, motivo: "robot" });
+  let host = "";
+  try { host = new URL(req.url).hostname; } catch (e) {}
+  if (HOST_PRUEBA.test(host) || HOST_PRUEBA.test(req.headers.get("x-forwarded-host") || "")) return respond(200, { ok: false, motivo: "prueba" });
   const local = corto(params.get("dispositivo"), 60);
   const deCookie = leerCookie(req);
   const dispositivo = deCookie || (ID_VALIDO.test(local) ? local : "sin-id");
