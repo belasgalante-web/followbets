@@ -7,6 +7,7 @@ exports.handler = async function (event) {
   const headers = { "x-apisports-key": process.env.API_FOOTBALL_KEY }, store = getStore("prueba-nfl");
   const cual = (event.queryStringParameters || {}).demo ? "demo" : "hoy";
   const salida = (codigo, o, seg) => ({ statusCode: codigo, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...(seg ? { "Netlify-CDN-Cache-Control": `public, max-age=${seg}`, "Netlify-Vary": "query=demo" } : {}) }, body: JSON.stringify(o) });
+  if ((event.queryStringParameters || {}).ensayo) { const d = await store.get("registro-ensayo", { type: "json" }).catch(() => null); return salida(200, d && { vueltas: d.vueltas, lecturas: d.lecturas, errores: d.errores, vistos: Object.keys(d.vistos).length, bytes: JSON.stringify(d).length }); }
   try {
     let ids = await store.get(`ids-${cual}`, { type: "json" }).catch(() => null);
     if (!ids) { ids = await buscarIds(cual, headers); if (ids.espn && ids.api) await store.setJSON(`ids-${cual}`, ids); }

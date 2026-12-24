@@ -28,6 +28,9 @@ async function cargar(){
     const r=d.registro;
     $('res').innerHTML=demo?'':`<div class="c"><h3>Cuál actualiza primero</h3>${r?frase(r.marcador,'Marcador')+frase(r.jugadores,'Yardas de jugadores')+(r.detalle.length?`<table><tr><th>Marcador</th><th>Gratuita</th><th>Paga</th></tr>${r.detalle.slice().reverse().map(x=>`<tr><td>${x.valor}</td><td>${x.e===0?'ya estaba':hora(x.e)}</td><td>${x.a===0?'ya estaba':hora(x.a)}</td></tr>`).join('')}</table>`:''):'<p>Se registra solo desde 20 minutos antes del partido, con la página abierta al menos una vez en ese rato.</p>'}<p style="margin-top:8px">Se leen las dos cada 15 segundos, las yardas de la paga cada 30. Diferencias menores a eso no cuentan.</p></div>`;
     const E=d.espn.jugadores||{},A=d.api.jugadores||{},C=[['pyds','yds pase'],['comp','completos'],['ryds','yds carrera'],['acar','acarreos'],['recyds','yds recep.'],['rec','recepciones'],['td','TD'],['tack','tackles'],['sacks','sacks']];
+    // Mismo jugador con el nombre escrito distinto (Chris / Christopher): inicial y apellido.
+    const corto=j=>j.nombre[0].toLowerCase()+j.nombre.toLowerCase().replace(/ (jr\.?|sr\.?|ii|iii|iv)$/,'').split(' ').pop();
+    Object.keys(A).filter(k=>!E[k]).forEach(k=>{const m=Object.keys(E).filter(x=>!A[x]&&corto(E[x])===corto(A[k]));if(m.length===1){A[m[0]]=A[k];delete A[k];}});
     const filas=[];let iguales=0,total=0;
     new Set([...Object.keys(E),...Object.keys(A)]).forEach(k=>C.forEach(([c,t])=>{const e=(E[k]||{})[c]||0,a=(A[k]||{})[c]||0;if(!e&&!a)return;total++;if(e===a)iguales++;filas.push({n:(E[k]||A[k]).nombre,t,e,a,o:C.findIndex(x=>x[0]===c)});}));
     filas.sort((x,y)=>(y.e!==y.a)-(x.e!==x.a)||x.o-y.o||y.e-x.e);
