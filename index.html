@@ -3533,6 +3533,9 @@
     .tpa-chip{ flex:none; display:flex; align-items:center; gap:6px; padding:4px 12px 4px 4px; border-radius:99px; border:1px solid var(--border); background:none; color:var(--text-dim); font-size:13px; font-weight:600; }
     .tpa-chip.on{ background:#fff; color:var(--navy); border-color:#fff; }
     .tpa-chip.solo{ padding:6px 14px; }
+    .tpa-orden{ align-items:center; margin-top:2px; }
+    .tpa-orden .tpa-chip.solo{ padding:4px 11px; font-size:12px; }
+    .tpa-orden-lbl{ flex:none; font-size:11px; font-weight:700; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-right:2px; }
     .tpa-av{ flex:none; border-radius:50%; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:800; }
     .tpa-forma{ display:inline-flex; gap:2px; }
     .tpa-forma i{ width:7px; height:7px; border-radius:2px; display:block; }
@@ -3547,9 +3550,18 @@
     .tpa-ok{ color:var(--menta-ink); } .tpa-mal{ color:#FF8A9C; } .tpa-nd{ color:var(--text-faint); }
     .tpa-meta{ display:flex; justify-content:space-between; gap:8px; padding:12px 14px 0; font-size:11.5px; font-weight:600; color:var(--text-faint); text-transform:uppercase; }
     .tpa-meta .hora{ color:var(--gold); text-transform:none; white-space:nowrap; }
+    .tpa-meta .liga{ display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tpa-meta .liga > span:last-child{ overflow:hidden; text-overflow:ellipsis; }
+    .tpa-liga-bandera{ width:15px; height:15px; border-radius:50%; object-fit:cover; flex:none; }
+    .tpa-meta .liga-bandera-icono{ width:15px; height:15px; margin:0; font-size:11px; display:inline-flex; align-items:center; justify-content:center; flex:none; text-transform:none; }
     .tpa-card .pick-evento{ padding:6px 14px 0; }
     .tpa-card .pick-equipos{ font-size:15px; }
     .tpa-card .pick-pronostico{ font-family:var(--font-display); font-size:21px; font-weight:800; color:var(--menta-ink); margin-top:4px; }
+    /* 24/12 (Daniel): tarjetón simple = evento en una línea + pronóstico en otra, misma altura
+       siempre (las combinadas quedan como estaban). Si no entra, tpaAjustarLineas achica la letra. */
+    .tpa-card.simple .pick-equipos, .tpa-card.simple .pick-pronostico{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tpa-card.simple .pick-equipos{ font-size:14.5px; height:19px; line-height:19px; }
+    .tpa-card.simple .pick-pronostico{ font-size:18px; height:24px; line-height:24px; margin-top:4px; }
     .tpa-pie{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 14px; }
     .tpa-nums{ display:flex; gap:16px; }
     .tpa-nums span{ display:block; font-size:9.5px; font-weight:700; letter-spacing:.08em; color:var(--text-faint); }
@@ -6079,6 +6091,7 @@
       let importeVal=document.getElementById("inputImporteCombo").value.trim();
       let casaVal=document.getElementById("inputCasaCombo").value.trim();
       let comboId="combo_"+Date.now();
+      let legsGuardadas=comboEnArmado.slice();
       comboEnArmado.forEach(l=>{ l.comboId=comboId; mercados.push(l); });
       // Los datos del partido ya se pidieron al sumar cada selección: se aplican ahora para que una
       // combinada cargada en vivo no arranque en 0 hasta la próxima actualización.
@@ -6096,6 +6109,7 @@
       renderMercados();
       guardarEstado();
       cambiarTab('mercados');
+      ofrecerPublicarComoPick(legsGuardadas, cuotaVal?parseDecimal(cuotaVal):null, casaVal||null);
     }
 
     async function confirmarPickTipster(){
@@ -6161,6 +6175,71 @@
       renderMercados();
       guardarEstado();
       cambiarTab('mercados');
+      ofrecerPublicarComoPick([leg], leg.cuota, leg.casa);
+    }
+
+    // ---------- Publicar una apuesta propia como pick de Tipster (24/12, pedido de Daniel) ----------
+    // Solo para el administrador: al terminar de registrar una apuesta (la apuesta ya quedó
+    // guardada), aparece un paso extra para publicarla también en Picks, como Belicosis (el
+    // tipster "daniel"). Se decide en cada registro: "No, solo la apuesta" cierra sin publicar.
+    // No se ofrece si alguna selección no la puede seguir un pick: a futuro, campeón/clasifica,
+    // por tiempo en fútbol o NFL (los picks no distinguen período), partido ya empezado (Picks no
+    // publica apuestas en vivo) o un partido del que no se tienen los datos.
+    function pickDesdeApuesta(legs, cuota, casa){
+      if(!legs || !legs.length) return null;
+      let out=[];
+      for(let l of legs){
+        if(!l || l.fixtureId===null || l.fixtureId===undefined || l.categoria==='futuro' || l.categoria==='clasifica') return null;
+        let p=partidosSeguidos[l.fixtureId];
+        if(!p || !p.kickoffISO) return null;
+        if(new Date(p.kickoffISO).getTime()<=Date.now()) return null;
+        let basquet=esBasquetId(l.fixtureId) || p._deporte==='basquet';
+        if(tienePeriodo(l) && !basquet) return null;
+        let {id, eventos, comboId, cuota:_cu, importe, casa:_ca, estadoManual, ...resto}=l;
+        let leg={...resto, homeId:p.homeId, homeName:p.homeName, homeLogo:p.homeLogo||null, awayId:p.awayId, awayName:p.awayName, awayLogo:p.awayLogo||null, liga:p.liga, kickoffISO:p.kickoffISO};
+        // NFL/NCAA: los picks se evalúan por el id numérico del partido y deporte "americano"
+        // (igual que los que carga la tarea de Telegram), no con el id "americano-…" de Bets.
+        if(p._deporte==='americano' || esAmericanoId(l.fixtureId)){
+          leg.deporte='americano';
+          leg.fixtureId=Number(String(l.fixtureId).replace('americano-',''));
+        }
+        out.push(leg);
+      }
+      return {legs:out, cuota:cuota||null, casa:casa||null};
+    }
+    function ofrecerPublicarComoPick(legs, cuota, casa){
+      if(!adminTipsterDesbloqueado) return;
+      let pend=pickDesdeApuesta(legs, cuota, casa);
+      if(!pend) return;
+      wizard={paso:"publicar_pick", pickPendiente:pend, error:""};
+      document.getElementById("overlayApuesta").style.display="flex";
+      renderWizard();
+    }
+    async function publicarApuestaComoPick(){
+      let pend=wizard && wizard.pickPendiente;
+      if(!pend) return;
+      let err=document.getElementById("wizardError");
+      err.textContent="";
+      let cuota=parseDecimal(document.getElementById("inputCuotaPickAp").value.trim());
+      if(!cuota || cuota<=1){ err.textContent="Ingresá una cuota válida."; return; }
+      let stake=document.getElementById("inputStakePickAp").value.trim();
+      if(!stake){ err.textContent="Ingresá el stake sugerido."; return; }
+      let pin=prompt("PIN de administrador:");
+      if(!pin) return;
+      let pick={tipster:"daniel", legs:pend.legs, cuota, casa:pend.casa||null, stake, analisis:"", bullets:[]};
+      try{
+        let resp=await fetch(FUNCION_PICKS, {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({pin, action:"create", pick})
+        });
+        let data=await resp.json();
+        if(!resp.ok){ alert(data.error||"No se pudo publicar el pick."); return; }
+        alert("¡Pick publicado en Picks!");
+        cerrarWizard();
+        if(tipsterCargado) cargarTipsterPicks();
+      }catch(e){
+        alert("No se pudo conectar con el servidor para publicar el pick.");
+      }
     }
 
     // ---------- Apuestas A FUTURO (02/12) ----------
@@ -6373,6 +6452,31 @@
             <button class="modal-confirmar" onclick="confirmarCombinada()">Confirmar combinada</button>
           </div>
         `;
+      } else if(wizard.paso==="publicar_pick"){
+        let pend=wizard.pickPendiente;
+        let t=TIPSTERS.find(x=>x.id==="daniel")||{nombre:"Belicosis"};
+        html+=`
+          <h2>¿Publicarla también como pick?</h2>
+          <p class="partido-liga" style="margin:0 0 0.6em;">Tu apuesta ya quedó guardada. Si querés, sale también en Picks como pick de <b>${t.nombre}</b>.</p>
+          <div class="form-compacta">
+            ${pend.legs.map(l=>`<div class="pick-linea"><span>${nombreCortoAny(l.homeName,l.homeId)} vs ${nombreCortoAny(l.awayName,l.awayId)} — ${textoPronosticoLeg(l)}</span></div>`).join("")}
+            <div class="fila-doble">
+              <div class="campo-mini">
+                <label for="inputCuotaPickAp">Cuota</label>
+                <input type="text" id="inputCuotaPickAp" placeholder="2,10" inputmode="decimal" value="${pend.cuota?String(pend.cuota).replace('.',','):""}">
+              </div>
+              <div class="campo-mini">
+                <label for="inputStakePickAp">Stake (unidades)</label>
+                <input type="text" id="inputStakePickAp" placeholder="Ej: 1" value="1" inputmode="decimal">
+              </div>
+            </div>
+            ${pend.casa?`<p class="partido-liga" style="margin:0.4em 0 0;">Casa: ${pend.casa}</p>`:""}
+          </div>
+          <p id="wizardError" class="modal-error"></p>
+          <div class="modal-botones">
+            <button class="modal-cancelar" onclick="cerrarWizard()">No, solo la apuesta</button>
+            <button class="modal-confirmar" onclick="publicarApuestaComoPick()">Publicar pick</button>
+          </div>`;
       } else if(wizard.paso==="finalizar_tipster"){
         html+=`
           <h2>Pick · ${tipsterLegsEnArmado.length} ${tipsterLegsEnArmado.length>1?"selecciones":"selección"}</h2>
@@ -6485,7 +6589,7 @@
       if(wizard.paso===1){ let el=document.getElementById("inputEquipoWizard"); if(el) el.focus(); }
       wizardChipsCategoria();
       regCasasABotones();
-      if(wizard.paso!==1 && wizard.paso!==2 && wizard.paso!=="preguntar" && wizard.paso!=="finalizar_combo" && wizard.paso!=="elegir_siguiente"){
+      if(wizard.paso!==1 && wizard.paso!==2 && wizard.paso!=="preguntar" && wizard.paso!=="finalizar_combo" && wizard.paso!=="elegir_siguiente" && wizard.paso!=="publicar_pick"){
         let defaultCategoria = (wizard.partidoElegido && esPorCuartos(wizard.partidoElegido)) ? "sin_empate" : "resultado";
         wizard.categoria=wizard.categoria||defaultCategoria;
         renderCamposDinamicos();
@@ -20449,6 +20553,16 @@
     // destacado: % de acierto histórico y de los últimos 30 días + forma de los últimos 10) y
     // Ranking (podio + resto, por 30 días o histórico). Tocar un tipster del ranking filtra Picks.
     let tipsterSubtab="picks", tipsterRankPeriodo="30";
+    // 24/12 (Daniel): el Ranking se puede ordenar por Yield (de entrada), Unidades o % de acierto.
+    // ROI no va aparte: con estos datos es la misma cuenta que el Yield (ganancia / unidades
+    // apostadas), porque no hay un bank inicial de cada tipster contra el cual medirlo.
+    let tipsterRankOrden="yld";
+    const TPA_ORDENES={
+      yld:{chip:"Yield", kv:"YIELD", val:m=>m.yld, txt:m=>tpaYld(m.yld), cls:m=>tpaYldCls(m.yld)},
+      u:{chip:"Unidades", kv:"UNIDADES", val:m=>m.u, txt:m=>tpaSigno(m.u)+" u", cls:m=>m.u>=0?"tpa-ok":"tpa-mal"},
+      pct:{chip:"% acierto", kv:"ACIERTO", val:m=>m.pct, txt:m=>tpaPct(m.pct), cls:m=>tpaPctCls(m.pct)}
+    };
+    function tpaOrden(v){ tipsterRankOrden=v; renderTipster(); }
     const TPA_PALETA=['#C9A227','#FF8A00','#E63946','#6FA8FF','#8B7CFF','#2EC4B6','#F15BB5','#7BD389'];
     function tpaColor(id){
       if(id==="daniel") return "#00D49A";
@@ -20529,6 +20643,39 @@
         ${fin.length?fin.map(({pk,cumple})=>dpFilaPickFinalizado(pk,cumple)).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">Todavía no tiene picks finalizados.</p>`}`;
     }
 
+    // Bandera de la liga en el tarjetón (24/12, pedido de Daniel): mismo criterio que la barra de
+    // la liga en Games (bandera → logo → ícono genérico). Los picks nuevos la guardan en
+    // leg.ligaFlag; los viejos la toman del partido ya pedido para evaluarlos (fútbol) o del
+    // deporte (NFL, NBA y NCAA: EE.UU.; Euroliga y EuroCup: la de Europa).
+    const TPA_BANDERA_EEUU='https://media.api-sports.io/flags/us.svg';
+    function tpaBanderaLiga(leg){
+      if(leg.ligaFlag) return leg.ligaFlag;
+      let fid=leg.fixtureId;
+      if(leg.deporte==="americano" || esAmericanoId(fid) || esAmericanoId(leg.homeId)) return TPA_BANDERA_EEUU;
+      if(esBasquetId(fid)){
+        let n=basquetNum(fid);
+        if(n>=3e9 && n<4e9) return BASQUET_BANDERA_EURO;
+        if(n<2e9 || (n>=4e9 && n<6e9)) return TPA_BANDERA_EEUU;
+        return null;
+      }
+      let ev=tipsterEvaluaciones[fid], lg=ev && ev.fixture && ev.fixture.league;
+      return lg ? (lg.flag||lg.logo||null) : null;
+    }
+    function tpaLigaHtml(leg){
+      let f=tpaBanderaLiga(leg);
+      let ic=f?`<img src="${f}" class="tpa-liga-bandera" alt="" onerror="this.remove()">`:`<span class="liga-bandera-icono">${iconoLigaSinBandera(leg.liga||"")}</span>`;
+      return `<span class="liga">${ic}<span>${leg.liga||""}</span></span>`;
+    }
+    // Evento y pronóstico en una sola línea cada uno: si el texto no entra, se achica la letra
+    // de a medio punto hasta un mínimo; si igual no entra, se corta con "…".
+    function tpaAjustarLineas(raiz){
+      (raiz||document).querySelectorAll('.tpa-card.simple .pick-equipos, .tpa-card.simple .pick-pronostico').forEach(el=>{
+        el.style.fontSize="";
+        let tam=parseFloat(getComputedStyle(el).fontSize), min=el.classList.contains('pick-equipos')?11:13;
+        while(el.scrollWidth>el.clientWidth+1 && tam>min){ tam-=0.5; el.style.fontSize=tam+"px"; }
+      });
+    }
+
     function tpaCard(pk){
       let t=listaTipsters().find(x=>x.id===idTipster(pk))||{id:idTipster(pk), nombre:pk.tipsterNombre||"Tipster"};
       let st=tpaStats(t.id), c=tpaColor(t.id), k=tpaKick(pk);
@@ -20537,12 +20684,12 @@
       let hora=new Date(k).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
       let hoy=new Date(k).toDateString()===new Date().toDateString();
       let dia=hoy?"":new Date(k).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})+" · ";
-      return `<div class="tpa-card"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}>
+      return `<div class="tpa-card${esCombo?"":" simple"}"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}>
         <div class="tpa-head" style="background:linear-gradient(100deg,${c}33,transparent 70%)" onclick="event.stopPropagation(); abrirPerfilTipster('${t.id}')">${tpaAv(t,38,true)}
           <div style="flex:1;min-width:0"><div class="tpa-nombre">${t.nombre}</div><div style="margin-top:3px">${tpaForma(st.forma)}</div></div>
           <div style="display:flex;gap:12px"><div class="tpa-kv"><span>HISTÓRICO</span><b class="${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</b></div><div class="tpa-kv"><span>30 DÍAS</span><b class="${tpaPctCls(st.d30)}">${tpaPct(st.d30)}</b></div></div>
         </div>
-        <div class="tpa-meta"><span>${esCombo?`Combinada · ${pk.legs.length}`:(leg0.liga||"")}</span><span class="hora">● ${k<=Date.now()?"en juego":dia+hora}</span></div>
+        <div class="tpa-meta">${esCombo?`<span>Combinada · ${pk.legs.length}</span>`:tpaLigaHtml(leg0)}<span class="hora">● ${k<=Date.now()?"en juego":dia+hora}</span></div>
         <div class="pick-evento">${encabezadoEventoPick(pk)}</div>
         ${adminTipsterDesbloqueado && evaluarPick(pk).finalizado && evaluarPick(pk).cumple===null?`<div style="margin:8px 14px 0;padding:7px 10px;border-radius:10px;background:rgba(242,176,30,.14);color:var(--gold);font-size:12.5px;font-weight:600">Terminó · resolvé el resultado a mano</div>`:""}
         <div class="tpa-pie"><div class="tpa-nums">
@@ -20570,22 +20717,45 @@
         let todos=tips.map(t=>{ let st=tpaStats(t.id); return Object.assign({}, t, st, {m:st.per[clave]}); });
         // 23/12: sin mínimo de picks por ahora (Daniel). Los que no tienen picks resueltos en el
         // período van al final, sin posición.
-        let rk=todos.filter(t=>t.m.n>=TPA_MIN_RANKING).sort((a,b)=>(b.m.yld-a.m.yld) || (b.m.u-a.m.u) || ((b.m.pct||0)-(a.m.pct||0)));
+        let ord=TPA_ORDENES[tipsterRankOrden]||TPA_ORDENES.yld;
+        html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Ordenar por</span>${Object.entries(TPA_ORDENES).map(([v,o])=>`<button class="tpa-chip solo${tipsterRankOrden===v?" on":""}" onclick="tpaOrden('${v}')">${o.chip}</button>`).join("")}</div>`;
+        // Desempate: las otras dos métricas y, al final, cuántos picks resueltos tiene.
+        let claves=[tipsterRankOrden, ...["yld","u","pct"].filter(k=>k!==tipsterRankOrden)];
+        let rk=todos.filter(t=>t.m.n>=TPA_MIN_RANKING).sort((a,b)=>{
+          for(let k of claves){ let d=(TPA_ORDENES[k].val(b.m)||0)-(TPA_ORDENES[k].val(a.m)||0); if(d) return d; }
+          return b.m.n-a.m.n;
+        });
         let enEval=todos.filter(t=>t.m.n<TPA_MIN_RANKING).sort((a,b)=>b.total-a.total);
-        let sub=m=>`${tpaSigno(m.u)} u · ${m.pct}% en ${m.n} pick${m.n===1?"":"s"}`;
+        // Debajo de cada tipster, las otras métricas (la elegida va grande).
+        let sub=m=>{
+          let p=[];
+          if(tipsterRankOrden!=="yld") p.push(`Yield ${tpaYld(m.yld)}`);
+          if(tipsterRankOrden!=="u") p.push(`${tpaSigno(m.u)} u`);
+          if(tipsterRankOrden!=="pct") p.push(`${m.pct}% acierto`);
+          return `${p.join(" · ")} · ${m.n} pick${m.n===1?"":"s"}`;
+        };
         let resto=rk;
         if(rk.length>=3){
           let orden=[[rk[1],2,96],[rk[0],1,122],[rk[2],3,80]];
-          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${tpaYldCls(t.m.yld)}">${tpaYld(t.m.yld)}</div><div class="roi">${sub(t.m)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
+          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="roi">${sub(t.m)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
           resto=rk.slice(3);
         }
         html+=resto.map((t,i)=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">${rk.length>=3?i+4:i+1}</span>${tpaAv(t,34,false)}
           <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-fila-sub">${sub(t.m)}</div><div style="margin-top:3px">${tpaForma(t.forma)}</div></div>
-          <div class="tpa-kv"><span>YIELD</span><b class="${tpaYldCls(t.m.yld)}">${tpaYld(t.m.yld)}</b></div></div>`).join("");
+          <div class="tpa-kv"><span>${ord.kv}</span><b class="${ord.cls(t.m)}">${ord.txt(t.m)}</b></div></div>`).join("");
         html+=enEval.map(t=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">–</span>${tpaAv(t,34,false)}
           <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-fila-sub">Sin picks resueltos</div></div>
-          <div class="tpa-kv"><span>YIELD</span><b class="tpa-nd">—</b></div></div>`).join("");
-        html+=`<p class="tpa-rank-nota tpa-nota-pie">Ordenado por <b>Yield</b>: lo que ganás por cada 100 apostados siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button><br>Se cuentan los picks de fútbol, fútbol americano y básquet desde el 22/12/2026.</p>`;
+          <div class="tpa-kv"><span>${ord.kv}</span><b class="tpa-nd">—</b></div></div>`).join("");
+        // Aclaraciones al pie (regla de Daniel, 23/12). 24/12: tienen que decir siempre qué entra y
+        // qué no entra en el cálculo; si cambia un criterio de tpaStats/tpaMetricas, cambiar acá.
+        let explica={
+          yld:`Ordenado por <b>Yield</b>: lo que ganás por cada 100 unidades apostadas siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button> El ROI da lo mismo: no se lleva un bank aparte por tipster.`,
+          u:`Ordenado por <b>Unidades</b>: lo ganado o perdido en unidades siguiendo sus picks con su stake.`,
+          pct:`Ordenado por <b>% de acierto</b>: picks ganados sobre picks resueltos.`
+        }[tipsterRankOrden];
+        html+=`<p class="tpa-rank-nota tpa-nota-pie">${explica}<br><br>
+          <b>Se cuentan:</b> los picks públicos de los tipsters, de fútbol, fútbol americano y básquet, de partidos desde el 22/12/2026 y ya resueltos (ganados o perdidos). Un pick sin stake cuenta como 1 unidad.<br>
+          <b>No se cuentan:</b> picks de canales VIP o privados, apuestas en vivo (LIVE), picks anulados y picks que todavía no se resolvieron.</p>`;
         cont.innerHTML=html;
         return;
       }
@@ -20614,13 +20784,17 @@
         </div>
         <button class="tpa-ver-perfil" onclick="abrirPerfilTipster('${tipsterSeleccionado}')">Ver historial ›</button>`;
       }
-      html+=`<div class="tpa-tit"><b>Próximos · por horario</b><span style="display:flex;align-items:center;gap:8px"><small>${activos.length} pick${activos.length===1?"":"s"}</small>${adminTipsterDesbloqueado?`<button class="tip-admin-btn" onclick="abrirWizardTipster()" aria-label="Nuevo pick">+</button>`:""}</span></div>`;
+      html+=`<div class="tpa-tit"><b>Próximos · por horario</b><span style="display:flex;align-items:center;gap:8px"><small>${activos.length} pick${activos.length===1?"":"s"}</small></span></div>`;
       html+=activos.length?activos.map(tpaCard).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">No hay picks activos por ahora.</p>`;
       // Aclaraciones siempre al pie (regla de Daniel, 23/12).
-      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks de fútbol, fútbol americano (NFL y NCAA) y básquet (NBA y NCAA).</p>`;
+      // 24/12 (Daniel): el botón "+" de nuevo pick (buscaba equipos) se sacó; el administrador
+      // publica un pick desde el final del registro de una apuesta (ver ofrecerPublicarComoPick).
+      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks públicos de los tipsters: no incluimos picks de canales VIP o privados.<br>
+        Picks de fútbol, fútbol americano (NFL y NCAA) y básquet (NBA y NCAA), siempre antes del partido: no incluimos apuestas en vivo (LIVE).</p>`;
       // 22/12: los picks finalizados ya no se muestran (pedido de Daniel); siguen contando en
       // las estadísticas y el ranking.
       cont.innerHTML=html;
+      tpaAjustarLineas(cont);
     }
 
     // ---------- Detalle de un pick ----------
