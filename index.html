@@ -3892,10 +3892,6 @@
     .seg-pron{ font-size:15px; font-weight:800; margin-top:1px; line-height:1.25; }
     .seg-linea{ color:var(--gold); } .seg-mer{ font-size:13.5px; font-weight:600; color:#C5D0DF; }
     .seg-badges{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:5px; }
-    .seg-badge{ font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; }
-    .seg-badge.resp{ color:var(--menta-ink); background:rgba(0,212,154,.14); }
-    .seg-badge.neu{ color:#C5D0DF; background:var(--bg-elev3); }
-    .seg-badge.contra{ color:#FF8A9C; background:rgba(255,92,116,.14); }
     .seg-res{ font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; }
     .seg-res.ok{ color:var(--menta-ink); background:rgba(0,212,154,.15); }
     .seg-res.ko{ color:#FF8A9C; background:rgba(255,92,116,.15); }
@@ -4013,6 +4009,24 @@
     .ln-op.activo{ background:#fff; border-color:#fff; color:var(--navy); font-weight:700; }
     .ln-hoja-ayuda{ font-size:12px; color:var(--text-dim); margin:-4px 0 6px; }
     .ln-hoja-ayuda b{ color:var(--text); }
+    /* Desplegable con selección múltiple (bankers, 24/12/2026): se abre dentro de la hoja. */
+    .seg-desp{ margin-bottom:6px; }
+    .seg-desp-btn{ width:100%; min-height:44px; display:flex; align-items:center; gap:8px; padding:0 14px; border-radius:12px; border:1px solid var(--border);
+      background:var(--bg-elev1); color:#fff; font-family:'Inter',sans-serif; font-size:14px; font-weight:600; cursor:pointer; text-align:left; }
+    .seg-desp-btn span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .seg-desp-btn.elegido{ border-color:var(--menta); }
+    .seg-desp-btn small{ font-size:11px; font-weight:800; color:#05261B; background:var(--menta); border-radius:99px; padding:1px 7px; }
+    .seg-desp-btn svg{ flex:none; color:var(--text-dim); transition:transform .15s; }
+    .seg-desp-btn.abierto svg{ transform:rotate(180deg); }
+    .seg-desp-lista{ margin-top:6px; border:1px solid var(--border); border-radius:12px; background:var(--bg-elev1); padding:4px; }
+    .seg-desp-grupo{ font-size:10px; font-weight:800; letter-spacing:0.08em; color:var(--text-faint); padding:10px 10px 4px; }
+    .seg-desp-cols{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .seg-desp-op{ display:flex; align-items:center; gap:9px; width:100%; min-height:40px; padding:0 10px; border:none; border-radius:9px; background:transparent;
+      color:#C5D0DF; font-family:'Inter',sans-serif; font-size:13.5px; font-weight:600; cursor:pointer; text-align:left; }
+    .seg-desp-op.on{ color:#fff; }
+    .seg-desp-op i{ flex:none; width:18px; height:18px; border-radius:5px; border:1.5px solid #46587A; display:inline-flex; align-items:center; justify-content:center; }
+    .seg-desp-op.on i{ background:var(--menta); border-color:var(--menta); }
+    .seg-desp-op.on i::after{ content:""; width:9px; height:5px; border-left:2px solid #05261B; border-bottom:2px solid #05261B; transform:rotate(-45deg) translate(1px,-1px); }
     .ln-hoja-ok{ min-height:52px; border-radius:16px; border:none; background:var(--menta); color:#05261B; font-family:var(--font-display); font-size:16px; font-weight:800; margin-top:6px; cursor:pointer; }
 
     /* ---- Bets (rediseño 19/12): segmentos del boleto, tarjeta por partido, ticket y botón + ---- */
@@ -20257,7 +20271,7 @@
     // partido (escudo del rival y valor), para el equipo y para lo que concedió el rival.
     const FUNCION_SEGURAS="/.netlify/functions/seguras";
     let picksVista="mis";
-    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", ocultarBajas:true, hoja:false, menuDia:false, vista:"lista", stats:{}, statsPeriodo:"todo", statsTab:"liga", statsCelda:null, statsEqCond:"L", statsEqMer:"todos", cargando:false, error:false, filtroDep:"todos", filtroTipo:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
+    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", ocultarBajas:true, hoja:false, menuDia:false, vista:"lista", stats:{}, statsPeriodo:"todo", statsTab:"liga", statsCelda:null, statsEqCond:"L", statsEqMer:"todos", cargando:false, error:false, filtroDep:[], filtroTipo:"todos", filtroMer:[], desp:null, mostrar:25, timer:null, reintentos:0};
 
     function picksPintarVistas(){
       let c=document.getElementById("picksVistas");
@@ -20332,10 +20346,18 @@
     }
     function segurasOcultarBajas(v){ seguras.ocultarBajas=v; seguras.mostrar=25; renderSeguras(); }
     function segurasMenuDia(){ seguras.menuDia=!seguras.menuDia; renderSeguras(); }
-    function segurasAbrirHoja(v){ seguras.hoja=v; seguras.menuDia=false; renderSeguras(); }
-    function segurasLimpiar(){ seguras.ocultarBajas=true; seguras.filtroRes="todas"; seguras.filtroDep="todos"; seguras.filtroTipo="todos"; seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
-    function segurasDia(d){ seguras.menuDia=false; seguras.dia=Number(d); seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
-    function segurasFiltrar(k,v){ if(k==="res"){ seguras.filtroRes=v; seguras.mostrar=25; renderSeguras(); return; } if(k==="dep"||k==="tipo"){ seguras[k==="dep"?"filtroDep":"filtroTipo"]=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
+    function segurasAbrirHoja(v){ seguras.hoja=v; seguras.menuDia=false; seguras.desp=null; renderSeguras(); }
+    function segurasLimpiar(){ seguras.ocultarBajas=true; seguras.filtroRes="todas"; seguras.filtroDep=[]; seguras.filtroTipo="todos"; seguras.filtroMer=[]; seguras.desp=null; seguras.mostrar=25; renderSeguras(); }
+    function segurasDia(d){ seguras.menuDia=false; seguras.dia=Number(d); seguras.filtroMer=[]; seguras.mostrar=25; renderSeguras(); }
+    function segurasFiltrar(k,v){ if(k==="res"){ seguras.filtroRes=v; seguras.mostrar=25; renderSeguras(); return; } if(k==="tipo") seguras.filtroTipo=v; seguras.mostrar=25; renderSeguras(); }
+    // Deporte y Mercado (24/12/2026): desplegables con selección múltiple. Lista vacía = todos.
+    function segurasDesp(k){ seguras.desp=seguras.desp===k?null:k; renderSeguras(); }
+    function segurasMarcar(k,v){
+      let campo=k==="dep"?"filtroDep":"filtroMer";
+      if(v==="todos") seguras[campo]=[];
+      else { let a=seguras[campo]; seguras[campo]=a.includes(v)?a.filter(x=>x!==v):a.concat(v); }
+      seguras.mostrar=25; renderSeguras();
+    }
     function segurasVerMas(){ seguras.mostrar+=25; renderSeguras(); }
 
     // Cada chip junta el mismo dato de equipo y de jugador (y de los tres deportes).
@@ -20381,7 +20403,6 @@
       let jug=it.jugador;
       let titulo=jug?jug.nombre:eqObj?segNombre(eqObj,dep):"Total";
       let r=it.resultado;
-      let badge={resp:["Respaldada","resp"],neu:["Neutral","neu"],contra:["A contramano","contra"],sin:["Sin dato del rival","neu"]}[it.etiqueta]||["",""];
       let resHtml="";
       if(r && r.estado==="ok") resHtml=`<span class="seg-res ok">✓ Se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
       else if(r && r.estado==="ko") resHtml=`<span class="seg-res ko">✗ No se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
@@ -20391,8 +20412,7 @@
       // Jugadores de NFL (24/12): lo que la defensa rival le permitió al jugador del mismo rol en sus últimos 10.
       if(jug && it.rival && it.rival.rol){
         let rivObj=it.equipo==="home"?p.away:p.home;
-        let etqTxt={resp:"Respaldada",neu:"Neutral",contra:"A contramano"}[it.etiqueta];
-        titRival=`Defensa de ${segNombre(rivObj,dep)} vs. ${it.rival.rol}${etqTxt?` · ${etqTxt}`:""}`;
+        titRival=`Defensa de ${segNombre(rivObj,dep)} vs. ${it.rival.rol}`;
       }
       let idAbrir=dep==="nfl"?`americano-${p.id}`:dep==="nba"||dep==="ncaa"?`basquet-${p.id}`:p.id;
       return `<div class="seg-card${r&&r.estado==="ok"?" ok":""}${r&&r.estado==="ko"?" ko":""}">
@@ -20411,6 +20431,27 @@
         ${segFichas(it.serie, it.linea, dep, false)}
         ${it.rival && it.rival.t ? filaTit(titRival, `${it.rival.n}/${it.rival.t}`, true)+segFichas(it.rival.serie, it.linea, dep, true) : ""}
       </div>`;
+    }
+    // Texto del botón del desplegable y de "Mostrando": hasta dos nombres, si no la cantidad.
+    function segDespResumen(sel, catalogo, plural){
+      if(!sel.length) return "Todos";
+      let nombres=sel.map(k=>{ let c=catalogo.find(c=>c.k===k)||{t:k}; return c.r||c.t; });
+      return nombres.length<=2?nombres.join(", "):`${nombres.length} ${plural}`;
+    }
+    // Mercados agrupados por deporte (básquet junta NBA y NCAA), solo los que hay en la lista.
+    // Cada opción es "grupo:mercado"; si hay más de un deporte, el resumen dice de cuál es ("Puntos NFL").
+    const SEG_GRUPOS_MER=[{k:"futbol",t:"FÚTBOL",c:"Fútbol",d:["futbol"]},{k:"nfl",t:"NFL",c:"NFL",d:["nfl"]},{k:"basquet",t:"BÁSQUET",c:"Básquet",d:["nba","ncaa"]}];
+    function segGrupoDep(dep){ let g=SEG_GRUPOS_MER.find(g=>g.d.includes(dep)); return g?g.k:dep; }
+    function segGruposMercado(lista){
+      let res=SEG_GRUPOS_MER.map(g=>{ let ks=new Set(lista.filter(x=>g.d.includes(x.partido.deporte)).map(x=>SEG_CHIP_DE[x.mercado])); return {g, ops:SEG_MERCADOS_CHIP.filter(m=>ks.has(m.k))}; }).filter(x=>x.ops.length);
+      let varios=res.length>1;
+      return res.map(({g,ops})=>({t:varios?g.t:"", ops:ops.map(m=>({k:`${g.k}:${m.k}`, t:m.t, r:varios?`${m.t} ${g.c}`:m.t}))}));
+    }
+    function segDespHtml(k, sel, catalogo, plural, grupos, columnas){
+      let abierto=seguras.desp===k;
+      let opBtn=(v,t,on)=>`<button class="seg-desp-op${on?" on":""}" onclick="segurasMarcar('${k}','${v}')"><i></i>${t}</button>`;
+      let lista=abierto?`<div class="seg-desp-lista">${opBtn("todos","Todos",!sel.length)}${grupos.map(g=>`${g.t?`<div class="seg-desp-grupo">${g.t}</div>`:""}<div class="${columnas?"seg-desp-cols":""}">${g.ops.map(o=>opBtn(o.k,o.t,sel.includes(o.k))).join("")}</div>`).join("")}</div>`:"";
+      return `<div class="seg-desp"><button class="seg-desp-btn${abierto?" abierto":""}${sel.length?" elegido":""}" onclick="segurasDesp('${k}')"><span>${segDespResumen(sel, catalogo, plural)}</span>${sel.length>2?`<small>${sel.length}</small>`:""}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>${lista}</div>`;
     }
     function renderSeguras(){
       let c=document.getElementById("segurasContenido");
@@ -20445,9 +20486,14 @@
 
       let items=hoy.items||[];
       let deportes=SEG_DEPORTES.filter(d=>items.some(x=>x.partido.deporte===d.k)), hayJug=items.some(x=>x.jugador);
-      let porDep=items.filter(x=>(seguras.filtroDep==="todos"||x.partido.deporte===seguras.filtroDep)&&(seguras.filtroTipo==="todos"||(seguras.filtroTipo==="jug")===!!x.jugador));
-      let mercadosPresentes=new Set(porDep.map(x=>SEG_CHIP_DE[x.mercado]));
-      let lista=porDep.filter(x=>seguras.filtroMer==="todos"||SEG_CHIP_DE[x.mercado]===seguras.filtroMer);
+      // Se descartan las elecciones que ya no aparecen (otro día u otro deporte), para no quedar en una lista vacía.
+      seguras.filtroDep=seguras.filtroDep.filter(k=>deportes.some(d=>d.k===k));
+      let porDep=items.filter(x=>(!seguras.filtroDep.length||seguras.filtroDep.includes(x.partido.deporte))&&(seguras.filtroTipo==="todos"||(seguras.filtroTipo==="jug")===!!x.jugador));
+      let merDe=x=>`${segGrupoDep(x.partido.deporte)}:${SEG_CHIP_DE[x.mercado]}`;
+      let mercadosPresentes=new Set(porDep.map(merDe));
+      seguras.filtroMer=seguras.filtroMer.filter(k=>mercadosPresentes.has(k));
+      let gruposMer=segGruposMercado(porDep);
+      let lista=porDep.filter(x=>!seguras.filtroMer.length||seguras.filtroMer.includes(merDe(x)));
       // % esperado (histórico de líneas parecidas): ordena la lista y, si está activado,
       // oculta las combinaciones que históricamente se cumplen menos del 75%.
       let stE=seguras.stats.todo&&seguras.stats.todo!=="cargando"?seguras.stats.todo:null;
@@ -20463,7 +20509,7 @@
 
       // Cabecera compacta (diseño D, 20/12/2026): una sola franja con el día, la barra
       // ✓ ✗ ● (tocables para filtrar) y el botón de filtros; abajo, qué se está mostrando.
-      let filtrosActivos=(seguras.filtroRes!=="todas"?1:0)+(seguras.filtroDep!=="todos"?1:0)+(seguras.filtroTipo!=="todos"?1:0)+(seguras.filtroMer!=="todos"?1:0);
+      let filtrosActivos=(seguras.filtroRes!=="todas"?1:0)+(seguras.filtroDep.length?1:0)+(seguras.filtroTipo!=="todos"?1:0)+(seguras.filtroMer.length?1:0);
       let tot=conteo.ok+conteo.ko+conteo.pend||1;
       let numBtn=(k,txt,cls)=>`<button class="seg-num ${cls}${seguras.filtroRes===k?" on":""}" onclick="segurasFiltrar('res','${seguras.filtroRes===k?"todas":k}')">${txt}</button>`;
       let menuDia=seguras.menuDia?`<div class="seg-dia-menu">${dias.map(off=>`<button class="${seguras.dia===off?"on":""}" onclick="segurasDia(${off})">${nombreDia[off]} ${fechaTxt(off)}</button>`).join("")}</div>`:"";
@@ -20480,9 +20526,9 @@
       if(filtrosActivos){
         let partes=[];
         if(seguras.filtroRes!=="todas") partes.push({ok:"Cumplidas",ko:"No cumplidas",pend:"Pendientes"}[seguras.filtroRes]);
-        if(seguras.filtroDep!=="todos") partes.push(SEG_DEPORTES.find(d=>d.k===seguras.filtroDep).t);
+        if(seguras.filtroDep.length) partes.push(segDespResumen(seguras.filtroDep, SEG_DEPORTES, "deportes"));
         if(seguras.filtroTipo!=="todos") partes.push(seguras.filtroTipo==="jug"?"Jugadores":"Equipos y partido");
-        if(seguras.filtroMer!=="todos") partes.push((SEG_MERCADOS_CHIP.find(m=>m.k===seguras.filtroMer)||{t:seguras.filtroMer}).t);
+        if(seguras.filtroMer.length) partes.push(segDespResumen(seguras.filtroMer, gruposMer.flatMap(g=>g.ops), "mercados"));
         html+=`<div class="seg-mostrando">Mostrando: <b>${partes.join(" · ")}</b>${txtOcultas} <button onclick="segurasLimpiar()">Limpiar</button></div>`;
       } else if(resumenTxt.split('<span style="margin-left:auto;">')[0] || txtOcultas){
         // Sin filtros: cómo salió ayer (lo del día ya lo muestra la barra) y cuántas se ocultan.
@@ -20496,14 +20542,16 @@
           <div class="ln-hoja-head"><b>Filtros</b><small>Líneas bankers</small><button onclick="segurasLimpiar()">Restablecer</button></div>
           <div class="ln-lbl">DÍA</div><div class="ln-ops">${dias.map(off=>`<button class="ln-op${seguras.dia===off?" activo":""}" onclick="segurasDia(${off})">${nombreDia[off]} ${fechaTxt(off)}</button>`).join("")}</div>
           <div class="ln-lbl">RESULTADO</div><div class="ln-ops">${op("res","todas","Todas",seguras.filtroRes==="todas")}${op("res","pend","Pendientes",seguras.filtroRes==="pend")}${op("res","ok","Cumplidas",seguras.filtroRes==="ok")}${op("res","ko","No cumplidas",seguras.filtroRes==="ko")}</div>
-          ${deportes.length>1?`<div class="ln-lbl">DEPORTE</div><div class="ln-ops">${op("dep","todos","Todos",seguras.filtroDep==="todos")}${deportes.map(d=>op("dep",d.k,d.t,seguras.filtroDep===d.k)).join("")}</div>`:""}
+          ${deportes.length>1?`<div class="ln-lbl">DEPORTE</div>${segDespHtml("dep", seguras.filtroDep, SEG_DEPORTES, "deportes", [{ops:deportes}], false)}`:""}
           ${hayJug?`<div class="ln-lbl">LÍNEAS DE</div><div class="ln-ops">${op("tipo","todos","Todas",seguras.filtroTipo==="todos")}${op("tipo","eq","Equipos y partido",seguras.filtroTipo==="eq")}${op("tipo","jug","Jugadores",seguras.filtroTipo==="jug")}</div>`:""}
-          <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${op("mer","todos","Todos",seguras.filtroMer==="todos")}${SEG_MERCADOS_CHIP.filter(m=>mercadosPresentes.has(m.k)).map(m=>op("mer",m.k,m.t,seguras.filtroMer===m.k)).join("")}</div>
+          <div class="ln-lbl">MERCADO</div>${segDespHtml("mer", seguras.filtroMer, gruposMer.flatMap(g=>g.ops), "mercados", gruposMer, true)}
           <button class="ln-hoja-ok" onclick="segurasAbrirHoja(false)">Ver ${lista.length} línea${lista.length===1?"":"s"}</button>
         </div>`:"";
       let raiz=document.getElementById("segHojaRaiz");
       if(!raiz){ raiz=document.createElement("div"); raiz.id="segHojaRaiz"; document.body.appendChild(raiz); }
+      let hojaVieja=raiz.querySelector(".ln-hoja"), scrollHoja=hojaVieja?hojaVieja.scrollTop:0;
       raiz.innerHTML=hojaHtml;
+      let hojaNueva=raiz.querySelector(".ln-hoja"); if(hojaNueva&&scrollHoja) hojaNueva.scrollTop=scrollHoja;
       if(!items.length){
         html+=`<p class="partido-liga" style="text-align:center;padding:2em 0;">${hoy.completo===false?"Armando la lista del día…":(seguras.dia===-1?"No hay líneas bankers guardadas para ese día.":"No hay líneas que pasen el 80% en las ligas que seguimos.")}</p>`;
       } else if(!lista.length){
