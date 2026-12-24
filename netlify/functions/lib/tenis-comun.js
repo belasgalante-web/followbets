@@ -117,11 +117,14 @@ function historial(anios) {
   let total = 0;
   anios.flatMap(g => g.partidos).sort((a, b) => b[1] - a[1]).forEach(f0 => {
     const f = corregir(f0, torneos[f0[2]]).slice(); f[4] = canon(f[4]); f[5] = canon(f[5]);
-    const k = `${f[3]}|${f[4] < f[5] ? [f[4], f[5], f[6], f[7]] : [f[5], f[4], f[7], f[6]]}`;
+    const k = `${f[4] < f[5] ? [f[4], f[5], f[6], f[7]] : [f[5], f[4], f[7], f[6]]}`;
     porId.set(f[0], f);
-    // El mismo cruce con el mismo resultado en la misma ronda y a menos de 10 días es un repetido (Australia 2022 está dos veces).
-    if (f[4] === f[5] || (vistos.has(k) && vistos.get(k) - f[1] < 14400)) return;
-    vistos.set(k, f[1]); total++;
+    // El mismo cruce con el mismo resultado a menos de 10 días y sin rondas distintas es un repetido (Australia 2022 está
+    // dos veces; en 2020 y 2021 hay partidos cargados de nuevo sin la ronda).
+    if (f[4] === f[5]) return;
+    const o = vistos.get(k);
+    if (o && o[1] - f[1] < 14400 && (!o[3] || !f[3] || o[3] === f[3])) { o[3] = o[3] || f[3]; return; }
+    vistos.set(k, f); total++;
     [f[4], f[5]].forEach(j => { if (!porJug.has(j)) porJug.set(j, []); porJug.get(j).push(f); });
   });
   const dePartido = f => {
