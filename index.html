@@ -13631,6 +13631,7 @@
     // ---------- Resultados ----------
     function nbaRenderResultados(){
       let fx=dpDatos.fixture, {home, away}=dpDatos._nba.previa;
+      if(esTenisId(fx.fixture.id)){ home=home.slice(0,45); away=away.slice(0,45); } // llegan 130 para que el filtro a 5 sets tenga de dónde elegir
       if(dpResFiltroLV && !esTenisId(fx.fixture.id)){
         home=home.filter(f=>f.teams.home.id===fx.teams.home.id);
         away=away.filter(f=>f.teams.away.id===fx.teams.away.id);
@@ -15549,7 +15550,7 @@
         html+=equipoDatos.proximos.slice(0,5).map(filaProximoEquipo).join("");
       }
       html+=`<p class="seccion-titulo-eq">Resultados anteriores</p>`;
-      let filasResultados=equipoDatos.pasados.map(filaResultadoEquipo).filter(h=>h);
+      let filasResultados=(esTenisId(equipoActual.id)?equipoDatos.pasados.slice(0,45):equipoDatos.pasados).map(filaResultadoEquipo).filter(h=>h);
       html+= filasResultados.length ? filasResultados.join("") : `<p class="partido-liga">Todavía no hay resultados para mostrar.</p>`;
       document.getElementById("equipoContenido").innerHTML=html;
     }

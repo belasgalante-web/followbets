@@ -5,6 +5,7 @@
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { hoyArgentina, sumarDias, diaArgentina } = require("./lib/nba-comun");
 const T = require("./lib/tenis-comun");
+const CUANTOS = 130; // casi dos temporadas: los partidos a 5 sets son pocos por año
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/tennis";
 
 let memoria = null; // historial armado; los años cerrados no cambian y el actual se relee cada 10 minutos
@@ -41,12 +42,12 @@ exports.handler = async function (event) {
       const antes = new Date(p.antes || "");
       if (!valido(p.local) || !valido(p.visitante) || isNaN(antes)) return error(400, "Faltan los parámetros 'local', 'visitante' y/o 'antes'.");
       const h = await historial(), L = Number(p.local), V = Number(p.visitante), a = antes.toISOString();
-      const local = h.ultimos(L, a, 45), visitante = h.ultimos(V, a, 45), h2h = h.ultimos(L, a, 15, V);
+      const local = h.ultimos(L, a, CUANTOS), visitante = h.ultimos(V, a, CUANTOS), h2h = h.ultimos(L, a, 15, V);
       return ok(unificar(T.conNombres({ local: local.map(T.paraHistorial), visitante: visitante.map(T.paraHistorial), h2h: h2h.map(T.paraHistorial), plantel_local: [], plantel_visitante: [] }, [...local, ...visitante, ...h2h]), h, [L, V]), 600);
     }
     if (p.action === "equipo") {
       if (!valido(p.id)) return error(400, "Falta el parámetro 'id'.");
-      const h = await historial(), id = Number(p.id), yo = h.canon(id), hoy = hoyArgentina(), pasados = h.ultimos(id, null, 45);
+      const h = await historial(), id = Number(p.id), yo = h.canon(id), hoy = hoyArgentina(), pasados = h.ultimos(id, null, CUANTOS);
       let nuevos = [];
       try { nuevos = (await partidosEspn(sumarDias(hoy, -1), sumarDias(hoy, 21))).filter(x => h.canon(x.local.id) === yo || h.canon(x.visitante.id) === yo); } catch (e) { /* sale igual con el historial */ }
       const ya = new Set(pasados.map(x => x.id)), recien = nuevos.filter(x => x.estado === "FT" && !ya.has(x.id) && x.cuartosLocal.length).reverse();
