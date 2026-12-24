@@ -1,0 +1,198 @@
+// Básquet fuera de NBA/NCAA: marcador, cuartos y lo básico de equipo (24/12/2026). Dos fuentes:
+//   - Euroliga y EuroCup: su propia API pública, sin clave ni tope. Trae la temporada entera, así que
+//     además hay historial, H2H, líneas de puntos y posiciones. Vivo cada 20 segundos.
+//   - Las demás (LIGAS_API: FIBA, España, Argentina, Turquía, Grecia, Italia, Francia, Brasil, Uruguay):
+//     API-Basketball con el plan gratis. 100 pedidos por día (de 21 a 21 h de acá) y solo ayer, hoy y
+//     mañana. Un pedido trae el día entero de todas las ligas; en vivo se renueva cada 8 minutos.
+//     Los resultados se van guardando: el historial de cada equipo arranca el 23/12/2026.
+//
+// Mismas acciones y misma forma que nba.js: dia, partido, previa, equipo, posiciones. Además:
+//   ?action=clubes     equipos de Euroliga y EuroCup (para el buscador)
+//   ?action=estado     pedidos de API-Basketball usados hoy
+//
+// Store "basquet-ligas": euro:{E|U}{año} · dia:{fecha} · j:{id} (partido terminado) · eq:{id} (últimos
+// 40 de cada equipo) · st:{id} (estadísticas) · cuota:{día UTC}.
+
+const { connectLambda, getStore } = require("@netlify/blobs");
+const { hoyArgentina, sumarDias, diaArgentina } = require("./lib/nba-comun");
+const C = require("./lib/basquet-ligas-comun");
+
+const API = "https://v1.basketball.api-sports.io", EURO = "https://api-live.euroleague.net", EURO_VIVO = "https://live.euroleague.net/api";
+const TOPE_DIARIO = 95, RESERVA_FICHAS = 20; // los últimos 20 pedidos del día quedan para la lista de partidos
+const MIN = 60000, HORA = 60 * MIN;
+
+exports.handler = async function (event) {
+  connectLambda(event);
+  const p = event.queryStringParameters || {};
+  try {
+    if (p.action === "dia") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(p.fecha || "")) return error(400, "Falta el parámetro 'fecha' (AAAA-MM-DD).");
+      const listas = await Promise.all([euroDelDia("E", p.fecha), euroDelDia("U", p.fecha), apiDelDia(p.fecha)].map(x => x.catch(e => { console.error("basquet-ligas", e.message); return null; })));
+      if (listas.every(l => l === null)) throw new Error("sin fuentes");
+      const partidos = listas.flatMap(l => l || []).sort((a, b) => a.inicio.localeCompare(b.inicio));
+      const activo = partidos.some(x => C.enJuego(x.estado) || (x.estado === "NS" && Math.abs(Date.parse(x.inicio) - Date.now()) < 15 * MIN));
+      return ok({ partidos }, activo ? 20 : p.fecha >= hoyArgentina() ? 300 : 1800);
+    }
+    if (p.action === "partido") {
+      if (!/^\d{10}$/.test(p.id || "")) return error(400, "Falta el parámetro 'id'.");
+      const x = await (Number(p.id) >= C.BASE_EURO ? fichaEuro(p.id) : fichaApi(p.id));
+      if (!x) return error(404, "No se encontró ese partido.");
+      const horas = (Date.now() - Date.parse(x.partido.inicio)) / HORA;
+      return ok({ jugadores: {}, curva: null, ...x }, x.partido.estado === "FT" ? (horas > 24 && Object.keys(x.equipos).length ? 86400 : 300) : x.partido.estado === "NS" && horas < 0 ? 120 : 20);
+    }
+    if (p.action === "previa") {
+      const antes = new Date(p.antes || "");
+      if (!/^\d{10}$/.test(p.local || "") || !/^\d{10}$/.test(p.visitante || "") || isNaN(antes)) return error(400, "Faltan los parámetros 'local', 'visitante' y/o 'antes'.");
+      const L = Number(p.local), V = Number(p.visitante), corte = antes.toISOString();
+      const [dl, dv] = await Promise.all([jugadosDe(L), jugadosDe(V)]);
+      const previos = l => l.filter(x => x.inicio < corte);
+      const local = previos(dl).slice(0, 20), visitante = previos(dv).slice(0, 20), h2h = previos(dl).filter(x => x.local.id === V || x.visitante.id === V).slice(0, 20);
+      return ok(C.conNombres({ local: local.map(C.paraHistorial), visitante: visitante.map(C.paraHistorial), h2h: h2h.map(C.paraHistorial), plantel_local: [], plantel_visitante: [] }, [...local, ...visitante, ...h2h]), 1800);
+    }
+    if (p.action === "equipo") {
+      if (!/^\d{10}$/.test(p.id || "")) return error(400, "Falta el parámetro 'id'.");
+      const id = Number(p.id), es = x => x.local.id === id || x.visitante.id === id, hoy = hoyArgentina();
+      let proximos;
+      if (id >= C.BASE_EURO) { const t = await temporada(C.copaDe(id).clave, anioActual()); proximos = t.juegos.filter(j => (j.l === id || j.v === id) && j.pl === undefined && Date.parse(j.ini) > Date.now() - 5 * HORA).map(j => C.partidoEuro(j, t.clubes)); }
+      else proximos = (await Promise.all([hoy, sumarDias(hoy, 1)].map(f => apiDelDia(f).catch(() => [])))).flat().filter(x => es(x) && x.estado === "NS");
+      const vivos = (id >= C.BASE_EURO ? await euroDelDia(C.copaDe(id).clave, hoy) : await apiDelDia(hoy).catch(() => [])).filter(x => es(x) && C.enJuego(x.estado));
+      const fuera = new Set(vivos.map(x => x.id)), pasados = (await jugadosDe(id)).slice(0, 20);
+      proximos = proximos.filter(x => !fuera.has(x.id)).slice(0, 30);
+      return ok(C.conNombres({ pasados: pasados.map(C.paraHistorial), proximos: proximos.map(C.paraHistorial), enJuego: vivos, plantel: [], promedios: {} }, [...pasados, ...proximos, ...vivos]), vivos.length ? 60 : 600);
+    }
+    if (p.action === "posiciones") {
+      const copa = C.COPAS[p.copa];
+      if (!copa) return error(400, "Falta el parámetro 'copa'.");
+      const anio = anioActual(), t = await temporada(copa.clave, anio);
+      const ronda = Math.max(0, ...t.juegos.filter(j => j.pl !== undefined && j.f === "RS").map(j => j.r || 0));
+      if (!ronda) return ok({ grupos: [] }, 3600);
+      return ok({ grupos: C.tablaEuro(copa, await pedir(`${EURO}/v3/competitions/${copa.clave}/seasons/${copa.clave}${anio}/rounds/${ronda}/basicstandings`)) }, 600);
+    }
+    if (p.action === "clubes") {
+      const [e, u] = await Promise.all(["E", "U"].map(c => temporada(c, anioActual())));
+      return ok({ equipos: { ...u.clubes, ...e.clubes } }, 86400);
+    }
+    if (p.action === "estado") return ok({ usados: await usados(), tope: TOPE_DIARIO }, 0);
+    return error(400, "Acción no reconocida.");
+  } catch (e) {
+    console.error("basquet-ligas", p.action, e.message);
+    return error(502, "No se pudo conectar con el servicio de estadísticas.");
+  }
+};
+
+const store = () => getStore("basquet-ligas");
+const leer = clave => store().get(clave, { type: "json" }).catch(() => null);
+const guardar = (clave, v) => store().setJSON(clave, v).catch(() => {});
+
+// ---------- Euroliga / EuroCup ----------
+const anioActual = () => { const d = new Date(); return d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
+async function temporada(clave, anio) {
+  const k = `euro:${clave}${anio}`, g = await leer(k), ahora = Date.now();
+  // Vale 6 horas; 5 minutos si hay un partido que ya tendría que haber terminado y no figura.
+  const falta = g && g.juegos.some(j => j.pl === undefined && Date.parse(j.ini) < ahora - 100 * MIN && Date.parse(j.ini) > ahora - 12 * HORA);
+  if (g && ahora - g.ts < (anio < anioActual() ? 30 * 24 * HORA : falta ? 5 * MIN : 6 * HORA)) return g;
+  try {
+    const t = C.temporadaEuro(C.COPAS[clave], anio, await pedir(`${EURO}/v2/competitions/${clave}/seasons/${clave}${anio}/games?limit=1000`));
+    if (!t.juegos.length) throw new Error(`temporada ${clave}${anio} vacía`);
+    await guardar(k, { ts: ahora, ...t });
+    return t;
+  } catch (e) { if (g) return g; throw e; }
+}
+async function conVivo(j, clubes) {
+  const x = C.partidoEuro(j, clubes), desde = Date.now() - Date.parse(j.ini);
+  if (x.estado === "FT" || desde < -10 * MIN || desde > 6 * HORA) return x;
+  const { copa, anio, codigo } = C.datosPartido(j.id);
+  return C.aplicarVivoEuro(x, await pedir(`${EURO_VIVO}/Header?gamecode=${codigo}&seasoncode=${copa.clave}${anio}`).catch(() => null));
+}
+async function euroDelDia(clave, fecha) {
+  const t = await temporada(clave, anioActual());
+  return Promise.all(t.juegos.filter(j => diaArgentina(j.ini) === fecha).map(j => conVivo(j, t.clubes)));
+}
+async function fichaEuro(id) {
+  const { copa, anio, codigo } = C.datosPartido(id), t = await temporada(copa.clave, anio), j = t.juegos.find(x => String(x.id) === id);
+  if (!j) return null;
+  const partido = await conVivo(j, t.clubes), equipos = {};
+  if (partido.estado !== "NS") {
+    const e = C.estadisticasEuro(await pedir(`${EURO_VIVO}/Boxscore?gamecode=${codigo}&seasoncode=${copa.clave}${anio}`).catch(() => null));
+    if (e) { equipos[j.l] = e[0]; equipos[j.v] = e[1]; }
+  }
+  return { partido, equipos };
+}
+// Partidos terminados de un equipo, del más nuevo al más viejo.
+async function jugadosDe(id) {
+  if (id < C.BASE_EURO) return (await leer(`eq:${id}`)) || [];
+  const clave = C.copaDe(id).clave, anio = anioActual();
+  const ts = await Promise.all([temporada(clave, anio), temporada(clave, anio - 1).catch(() => ({ juegos: [], clubes: {} }))]);
+  return ts.flatMap(t => t.juegos.filter(j => (j.l === id || j.v === id) && j.pl !== undefined).map(j => C.partidoEuro(j, t.clubes))).sort((a, b) => b.inicio.localeCompare(a.inicio));
+}
+
+// ---------- API-Basketball (plan gratis) ----------
+const claveCuota = () => `cuota:${new Date().toISOString().slice(0, 10)}`;
+const usados = async () => Number((await leer(claveCuota())) || 0);
+// Devuelve null si ya no quedan pedidos por hoy.
+async function pedirApi(ruta, tope) {
+  const n = await usados();
+  if (n >= tope) return null;
+  await guardar(claveCuota(), n + 1);
+  const d = await pedir(API + ruta, { "x-apisports-key": process.env.API_FOOTBALL_KEY });
+  if (d.errors && Object.keys(d.errors).length) throw new Error(`API-Basketball: ${JSON.stringify(d.errors).slice(0, 200)}`);
+  return d.response || [];
+}
+async function apiDelDia(fecha) {
+  const g = await leer(`dia:${fecha}`), hoy = hoyArgentina(), ahora = Date.now();
+  if (fecha < sumarDias(hoy, -1) || fecha > sumarDias(hoy, 1)) return g ? g.partidos : [];
+  if (g) {
+    const movido = g.partidos.some(x => C.enJuego(x.estado) || (x.estado === "NS" && Date.parse(x.inicio) < ahora));
+    const cerrado = !g.partidos.some(x => C.enJuego(x.estado) || x.estado === "NS");
+    const vale = movido ? (await usados() > 70 ? 15 : 8) * MIN : fecha < hoy && cerrado ? Infinity : fecha > hoy ? 6 * HORA : 3 * HORA;
+    if (ahora - g.ts < vale) return g.partidos;
+  }
+  try {
+    const r = await pedirApi(`/games?date=${fecha}&timezone=America/Argentina/Buenos_Aires`, TOPE_DIARIO);
+    if (!r) return g ? g.partidos : [];
+    const partidos = r.map(C.partidoApi).filter(Boolean);
+    await guardar(`dia:${fecha}`, { ts: ahora, partidos });
+    const antes = new Set(((g && g.partidos) || []).filter(x => x.estado === "FT").map(x => x.id));
+    await archivar(partidos.filter(x => x.estado === "FT" && !antes.has(x.id)));
+    return partidos;
+  } catch (e) { if (g) return g.partidos; throw e; }
+}
+async function archivar(nuevos) {
+  const porEquipo = new Map();
+  nuevos.forEach(x => [x.local.id, x.visitante.id].forEach(id => porEquipo.set(id, [...(porEquipo.get(id) || []), x])));
+  await Promise.all(nuevos.map(x => guardar(`j:${x.id}`, x)));
+  await Promise.all([...porEquipo].map(async ([id, l]) => {
+    const viejos = (await leer(`eq:${id}`)) || [], ids = new Set(l.map(x => x.id));
+    await guardar(`eq:${id}`, l.concat(viejos.filter(x => !ids.has(x.id))).sort((a, b) => b.inicio.localeCompare(a.inicio)).slice(0, 40));
+  }));
+}
+async function fichaApi(id) {
+  const hoy = hoyArgentina();
+  let partido = await leer(`j:${id}`);
+  if (!partido) for (const f of [hoy, sumarDias(hoy, -1), sumarDias(hoy, 1)]) { partido = (await apiDelDia(f).catch(() => [])).find(x => x.id === id); if (partido) break; }
+  if (!partido) return null;
+  if (partido.estado === "NS" || partido.estado === "PST" || partido.estado === "CANC") return { partido, equipos: {} };
+  // Estadísticas: al terminar se piden una vez y quedan; en vivo, como mucho cada 10 minutos.
+  const g = await leer(`st:${id}`), fin = partido.estado === "FT";
+  if (g && (g.fin ? Object.keys(g.equipos).length || Date.now() - g.ts < 3 * HORA : !fin && Date.now() - g.ts < 10 * MIN)) return { partido, equipos: g.equipos };
+  try {
+    const r = await pedirApi(`/games/statistics/teams?id=${Number(id) - C.BASE_API}`, TOPE_DIARIO - RESERVA_FICHAS);
+    if (!r) return { partido, equipos: (g && g.equipos) || {} };
+    const equipos = C.estadisticasApi(r);
+    await guardar(`st:${id}`, { ts: Date.now(), fin, equipos });
+    return { partido, equipos };
+  } catch (e) { return { partido, equipos: (g && g.equipos) || {} }; }
+}
+
+async function pedir(url, headers) {
+  const r = await fetch(url, { headers: { Accept: "application/json", ...headers }, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error(`${new URL(url).hostname} ${r.status}`);
+  return r.json();
+}
+function ok(cuerpo, segundos) {
+  return { statusCode: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=0, must-revalidate",
+    "Netlify-CDN-Cache-Control": `public, durable, max-age=${segundos}`, "Netlify-Vary": "query=action|copa|fecha|id|local|visitante|antes" }, body: JSON.stringify(cuerpo) };
+}
+function error(statusCode, mensaje) {
+  return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify({ error: mensaje }) };
+}

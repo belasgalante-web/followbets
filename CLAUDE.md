@@ -88,10 +88,16 @@ comportamiento de producción.
   Supabase (función `ncaa-sync`, por partes; todos los días la parte `diario`). Dos tiempos: el 1º viaja como
   estado Q1 y el 2º como Q3, y `nbaFichaAPartido` acomoda los puntos igual. Games muestra solo partidos con
   top 25, March Madness o favoritos hasta tocar "Ver todos" (`ncaaRecortar`). La lista de los 365 equipos con
-  su conferencia (`NCAA_EQUIPOS`) está escrita en `index.html`: revisarla cada noviembre. Sin Líneas bankers.
+  su conferencia (`NCAA_EQUIPOS`) está escrita en `index.html`: revisarla cada noviembre. Bankers: solo partidos con top 25
+  (RPC `ncaa_bankers`, histórico `ncaa_banker_hist`, se rearma los lunes).
+- Otras ligas de básquet (24/12/2026): `basquet-ligas.js` + `lib/basquet-ligas-comun.js`, misma forma que
+  `nba.js`. Euroliga y EuroCup salen de su API oficial (sin clave ni tope; ids desde 3.000.000.000). Las
+  demás (FIBA, España, Argentina, Turquía, Grecia, Italia, Francia, Brasil, Uruguay) de API-Basketball con el
+  plan GRATIS: 100 pedidos por día y solo ayer/hoy/mañana (ids desde 2.000.000.000). Nunca agregar pedidos
+  sin pasar por `pedirApi`, que lleva la cuenta (`?action=estado`). Sin jugadores, por decisión de Daniel.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
-  (`dia-extra:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara
+  (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara
   `seguras-diario.js` a las 17 h o `seguras.js` si al abrir la app falta. Toma la línea más alta que
   históricamente se cumplió ≥80%; cada línea trae su histórico en `esp`. El de NBA está en Supabase
   (`nba_banker_hist`, se rearma los lunes; los mínimos de jugador están repetidos ahí).

@@ -5190,6 +5190,7 @@
     const REG_ETIQ_STAT={"nba_pts":"Puntos","nba_reb":"Rebotes","nba_ast":"Asistencias","nba_t3":"Triples","nba_pra":"P+R+A","nba_rob":"Robos","nba_tap":"Tapas","nba_per":"Pérdidas","Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos","TD Anotados":"TD anotados","Total Yards":"Yardas totales","Passing Yards":"Yardas de pase","Rushing Yards":"Yardas de carrera","Receiving Yards":"Yardas de recepción","Receptions":"Recepciones","Passing Attempts":"Intentos pase","Rushing Attempts":"Intentos carrera"};
     // Línea sugerida [partido, equipo] para arrancar el contador (se puede cambiar con − / +).
     const REG_LINEA_DEF={"Goals":[2.5,1.5],"Corner Kicks":[9.5,4.5],"Total Shots":[22.5,10.5],"Shots on Goal":[7.5,3.5],"Fouls":[22.5,11.5],"Cards":[4.5,2.5],"Yellow Cards":[4.5,1.5],"Red Cards":[0.5,0.5],"Throwins":[40.5,20.5],"Goal Kicks":[16.5,8.5],"Goalkeeper Saves":[5.5,2.5],"Offsides":[3.5,1.5],"Points":[44.5,21.5],"nba_reb":[87.5,43.5],"nba_ast":[52.5,26.5],"nba_t3":[26.5,12.5],"nba_rob":[16.5,8.5],"nba_tap":[9.5,4.5],"nba_per":[27.5,13.5]};
+    const REG_PUNTOS_FIBA=[163.5,81.5]; // partidos de 40 minutos
     const REG_PUNTOS_NCAA=[149.5,74.5];
     const REG_PUNTOS_NBA=[228.5,114.5]; // partido completo; por mitad o cuarto se divide
     const REG_STATS_MAS_NBA=["nba_rob","nba_tap","nba_per"];
@@ -5236,8 +5237,8 @@
       if(p._deporte==='basquet') return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
         ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"basquet",t:"Puntos"},{cat:"linea",m:"nba_reb",ic:"rebote",t:"Rebotes"},{cat:"linea",m:"nba_ast",ic:"asistencia",t:"Asistencias"},{cat:"linea",m:"nba_t3",ic:"triple",t:"Triples"},{cat:"linea",m:"mas",ic:"mas",t:"Más"}]],
-        ["OTROS",[{cat:"jugador",ic:"jugador",t:"Jugador"}]]
-      ];
+        ["OTROS",esOtraLigaId(p.homeId)?[]:[{cat:"jugador",ic:"jugador",t:"Jugador"}]]
+      ].filter(g=>g[1].length);
       if(p._deporte==='americano') return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
         ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"puntos",t:"Puntos"}]],
@@ -5356,7 +5357,7 @@
       if(p._deporte==='basquet' && !esJugador && tipo==='Points'){
         let per=(document.getElementById("selectPeriodo")||{}).value||'partido';
         let parte=per==='partido'?1:(per[0]==='H'?2:4);
-        def=Math.floor((esNcaaId(p.homeId)?REG_PUNTOS_NCAA:REG_PUNTOS_NBA)[alcanceSel==='partido'?0:1]/parte)+0.5;
+        def=Math.floor((esNcaaId(p.homeId)?REG_PUNTOS_NCAA:esOtraLigaId(p.homeId)?REG_PUNTOS_FIBA:REG_PUNTOS_NBA)[alcanceSel==='partido'?0:1]/parte)+0.5;
       }
       input.dataset.def=def;
       if(!input.dataset.tocado) input.value=regFmt(def);
@@ -8381,6 +8382,9 @@
       let ordenTabs=["resumen","destacados","stats","form","h2h","lineas","jugadores","resultados","arbitro","posiciones"];
       let tabsDisponibles=ordenTabs.filter(t=>{
         if(esBasquet){
+          let otra=esOtraLigaId(fx.fixture.id); // sin jugadores; y sin historial suficiente salvo Euroliga y EuroCup
+          if(otra && (t==='jugadores' || t==='destacados')) return false;
+          if(otra && !esEuroId(fx.fixture.id) && (t==='h2h' || t==='lineas' || t==='posiciones')) return false;
           if(t==='resumen' || t==='stats') return !noArrancado;
           if(t==='destacados') return finalizado;
           if(t==='h2h' || t==='lineas' || t==='jugadores' || t==='resultados') return noArrancado;
@@ -12967,14 +12971,22 @@
     // "&_=Date.now()": la respuesta se comparte unos segundos entre todos los que miran.
     const FUNCION_NBA="/.netlify/functions/nba";
     const LIGA_NBA_ID='basquet-nba', LIGA_NCAA_ID='basquet-ncaa';
-    function esNcaaId(id){ return Number(String(id).replace('basquet-',''))>=1e9 && (typeof id==='number' || String(id).startsWith('basquet-')); }
-    function nbaLigaTxt(id){ return esNcaaId(id)?'NCAA Básquet':'NBA'; }
+    function basquetNum(id){ return typeof id==='number' ? id : String(id).startsWith('basquet-') ? Number(id.slice(8)) : 0; }
+    function esNcaaId(id){ let n=basquetNum(id); return n>=1e9 && n<2e9; }
+    // Las demás ligas (Euroliga, FIBA, España, Argentina…): función "basquet-ligas", ids desde
+    // 2.000.000.000. Tienen marcador, cuartos y lo básico de equipo, sin jugadores. Euroliga y EuroCup
+    // (desde 3.000.000.000) además traen historial de puntos y posiciones.
+    const FUNCION_BASQUET_LIGAS="/.netlify/functions/basquet-ligas";
+    function esOtraLigaId(id){ return basquetNum(id)>=2e9; }
+    function esEuroId(id){ return basquetNum(id)>=3e9; }
+    function nbaLigaTxt(id){ let n=basquetNum(id); return n>=3.1e9?'EuroCup':n>=3e9?'Euroliga':n>=2e9?'Básquet':n>=1e9?'NCAA Básquet':'NBA'; }
 
     function esPartidoBasquet(){ return !!(dpDatos && dpDatos._deporte==='basquet'); }
     function nbaIdApi(id){ return Number(String(id).replace('basquet-','')); }
     // Si el servicio contesta con error se reintenta una vez sola antes de avisar.
     async function nbaPedir(qs, segundoIntento){
-      let resp=await fetchConReintento(`${FUNCION_NBA}?${qs}`,{cache:"no-store"});
+      let otra=/liga=otras|copa=|action=clubes/.test(qs) || /(?:id|local)=[2-9]\d{9}/.test(qs);
+      let resp=await fetchConReintento(`${otra?FUNCION_BASQUET_LIGAS:FUNCION_NBA}?${qs}`,{cache:"no-store"});
       if(resp.status>=500 && !segundoIntento){
         await new Promise(r=>setTimeout(r,800));
         return nbaPedir(qs, true);
@@ -12999,12 +13011,14 @@
       if(i && i.tagName==='IMG' && String(i.src).includes('/teamlogos/ncaa/')){ e.stopImmediatePropagation(); i.src=NCAA_LOGO_GENERICO; }
     }, true);
     // Rivales de otras divisiones: se conocen a medida que aparecen en una respuesta.
+    // Equipos de las otras ligas: nombre y escudo vienen siempre en la respuesta.
     function ncaaRegistrar(idApi, e){
+      if(e && e.nombre && esOtraLigaId(Number(idApi))){ NCAA_POR_ID.set('basquet-'+idApi, {id:'basquet-'+idApi, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:null, logo:e.logo||NCAA_LOGO_GENERICO}); return; }
       let id='basquet-'+idApi;
       if(e && e.nombre && esNcaaId(id) && !NCAA_POR_ID.has(id)) NCAA_POR_ID.set(id, {id, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:e.conf||null, logo:`https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${idApi-1e9}.png`});
     }
     function ncaaRegistrarTodos(equipos){ Object.entries(equipos||{}).forEach(([id,e])=>ncaaRegistrar(id,e)); }
-    function nbaEquipo(idApi){ return NCAA_POR_ID.get('basquet-'+idApi)||NBA_EQUIPOS.find(e=>e.id==='basquet-'+idApi)||(esNcaaId(Number(idApi))?{id:'basquet-'+idApi, abr:"", nombre:"NCAA", corto:"NCAA", logo:NCAA_LOGO_GENERICO}:null)||{id:'basquet-'+idApi, abr:"", nombre:"NBA", corto:"NBA", logo:null}; }
+    function nbaEquipo(idApi){ return NCAA_POR_ID.get('basquet-'+idApi)||NBA_EQUIPOS.find(e=>e.id==='basquet-'+idApi)||(Number(idApi)>=1e9?{id:'basquet-'+idApi, abr:"", nombre:nbaLigaTxt(Number(idApi)), corto:nbaLigaTxt(Number(idApi)), logo:NCAA_LOGO_GENERICO}:null)||{id:'basquet-'+idApi, abr:"", nombre:"NBA", corto:"NBA", logo:null}; }
     const nbaSinAcentos=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
     // Por nombre, ciudad o sigla exacta ("okc", "gs").
     function nbaBuscarEquipos(texto){
@@ -13012,7 +13026,14 @@
       if(q.length<2) return [];
       let va=e=>e.abr.toLowerCase()===q || (q.length>2 && (nbaSinAcentos(e.nombre).includes(q) || nbaSinAcentos(e.corto).includes(q)));
       let puntaje=e=>nbaSinAcentos(e.corto)===q?0 : nbaSinAcentos(e.nombre).startsWith(q)?1 : 2;
-      return NBA_EQUIPOS.filter(va).concat(NCAA_EQUIPOS.filter(va).sort((a,b)=>puntaje(a)-puntaje(b)).slice(0,10));
+      let euro=[...NCAA_POR_ID.values()].filter(e=>esEuroId(e.id) && va(e)); // cargados al abrir el buscador
+      return NBA_EQUIPOS.filter(va).concat(euro, NCAA_EQUIPOS.filter(va).sort((a,b)=>puntaje(a)-puntaje(b)).slice(0,10));
+    }
+    let basquetClubesPedidos=false;
+    function basquetCargarClubes(){
+      if(basquetClubesPedidos) return;
+      basquetClubesPedidos=true;
+      nbaPedir("action=clubes").then(d=>ncaaRegistrarTodos(d.equipos)).catch(()=>{ basquetClubesPedidos=false; });
     }
     async function nbaBuscarJugadores(texto){
       let q=nbaSinAcentos(texto);
@@ -13036,6 +13057,9 @@
     const NCAA_LIGA=Object.assign({}, NBA_LIGA, {id:LIGA_NCAA_ID, name:'NCAA Básquet'});
     const ncaaConNombre=n=>Object.assign({}, NCAA_LIGA, {name:'NCAA · '+n});
 
+    const BASQUET_BANDERA_EURO='https://media.api-sports.io/flags/eu.svg';
+    function basquetOtraLiga(l){ return {id:'basquet-'+l.id, name:l.nombre, country:l.pais||'', flag:l.flag||(l.pais==='Europe'?BASQUET_BANDERA_EURO:null), logo:l.logo||null, season:null, round:''}; }
+
     function normalizarPartidoNBA(x){
       let eq=e=>{
         ncaaRegistrar(e.id, e);
@@ -13045,7 +13069,7 @@
       return {
         _deporte:'basquet', _nba:x,
         fixture:{_idApi:x.id, id:'basquet-'+x.id, date:x.inicio, status:{short:x.estado, long:'', elapsed:null}, referee:null},
-        league:!esNcaaId(Number(x.id))?NBA_LIGA:x.torneo?ncaaConNombre('March Madness'):NCAA_LIGA,
+        league:x.liga?basquetOtraLiga(x.liga):!esNcaaId(Number(x.id))?NBA_LIGA:x.torneo?ncaaConNombre('March Madness'):NCAA_LIGA,
         teams:{home:eq(x.local), away:eq(x.visitante)},
         goals:{home:x.pl, away:x.pv}, score:null, _estadoTxt:x.texto||x.estado
       };
@@ -13054,13 +13078,14 @@
     // Partido del historial (viene con ids de equipo; nombres y siglas llegan aparte, una sola vez).
     function nbaPartidoHistorial(h, equipos){
       let eq=id=>{
-        if(esNcaaId(Number(id))){ let e=nbaEquipo(id); return {id, abr:e.abr, corto:e.corto, logo:e.logo}; }
+        if(Number(id)>=1e9){ let e=nbaEquipo(id); return {id, abr:e.abr, corto:e.corto, logo:e.logo}; }
         let e=equipos[id]||{nombre:"", abr:""};
         return {id, abr:e.abr, corto:/Trail Blazers$/.test(e.nombre)?"Trail Blazers":e.nombre.split(" ").slice(-1)[0],
           logo:`https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${e.abr.toLowerCase()}.png`};
       };
-      let f=normalizarPartidoNBA({id:String(h.id), inicio:new Date(h.inicio).toISOString(), estado:h.pl===undefined?'NS':'FT', texto:null, local:eq(h.local), visitante:eq(h.visitante), pl:h.pl===undefined?null:h.pl, pv:h.pv===undefined?null:h.pv});
+      let f=normalizarPartidoNBA({id:String(h.id), liga:h.liga||null, inicio:new Date(h.inicio).toISOString(), estado:h.pl===undefined?'NS':'FT', texto:null, local:eq(h.local), visitante:eq(h.visitante), pl:h.pl===undefined?null:h.pl, pv:h.pv===undefined?null:h.pv});
       f._est=h.est||{}; f._periodos=h.periodos;
+      if(h.liga) return f;
       if(esNcaaId(Number(h.id))){ if(h.tipo===3) f.league=ncaaConNombre(/^(NCAA )?Men's Basketball Championship/.test(h.nota||"")?'March Madness':'Postemporada'); }
       else if(h.tipo===3) f.league=Object.assign({}, NBA_LIGA, {name:'NBA · Playoffs'});
       else if(h.tipo===5) f.league=Object.assign({}, NBA_LIGA, {name:'NBA · Play-in'});
@@ -13090,9 +13115,9 @@
     const NCAA_MARCA='<i data-ncaa-boton></i>';
 
     async function nbaPedirDia(fecha){
-      let [d, u]=await Promise.all([nbaPedir(`action=dia&fecha=${fecha}`), nbaPedir(`action=dia&liga=ncaa&fecha=${fecha}`).catch(()=>null)]);
-      ncaaFallo=!u; // si no llegó, NBA se ve igual y NCAA se reintenta en el próximo ciclo
-      return (d.partidos||[]).concat((u&&u.partidos)||[]).map(normalizarPartidoNBA).filter(f=>!NBA_EXCLUIDOS.includes(f.fixture.status.short));
+      let [d, u, o]=await Promise.all([nbaPedir(`action=dia&fecha=${fecha}`), nbaPedir(`action=dia&liga=ncaa&fecha=${fecha}`).catch(()=>null), nbaPedir(`action=dia&liga=otras&fecha=${fecha}`).catch(()=>null)]);
+      ncaaFallo=!u || !o; // lo que no llegó se reintenta en el próximo ciclo; el resto se ve igual
+      return (d.partidos||[]).concat((u&&u.partidos)||[], (o&&o.partidos)||[]).map(normalizarPartidoNBA).filter(f=>!NBA_EXCLUIDOS.includes(f.fixture.status.short));
     }
     function basquetNecesitaRefresco(){
       if(!partidosDiaBasquet.cargado || ncaaFallo) return true;
@@ -13103,6 +13128,7 @@
     }
     async function cargarPartidosDiaBasquet(){
       ncaaMarcarPrincipalPrimeraVez();
+      basquetMarcarOtrasPrimeraVez();
       let fecha=fechaISOParaIdx(diaSeleccionadoIdx);
       let destino=partidosDiaBasquet;
       destino.cargando=true;
@@ -13144,6 +13170,14 @@
         localStorage.setItem('rt_ncaab_estreno','1');
       }catch(e){ return; }
       if(ligasFavoritas.has(LIGA_NBA_ID)){ ligasFavoritas.add(LIGA_NCAA_ID); guardarEstado(); }
+    }
+    // Lo mismo con las que Daniel puso primeras: Euroliga, FIBA, España y Argentina.
+    function basquetMarcarOtrasPrimeraVez(){
+      try{
+        if(localStorage.getItem('rt_basquet_otras_estreno')) return;
+        localStorage.setItem('rt_basquet_otras_estreno','1');
+      }catch(e){ return; }
+      if(ligasFavoritas.has(LIGA_NBA_ID)){ ['euroliga','api-281','api-282','api-197','api-192','api-202','api-299','api-117','api-119','api-18'].forEach(k=>ligasFavoritas.add('basquet-'+k)); guardarEstado(); }
     }
 
     // ---------- Ficha de partido ----------
@@ -13227,6 +13261,11 @@
     }
     let nbaPosicionesCache=null, ncaaPosicionesCache={};
     async function nbaPedirPosiciones(ids){
+      if(ids.some(esEuroId)){
+        let copa=ids[0]>=3.1e9?'U':'E', c=ncaaPosicionesCache[copa];
+        if(!c || Date.now()-c.ts>5*60000) c=ncaaPosicionesCache[copa]={ts:Date.now(), grupos:(await nbaPedir(`action=posiciones&copa=${copa}`)).grupos||[]};
+        return c.grupos;
+      }
       if(ids.some(esNcaaId)){ // las conferencias de esos equipos + el ranking
         let conf=[...new Set(ids.map(id=>nbaEquipo(id).conf).filter(Boolean))].sort((a,b)=>a-b).join(','), c=ncaaPosicionesCache[conf];
         if(!c || Date.now()-c.ts>5*60000) c=ncaaPosicionesCache[conf]={ts:Date.now(), grupos:(await nbaPedir(`action=posiciones&liga=ncaa&conf=${conf}`)).grupos||[]};
@@ -13320,7 +13359,9 @@
           let a=lider(eq.home.jug,k), b=lider(eq.away.jug,k), va=a[k]||0, vb=b[k]||0;
           return `<div class="nba-figura">${nbaFoto(a)}<span class="${va>=vb?"":"menos"}" onclick="abrirPantallaJugadorNBA(${a.id})"><b>${va}</b>${sinSufijo(a.corto)}</span><small>${nom}</small><span class="der ${vb>=va?"":"menos"}" onclick="abrirPantallaJugadorNBA(${b.id})"><b>${vb}</b>${sinSufijo(b.corto)}</span>${nbaFoto(b)}</div>`;
         }).join("");
-      } else if(!html.includes("svg")) html+=nbaMensaje("Todavía no hay estadísticas para mostrar.");
+      } else if(eq.home.est && eq.away.est) html+=`<h3 class="nba-h3">Estadísticas</h3>`+nbaStatsEquiposHtml(eq); // ligas sin jugadores
+      else if(!html.includes("svg") && !esOtraLigaId(fx.fixture.id)) html+=nbaMensaje("Todavía no hay estadísticas para mostrar.");
+      if(esOtraLigaId(fx.fixture.id) && !esEuroId(fx.fixture.id) && vivo) html+=`<p class="ln-nota" style="margin-top:12px;">En esta liga el marcador se actualiza cada unos minutos.</p>`;
       return html;
     }
 
@@ -13331,14 +13372,9 @@
     ];
     const NBA_COLS_JUGADOR=[["MIN","min"],["PTS","pts"],["REB","reb"],["AST","ast"],["3P","t3"],["FAL","faltas"]];
     function nbaStatsSet(clave, valor){ dpDatos._nba[clave]=valor; nbaRepintar(); }
-    function nbaRenderEstadisticas(){
-      let n=dpDatos._nba, eq=nbaEquiposFicha(), nc=t=>nombreCortoAny(t.name,t.id);
-      let seg=(v,t)=>`<button class="${n.statsVista===v?"on":""}" onclick="nbaStatsSet('statsVista','${v}')">${t}</button>`;
-      let html=`<div class="h2h-vistas-fila"><div class="h2h-vistas">${seg("equipos","Equipos")}${seg("jugadores","Jugadores")}</div></div>`;
-      if(n.statsVista==="equipos"){
-        let L=eq.home.est, V=eq.away.est;
-        if(!L || !V) return html+nbaMensaje("Todavía no hay estadísticas para mostrar.");
-        return html+`<div class="dp-stat-card nba-stats">`+NBA_FILAS_EQUIPO.map(([nom,k,ki])=>{
+    function nbaStatsEquiposHtml(eq){
+      let L=eq.home.est, V=eq.away.est;
+      return `<div class="dp-stat-card nba-stats">`+NBA_FILAS_EQUIPO.map(([nom,k,ki])=>{
           if(L[k]===null || V[k]===null) return "";
           let val=e=>ki ? (e[ki]?Math.round(e[k]/e[ki]*100):0) : e[k];
           let a=val(L), b=val(V), tot=a+b, menos=k==='per'||k==='faltas';
@@ -13349,6 +13385,15 @@
               <span class="dp-stat-valor der${gana(a,b)?" nba-menos":""}">${ki?`<small>${V[k]}/${V[ki]}</small> `:""}${b}${ki?"%":""}</span>
             </div><div class="dp-stat-barra"><div class="dp-stat-barra-a" style="width:${tot?a/tot*100:50}%"></div><div class="dp-stat-barra-b" style="width:${tot?b/tot*100:50}%"></div></div></div>`;
         }).join("")+`</div>`;
+    }
+    function nbaRenderEstadisticas(){
+      let n=dpDatos._nba, eq=nbaEquiposFicha(), nc=t=>nombreCortoAny(t.name,t.id);
+      let seg=(v,t)=>`<button class="${n.statsVista===v?"on":""}" onclick="nbaStatsSet('statsVista','${v}')">${t}</button>`;
+      let html=esOtraLigaId(dpDatos.fixture.fixture.id)?"":`<div class="h2h-vistas-fila"><div class="h2h-vistas">${seg("equipos","Equipos")}${seg("jugadores","Jugadores")}</div></div>`;
+      if(n.statsVista==="equipos"){
+        let L=eq.home.est, V=eq.away.est;
+        if(!L || !V) return html+nbaMensaje("Todavía no hay estadísticas para mostrar.");
+        return html+nbaStatsEquiposHtml(eq);
       }
       let lado=eq[n.statsEquipo], vivo=!dpEsFinalizado(dpDatos.fixture.fixture.status.short);
       html+=`<div class="nba-sub">${["home","away"].map(l=>`<button class="${n.statsEquipo===l?"on":""}" onclick="nbaStatsSet('statsEquipo','${l}')">${nc(eq[l].t)}</button>`).join("")}</div>`;
@@ -13408,16 +13453,17 @@
     function nbaTablaPosiciones(grupos, ids){
       if(!grupos.length) return nbaMensaje("No hay tabla de posiciones disponible.");
       if(ids.some(esNcaaId)) return ncaaTablaPosiciones(grupos, ids);
+      let zonas=ids.some(esOtraLigaId)?[]:NBA_ZONAS;
       let tiene=g=>g.equipos.some(e=>ids.includes(e.id));
       return grupos.slice().sort((a,b)=>(tiene(b)?1:0)-(tiene(a)?1:0)).map((g,i)=>`<p class="historial-titulo"${i?' style="margin-top:1em;"':""}>${g.nombre}</p>
         <div class="dp-pos-header dp-pos-nba"><span class="dp-pos-num">#</span><span>Equipo</span><span class="dp-pos-col">G</span><span class="dp-pos-col">P</span><span class="dp-pos-col">%</span><span class="dp-pos-col">Últ 10</span><span class="dp-pos-col">Dif</span></div>
         ${g.equipos.map((e,k)=>`<div class="dp-pos-fila dp-pos-nba${ids.includes(e.id)?" dp-pos-destacado":""}" onclick="abrirPantallaEquipo('basquet-${e.id}')">
-          <span class="dp-pos-num">${(z=>z?`<span class="dp-pos-num-badge" style="background:${z.color};color:#fff;">${e.pos||k+1}</span>`:(e.pos||k+1))(NBA_ZONAS.find(z=>(e.pos||k+1)<=z.hasta))}</span>
+          <span class="dp-pos-num">${(z=>z?`<span class="dp-pos-num-badge" style="background:${z.color};color:#fff;">${e.pos||k+1}</span>`:(e.pos||k+1))(zonas.find(z=>(e.pos||k+1)<=z.hasta))}</span>
           <span class="dp-pos-equipo"><img src="${e.logo}" class="dp-pos-escudo" alt=""><span class="dp-pos-nombre">${e.corto}</span></span>
           <span class="dp-pos-col">${e.g}</span><span class="dp-pos-col">${e.p}</span><span class="dp-pos-col">${e.pct===null?"-":Math.round(e.pct*100)}</span>
           <span class="dp-pos-col">${e.ult10||"-"}</span><span class="dp-pos-col dp-pos-pts">${e.dif===null?"-":(e.dif>0?"+":"")+e.dif}</span></div>`).join("")}
-        <div class="dp-pos-leyenda">${NBA_ZONAS.map(z=>`<span class="dp-pos-leyenda-item"><span class="dp-pos-leyenda-dot" style="background:${z.color};"></span>${z.texto}</span>`).join("")}</div>`).join("")
-        +`<p class="dp-pos-nota-anual">En el Play-In, 7º y 8º juegan entre sí y el que gana entra 7º. El que pierde recibe al ganador de 9º–10º por el último lugar.</p>`;
+        <div class="dp-pos-leyenda">${zonas.map(z=>`<span class="dp-pos-leyenda-item"><span class="dp-pos-leyenda-dot" style="background:${z.color};"></span>${z.texto}</span>`).join("")}</div>`).join("")
+        +(!zonas.length?"":`<p class="dp-pos-nota-anual">En el Play-In, 7º y 8º juegan entre sí y el que gana entra 7º. El que pierde recibe al ganador de 9º–10º por el último lugar.</p>`);
     }
 
     // ---------- Resultados ----------
@@ -13528,7 +13574,7 @@
           ${nbaEscalera("Todas las líneas (total)", totales, dpH2HLinea, 'dpH2HElegirLinea')}`;
       }
 
-      let univ=esNcaaId(H.id), muchos=univ?75:110;
+      let univ=esNcaaId(H.id), muchos=univ?75:esOtraLigaId(H.id)?80:110;
       let rec=dpH2HRecord(partidos, fx);
       html+=`<div class="h2h-rec"><img src="${H.logo}" alt=""><div class="h2h-rec-barra">${rec.vLocal?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} V</div>`:""}${rec.vVisitante?`<div class="vis" style="flex:${rec.vVisitante};">${rec.vVisitante} V</div>`:""}</div><img src="${V.logo}" alt=""></div>`;
       let crono=partidos.slice().reverse(), IC=t=>`<span style="font-family:var(--font-display);font-size:10.5px;font-weight:800;">${t}</span>`;
@@ -13819,6 +13865,7 @@
     let timeoutBusquedaGlobal=null;
 
     function abrirBuscador(){
+      basquetCargarClubes();
       document.getElementById("overlayBuscador").style.display="flex";
       let input=document.getElementById("inputBuscadorEquipo");
       input.value="";
@@ -15156,12 +15203,12 @@
           </div>
           <div class="equipo-tabs">
             <button class="equipo-tab-btn${equipoTabActual==='fixture'?" activo":""}" onclick="tocarTabEquipo('fixture')">Fixture</button>
-            <button class="equipo-tab-btn${equipoTabActual==='posiciones'?" activo":""}" onclick="tocarTabEquipo('posiciones')">Posiciones</button>
+            ${esOtraLigaId(e.id) && !esEuroId(e.id)?"":`<button class="equipo-tab-btn${equipoTabActual==='posiciones'?" activo":""}" onclick="tocarTabEquipo('posiciones')">Posiciones</button>`}
             ${e._deporte==='americano' ? `
             <button class="equipo-tab-btn${equipoTabActual==='roster'?" activo":""}" onclick="tocarTabEquipo('roster')">Roster</button>
             <button class="equipo-tab-btn${equipoTabActual==='estadisticas'?" activo":""}" onclick="tocarTabEquipo('estadisticas')">Estadísticas</button>
             ` : `
-            <button class="equipo-tab-btn${equipoTabActual==='plantel'?" activo":""}" onclick="tocarTabEquipo('plantel')">${e._deporte==='basquet'?'Roster':'Plantel'}</button>
+            ${esOtraLigaId(e.id)?"":`<button class="equipo-tab-btn${equipoTabActual==='plantel'?" activo":""}" onclick="tocarTabEquipo('plantel')">${e._deporte==='basquet'?'Roster':'Plantel'}</button>`}
             <button class="equipo-tab-btn${equipoTabActual==='estadisticas'?" activo":""}" onclick="tocarTabEquipo('estadisticas')">Estadísticas</button>
             `}
           </div>
@@ -17090,6 +17137,14 @@
     // Deporte → región/país → competición, pero sin asumir que todos los deportes tienen la
     // misma forma geográfica: fútbol usa el agrupado real por continente (reutilizando
     // ligasUnicas()); fútbol americano, al tener un solo país, es directamente un único bloque.
+    // Mismos ids que netlify/functions/lib/basquet-ligas-comun.js (LIGAS_API).
+    const BASQUET_SELECTOR=[
+      ['Europa','eu',[['euroliga','Euroliga'],['eurocup','EuroCup'],['api-202','Champions League'],['api-201','FIBA Europe Cup'],['api-197','EuroBasket']]],
+      ['Internacional',null,[['api-281','Mundial'],['api-282','AmeriCup'],['api-192','Juegos Olímpicos'],['api-299','Champions League Américas'],['api-280','Copa Intercontinental'],['api-414','Liga Sudamericana']]],
+      ['España','es',[['api-117','Liga ACB'],['api-119','Copa del Rey'],['api-118','Supercopa']]], ['Argentina','ar',[['api-18','Liga Nacional'],['api-22','Super 20'],['api-180','Supercopa']]],
+      ['Turquía','tr',[['api-104','Süper Lig']]], ['Grecia','gr',[['api-45','Basket League']]], ['Italia','it',[['api-52','Lega A'],['api-143','Coppa Italia']]],
+      ['Francia','fr',[['api-2','LNB']]], ['Brasil','br',[['api-26','NBB']]], ['Uruguay','uy',[['api-110','Liga Uruguaya']]]
+    ];
     function construirArbolLigas(deporteId){
       if(deporteId==='futbol'){
         let ligas=ligasUnicas();
@@ -17126,7 +17181,8 @@
         }];
       }
       if(deporteId==='basquet'){
-        return [{region:'Básquet', paises:[{pais:'Estados Unidos', flag:'https://media.api-sports.io/flags/us.svg', competiciones:[{id:LIGA_NBA_ID, nombre:'NBA'}, {id:LIGA_NCAA_ID, nombre:'NCAA'}]}]}];
+        return [{region:'Básquet', paises:[{pais:'Estados Unidos', flag:'https://media.api-sports.io/flags/us.svg', competiciones:[{id:LIGA_NBA_ID, nombre:'NBA'}, {id:LIGA_NCAA_ID, nombre:'NCAA'}]},
+          ...BASQUET_SELECTOR.map(([pais,cod,l])=>({pais, flag:cod?`https://media.api-sports.io/flags/${cod}.svg`:null, competiciones:l.map(([k,nombre])=>({id:'basquet-'+k, nombre}))}))]}];
       }
       return []; // deportes todavía sin datos (tenis, béisbol)
     }
@@ -17735,6 +17791,10 @@
         if(esNcaaId(p.homeId)){ // dos tiempos de 20' ("1T 12:30"); el 2º viaja como Q3
           let falta=/^Fin/.test(t)?0 : mm?Number(mm[1])+Number(mm[2])/60 : seg?Number(seg[1])/60 : 10;
           return ((q===1?0:20) + (20-Math.min(20,falta)))/40;
+        }
+        if(esOtraLigaId(p.homeId)){ // cuartos de 10'; las que no traen reloj dicen el minuto del cuarto ("3º min 7")
+          let min=/min (\d+)$/.exec(t), falta=/^Fin/.test(t)?0 : mm?Number(mm[1])+Number(mm[2])/60 : min?10-Number(min[1]) : 5;
+          return ((q-1)*10 + (10-Math.max(0,Math.min(10,falta))))/40;
         }
         let resta=/^Fin/.test(t)?0 : mm?Number(mm[1])+Number(mm[2])/60 : seg?Number(seg[1])/60 : 6;
         return ((q-1)*12 + (12-Math.min(12,resta)))/48;
