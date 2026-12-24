@@ -19570,6 +19570,7 @@
     }
     function segurasDias(){
       let h=parseInt(new Date().toLocaleString('en-US',{hour:'2-digit',hour12:false,timeZone:'America/Argentina/Buenos_Aires'}),10)%24;
+      if(location.search.includes("bankers=manana")) return [0,1]; // para revisar la lista antes de las 17
       return h<17 ? [-1,0] : [0,1];
     }
     function segurasOcultarBajas(v){ seguras.ocultarBajas=v; seguras.mostrar=25; renderSeguras(); }
