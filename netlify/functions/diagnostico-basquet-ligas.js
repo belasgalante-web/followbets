@@ -1,0 +1,19 @@
+// Diagnóstico: qué da API-Basketball (mismo proveedor y clave que fútbol, suscripción aparte) para
+// las ligas que no son NBA/NCAA. Sin parámetros: plan, ligas y partidos del día. ?fecha=AAAA-MM-DD
+// ?partido=ID: estadísticas de equipos de un partido. Gasta 2 o 3 pedidos del plan de básquet.
+const BASE = "https://v1.basketball.api-sports.io";
+const LIGAS = /euroleague|eurocup|acb|liga a\b|lnb|nbb|bsl|super ligi|lega a|a1|basket league|liga uruguaya|lub|fiba|world cup|americup|eurobasket|champions league/i;
+const PAISES = ["Spain", "Argentina", "Turkey", "Greece", "Italy", "France", "Brazil", "Uruguay", "Europe", "World"];
+exports.handler = async function (event) {
+  const h = { "x-apisports-key": process.env.API_FOOTBALL_KEY }, p = event.queryStringParameters || {};
+  const pedir = async r => (await fetch(BASE + r, { headers: h })).json();
+  const salir = o => ({ statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(o) });
+  if (p.catalogo) { const d = await pedir("/leagues"); return salir((d.response || []).filter(l => new RegExp(p.catalogo, "i").test(`${l.country.name} ${l.name}`)).map(l => `${l.id} ${l.country.name} · ${l.name} ${Math.max(...l.seasons.map(s => parseInt(s.season, 10)))}`)); }
+  if (p.partido) return salir(await pedir(`/games/statistics/teams?id=${p.partido}`));
+  const fecha = p.fecha || new Date().toISOString().slice(0, 10);
+  const [estado, ligas, partidos] = await Promise.all([pedir("/status"), p.ligas ? pedir("/leagues") : null, pedir(`/games?date=${fecha}&timezone=America/Argentina/Buenos_Aires`)]);
+  const L = ligas && (ligas.response || []).filter(l => PAISES.includes(l.country.name) && LIGAS.test(l.name)).map(l => `${l.country.name} · ${l.name} (${l.id}) ${l.seasons.map(s => s.season).slice(-2).join("/")}`);
+  const G = (partidos.response || []).filter(g => PAISES.includes(g.country.name));
+  return salir({ plan: estado.response && { suscripcion: estado.response.subscription, pedidos: estado.response.requests }, errores: partidos.errors, total: partidos.results,
+    ligas: L, partidos: G.slice(0, 40).map(g => ({ id: g.id, liga: `${g.country.name} ${g.league.name}`, hora: g.time, est: g.status.short, l: g.teams.home.name, v: g.teams.away.name, sl: g.scores.home, sv: g.scores.away })) });
+};

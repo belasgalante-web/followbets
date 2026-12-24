@@ -8,7 +8,7 @@
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { generarDia, resolverResultados, leerDia, VERSION } = require("./lib/seguras-generar");
 const { fechaArgentina } = require("./lib/seguras-comun");
-const { leerExtra, resolverExtra } = require("./lib/bankers-extra");
+const { leerExtra, resolverExtra, VERSION: VERSION_EXTRA } = require("./lib/bankers-extra");
 
 exports.handler = async function (event) {
   connectLambda(event);
@@ -71,7 +71,7 @@ exports.handler = async function (event) {
 
 // true si se está armando ahora. En una versión de prueba llama a su propia función de fondo.
 async function pedirExtra(event, fecha) {
-  const store = getStore("seguras"), clave = `dia-extra-pedido:${fecha}`;
+  const store = getStore("seguras"), clave = `dia-extra-pedido:v${VERSION_EXTRA}:${fecha}`;
   const ultimo = await store.get(clave).catch(() => null);
   if (ultimo && Date.now() - Number(ultimo) < 20 * 60000) return Date.now() - Number(ultimo) < 5 * 60000;
   await store.set(clave, String(Date.now()));

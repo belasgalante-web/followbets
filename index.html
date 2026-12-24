@@ -19698,9 +19698,9 @@
       {k:"tackles",t:"Tackles",m:["jn_tack"]},{k:"sacks",t:"Sacks",m:["jn_sacks"]}
     ];
     const SEG_CHIP_DE={}; SEG_MERCADOS_CHIP.forEach(c=>c.m.forEach(m=>{ SEG_CHIP_DE[m]=c.k; }));
-    const SEG_DEPORTES=[{k:"futbol",t:"Fútbol"},{k:"nfl",t:"NFL"},{k:"nba",t:"NBA"}];
-    function segLogo(deporte,id){ if(deporte==="nba") return nbaEquipo(id).logo; return deporte==="nfl"?`https://media.api-sports.io/american-football/teams/${id}.png`:`https://media.api-sports.io/football/teams/${id}.png`; }
-    function segNombre(eq,deporte){ if(deporte==="nba") return nbaEquipo(eq.id).corto; return deporte==="nfl"?nflNombreCorto(eq.nombre):nombreCorto(eq.nombre, eq.id); }
+    const SEG_DEPORTES=[{k:"futbol",t:"Fútbol"},{k:"nfl",t:"NFL"},{k:"nba",t:"NBA"},{k:"ncaa",t:"NCAA Básquet"}];
+    function segLogo(deporte,id){ if(deporte==="nba"||deporte==="ncaa") return nbaEquipo(id).logo; return deporte==="nfl"?`https://media.api-sports.io/american-football/teams/${id}.png`:`https://media.api-sports.io/football/teams/${id}.png`; }
+    function segNombre(eq,deporte){ if(deporte==="nba"||deporte==="ncaa") return nbaEquipo(eq.id).corto; return deporte==="nfl"?nflNombreCorto(eq.nombre):nombreCorto(eq.nombre, eq.id); }
     function segAnillo(pct, res){
       let r=22, C=2*Math.PI*r, d=C*pct/100;
       let centro=`<b class="seg-anillo-pct">${pct}%</b>`;
@@ -19725,6 +19725,7 @@
       let eqObj=it.equipo==="home"?p.home:it.equipo==="away"?p.away:null;
       let baseObj=it.base==="away"?p.away:p.home, otroObj=it.base==="away"?p.home:p.away;
       let condBase=it.base==="away"?"de visitante":"de local", condOtro=it.base==="away"?"de local":"de visitante";
+      if(dep==="ncaa") condBase=condOtro="(últimos 10)"; // en NCAA las series no separan local y visitante
       let jug=it.jugador;
       let titulo=jug?jug.nombre:eqObj?segNombre(eqObj,dep):"Total";
       let r=it.resultado;
@@ -19735,7 +19736,7 @@
       let filaTit=(txt, frac, riv)=>`<div class="seg-fila-tit${riv?" riv":""}"><span>${txt}</span><b>${frac}</b></div>`;
       let titPrincipal=jug?`Sus últimos ${it.t} partidos${dep==="futbol"?" de titular":""}`:eqObj?`${segNombre(baseObj,dep)} ${condBase}`:`Partidos de ${segNombre(baseObj,dep)} ${condBase} (total)`;
       let titRival=eqObj?`${segNombre(otroObj,dep)} ${condOtro} · sus rivales`:`Partidos de ${segNombre(otroObj,dep)} ${condOtro} (total)`;
-      let idAbrir=dep==="nfl"?`americano-${p.id}`:dep==="nba"?`basquet-${p.id}`:p.id;
+      let idAbrir=dep==="nfl"?`americano-${p.id}`:dep==="nba"||dep==="ncaa"?`basquet-${p.id}`:p.id;
       return `<div class="seg-card${r&&r.estado==="ok"?" ok":""}${r&&r.estado==="ko"?" ko":""}">
         <div class="seg-cab" onclick="abrirDetallePartido('${idAbrir}')">
           ${segAnillo(pct, r)}

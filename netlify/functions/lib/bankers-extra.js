@@ -1,4 +1,4 @@
-// Líneas bankers de NBA (partido, equipo y jugador) y de jugadores de fútbol y NFL (24/12/2026).
+// Líneas bankers de NBA y NCAA básquet (partido, equipo y jugador) y de jugadores de fútbol y NFL (24/12/2026).
 // Se arma aparte de las de equipo de fútbol/NFL (seguras-generar.js) en la función de fondo
 // bankers-extra-background.js, y seguras.js junta las dos cosas para la app.
 //
@@ -13,7 +13,11 @@
 // "casos parecidos" son la misma línea en jugadores con promedio parecido (de a 0,5), superada al
 // menos 8 de 10. Así una de remates +0.5 distingue al que patea 1 por partido del que patea 4.
 //
-// Store "seguras": dia-extra:{fecha} (la lista) · jug:futbol:{liga} y jug:nfl (planilla corta de
+// NCAA básquet: solo partidos con un top 25 (o March Madness). Series de los últimos 10 de la misma
+// temporada en cualquier condición, histórico propio (tabla ncaa_banker_hist, se rearma los lunes).
+//
+// Store "seguras": dia-extra:v{VERSION}:{fecha} (la lista; con la versión en la clave, una versión de
+// prueba no pisa la lista de producción) · jug:futbol:{liga} y jug:nfl (planilla corta de
 // cada jugador, se le suman solo los partidos nuevos) · bt:jug:futbol y bt:jug:nfl (histórico).
 // El histórico de NBA está en Supabase (tabla nba_banker_hist, se rearma los lunes).
 
@@ -22,12 +26,12 @@ const { LIGAS_OBJETIVO, claveFixture, claveIndiceLiga } = require("./partidos-co
 const { claveNflPartido, claveNflIndiceTemporada, TEMPORADAS_OBJETIVO, ETAPAS_OBJETIVO, extraerLineasJugadores } = require("./nfl-historico");
 const { partidosFutbolDelDia, partidosNflDelDia } = require("./seguras-generar");
 const { wilson, etiquetaRival } = require("./seguras-comun");
-const { partidoDeFicha } = require("./nba-comun");
+const { LIGAS, ligaDe, partidoDeFicha, partidoDeLista, diaArgentina, sumarDias } = require("./nba-comun");
 
-const VERSION = 2; // subirla rearma los días ya guardados
+const VERSION = 3; // subirla rearma los días ya guardados
 const SUPABASE = "https://ruavohbwvrcxhqpdalmw.supabase.co";
 const SUPABASE_PUBLICABLE = "sb_publishable_zVqglmwbE7dA-eYQIICNkA_ADXyjJGf";
-const ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
 const UMBRAL_ESPERADO = 0.8, MINIMO_CASOS = 100;
 
 const n = v => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
@@ -62,6 +66,17 @@ const MERCADOS = {
     { k: "Points", label: "puntos", equipo: 102.5, total: 209.5 }, { k: "nba_reb", label: "rebotes", equipo: 37.5, total: 79.5 },
     { k: "nba_ast", label: "asistencias", equipo: 21.5, total: 45.5 }, { k: "nba_t3", label: "triples", equipo: 9.5, total: 21.5 },
     { k: "nba_rob", label: "robos", equipo: 5.5, total: 12.5 }, { k: "nba_tap", label: "tapas", equipo: 2.5, total: 6.5 }, { k: "nba_per", label: "pérdidas", equipo: 9.5, total: 21.5 }
+  ],
+  // NCAA básquet: mismos campos, mínimos más bajos (40 minutos y menos ritmo). Los de jugador están
+  // repetidos en interno.ncaa_banker_hist_rearmar.
+  ncaaEquipo: [
+    { k: "Points", label: "puntos", equipo: 61.5, total: 129.5 }, { k: "nba_reb", label: "rebotes", equipo: 28.5, total: 61.5 },
+    { k: "nba_ast", label: "asistencias", equipo: 9.5, total: 20.5 }, { k: "nba_t3", label: "triples", equipo: 4.5, total: 10.5 },
+    { k: "nba_rob", label: "robos", equipo: 3.5, total: 9.5 }, { k: "nba_tap", label: "tapas", equipo: 1.5, total: 3.5 }, { k: "nba_per", label: "pérdidas", equipo: 8.5, total: 18.5 }
+  ],
+  ncaaJugador: [
+    { k: "nba_pts", label: "puntos", min: 9.5 }, { k: "nba_reb", label: "rebotes", min: 3.5 }, { k: "nba_ast", label: "asistencias", min: 2.5 },
+    { k: "nba_t3", label: "triples", min: 0.5 }, { k: "nba_pra", label: "pts + reb + ast", min: 14.5 }, { k: "nba_rob", label: "robos", min: 0.5 }, { k: "nba_tap", label: "tapas", min: 0.5 }
   ],
   nbaJugador: [
     { k: "nba_pts", label: "puntos", min: 12.5 }, { k: "nba_reb", label: "rebotes", min: 4.5 }, { k: "nba_ast", label: "asistencias", min: 3.5 },
@@ -198,15 +213,27 @@ function candidatosDePlanilla(filas, nombres, mercados, info, foto, esperado, el
 }
 
 // ---------- NBA ----------
-async function nbaDelDia(fecha) {
-  const r = await fetch(`${SUPABASE}/rest/v1/rpc/nba_bankers`, { method: "POST", signal: AbortSignal.timeout(40000),
-    headers: { apikey: SUPABASE_PUBLICABLE, "Content-Type": "application/json" }, body: JSON.stringify({ p_fecha: fecha }) });
+async function ncaaDelDia(fecha) {
+  const dias = await Promise.all([sumarDias(fecha, -1), fecha].map(async f => {
+    const r = await fetch(`${ESPN}/${LIGAS.ncaa.espn}/scoreboard?limit=400&groups=50&dates=${f.replace(/-/g, "")}`, { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`ESPN ${r.status}`);
+    return r.json();
+  }));
+  const ids = new Set(dias.flatMap(d => (d.events || []).map(e => partidoDeLista(e, LIGAS.ncaa)))
+    .filter(x => x && x.estado === "NS" && diaArgentina(x.inicio) === fecha && (x.local.rk || x.visitante.rk || x.torneo)).map(x => Number(x.id)));
+  return ids.size ? consultar("ncaa_bankers", { p_partidos: [...ids] }) : { partidos: [], equipos: {}, historico: [] };
+}
+const nbaDelDia = fecha => consultar("nba_bankers", { p_fecha: fecha });
+async function consultar(funcion, parametros) {
+  const r = await fetch(`${SUPABASE}/rest/v1/rpc/${funcion}`, { method: "POST", signal: AbortSignal.timeout(40000),
+    headers: { apikey: SUPABASE_PUBLICABLE, "Content-Type": "application/json" }, body: JSON.stringify(parametros) });
   if (!r.ok) throw new Error(`Supabase ${r.status}`);
   return r.json();
 }
-function candidatosNba(p, hist) {
+function candidatosNba(p, hist, liga = "nba") {
   const out = [], esp = (ambito, k) => r => hist[`${ambito}|${k}|${r}`] || null;
-  MERCADOS.nbaEquipo.forEach((m, i) => {
+  const foto = j => j.foto || (liga === "ncaa" ? `https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/${j.id - LIGAS.ncaa.base}.png` : null);
+  MERCADOS[`${liga}Equipo`].forEach((m, i) => {
     const agregar = (equipo, base, principal, contexto, vP, vC, ambito, minimo) => {
       if (principal.length < 10) return null;
       const serie = principal.map(x => ({ v: vP(x), r: x.r })), e = elegirLinea(serie.map(x => x.v), minimo, esp(ambito, m.k));
@@ -220,29 +247,34 @@ function candidatosNba(p, hist) {
     const totales = [agregar("total", "home", L, V, total, total, "total", m.total), agregar("total", "away", V, L, total, total, "total", m.total)].filter(Boolean);
     out.push(totales.sort((a, b) => b.puntaje - a.puntaje)[0]);
   });
-  [["home", p.jugLocal], ["away", p.jugVisitante]].forEach(([lado, lista]) => lista.forEach(j => MERCADOS.nbaJugador.forEach((m, i) =>
-    out.push(candidatoJugador(lado, { id: j.id, nombre: j.nombre, foto: j.foto }, m, j.serie.map(x => ({ v: x.v[i], r: x.r })), esp("jugador", m.k))))));
+  [["home", p.jugLocal], ["away", p.jugVisitante]].forEach(([lado, lista]) => lista.forEach(j => MERCADOS[`${liga}Jugador`].forEach((m, i) =>
+    out.push(candidatoJugador(lado, { id: j.id, nombre: j.nombre, foto: foto(j) }, m, j.serie.map(x => ({ v: x.v[i], r: x.r })), esp("jugador", m.k))))));
   return out.filter(Boolean);
 }
 
 // ---------- Armado del día ----------
-const claveExtra = fecha => `dia-extra:${fecha}`;
+const claveExtra = fecha => `dia-extra:v${VERSION}:${fecha}`;
 async function leerExtra(fecha) {
-  const d = await getStore("seguras").get(claveExtra(fecha), { type: "json" }).catch(() => null);
-  return d && d.version === VERSION ? d : null;
+  const leer = clave => getStore("seguras").get(clave, { type: "json" }).catch(() => null);
+  const d = await leer(claveExtra(fecha));
+  if (d) return d;
+  // Los días anteriores a la versión 3 quedaron con la clave vieja: se leen tal como salieron.
+  return fecha < diaArgentina(Date.now()) ? leer(`dia-extra:${fecha}`) : null;
 }
 async function generarExtra(fecha, headers, presupuestoMs) {
   const inicio = Date.now(), vencio = () => Date.now() - inicio > presupuestoMs, seguras = getStore("seguras");
   const partidos = {}, resumen = {};
   const equipo = t => ({ id: t.id, nombre: t.name, logo: t.logo });
 
-  try {
-    const d = await nbaDelDia(fecha), hist = {};
+  const basquet = async (liga, nombre, pedir) => {
+    const d = await pedir(fecha), hist = {};
     d.historico.forEach(([a, k, r, ok, t]) => { hist[`${a}|${k}|${r}`] = [ok, t]; });
     const eq = id => ({ id, nombre: (d.equipos[id] || {}).nombre });
-    d.partidos.forEach(p => { partidos[`b-${p.id}`] = { info: { deporte: "nba", id: p.id, kickoff: p.inicio, liga: { id: "nba", nombre: "NBA" }, home: eq(p.local), away: eq(p.visitante) }, candidatos: candidatosNba(p, hist) }; });
-    resumen.nba = d.partidos.length;
-  } catch (e) { resumen.errorNba = e.message; }
+    d.partidos.forEach(p => { partidos[`b-${p.id}`] = { info: { deporte: liga, id: p.id, kickoff: p.inicio, liga: { id: liga, nombre }, home: eq(p.local), away: eq(p.visitante) }, candidatos: candidatosNba(p, hist, liga) }; });
+    resumen[liga] = d.partidos.length;
+  };
+  await basquet("nba", "NBA", nbaDelDia).catch(e => { resumen.errorNba = e.message; });
+  await basquet("ncaa", "NCAA", ncaaDelDia).catch(e => { resumen.errorNcaa = e.message; });
 
   try {
     const { doc, completa } = await actualizarPlanilla("jug:nfl", async () => (await Promise.all(TEMPORADAS_OBJETIVO.map(t =>
@@ -278,7 +310,7 @@ async function generarExtra(fecha, headers, presupuestoMs) {
     });
   } catch (e) { resumen.errorFutbol = e.message; }
 
-  const completo = !resumen.errorNba && !resumen.errorNfl && !resumen.errorFutbol && resumen.nfl.completa && resumen.futbol.completa;
+  const completo = !resumen.errorNba && !resumen.errorNcaa && !resumen.errorNfl && !resumen.errorFutbol && resumen.nfl.completa && resumen.futbol.completa;
   const doc = { version: VERSION, fecha, generado: new Date().toISOString(), completo, resumen, partidos, resultadosActualizados: null };
   await seguras.setJSON(claveExtra(fecha), doc);
   return doc;
@@ -287,7 +319,7 @@ async function generarExtra(fecha, headers, presupuestoMs) {
 // ---------- Resultados ----------
 // La app no muestra el vivo de estas líneas: se resuelven recién cuando el partido pudo haber
 // terminado, un pedido por partido (fútbol, de a 20) y como mucho cada 3 minutos.
-const DURACION_MIN = { futbol: 105, nfl: 165, nba: 125 };
+const DURACION_MIN = { futbol: 105, nfl: 165, nba: 125, ncaa: 105 };
 async function resolverExtra(doc, headers) {
   const ahora = Date.now();
   if (doc.resultadosActualizados && ahora - Date.parse(doc.resultadosActualizados) < 180000) return doc;
@@ -327,8 +359,8 @@ async function resolverExtra(doc, headers) {
     const lineas = extraerLineasJugadores((await pedir(`${base}/games/statistics/players?id=${p.info.id}`, headers)).response);
     if (lineas.length) cerrar(p, c => { const l = lineas.find(x => x.playerId === c.jugador.id); return l ? mercado(MERCADOS.nfl, c.mercado).v(l.estadisticas) : null; });
   }));
-  pendientes.filter(p => p.info.deporte === "nba").forEach(p => tareas.push(async () => {
-    const x = partidoDeFicha(await pedir(`${ESPN}/summary?event=${p.info.id}`));
+  pendientes.filter(p => p.info.deporte === "nba" || p.info.deporte === "ncaa").forEach(p => tareas.push(async () => {
+    const x = partidoDeFicha(await pedir(`${ESPN}/${ligaDe(p.info.id).espn}/summary?event=${Number(p.info.id) - ligaDe(p.info.id).base}`), ligaDe(p.info.id));
     if (!x) return;
     if (["PST", "CANC"].includes(x.partido.estado)) return anular(p);
     const L = x.equipos[p.info.home.id], V = x.equipos[p.info.away.id];
@@ -346,4 +378,4 @@ async function resolverExtra(doc, headers) {
   return doc;
 }
 
-module.exports = { generarExtra, resolverExtra, leerExtra, elegirLinea, candidatosNba, candidatosDePlanilla, filasFutbol, filasNfl, historico, acumulador, MERCADOS };
+module.exports = { VERSION, generarExtra, resolverExtra, leerExtra, elegirLinea, candidatosNba, candidatosDePlanilla, filasFutbol, filasNfl, historico, acumulador, MERCADOS };
