@@ -74,7 +74,7 @@ export default async (req, context) => {
       ev.so = corto(params.get("so"), 12);
       ev.origen = corto(params.get("origen"), 40);
     }
-    const store = getStore("trackeo-uso");
+    const store = getStore("trackeo-uso-v2"); // reinicio a cero del 24/12/2026; lo anterior queda en "trackeo-uso"
     const clave = `evento:${fecha}:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     if (deCookie && local && deCookie !== local) ev.recuperado = true; // el localStorage se había borrado
     await store.setJSON(clave, ev);

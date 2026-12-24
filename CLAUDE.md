@@ -114,11 +114,12 @@ comportamiento de producción.
   Histórico en `bt:jug:nfl:v{VERSION}`. Medición: `seguras?solo=nfl-rival&fecha=`.
 - Estadísticas de uso (24/12/2026, v3 de la pantalla): `trackeo-evento.mjs` es función v2 (lee `context.geo`;
   la IP no se guarda) y en cada apertura guarda país, provincia, modo (instalada/navegador), equipo y origen.
-  También registra `partido` (deporte|liga) y `busqueda` (tipo|nombre elegido). `trackeo-admin.js` resume en
-  `resumen4:<fecha>` (no pisa los `resumen:` viejos) con tope de 7 s para rehacer días viejos (`incompleto`).
+  También registra `partido` (deporte|liga) y `busqueda` (tipo|nombre elegido). `trackeo-admin.js` resume por día en
+  `resumen:<fecha>` del store nuevo.
   El id del dispositivo tiene respaldo en la cookie `fb_disp` (HttpOnly, 400 días) que pone `trackeo-evento`: si
   llega, manda la cookie y el frontend readopta ese id en `rt_device_id`. No se registran robots (user agent,
   incluido Claude-Agent y `node`) ni pedidos desde vistas previas o links fijos de deploy (`*--followbets.netlify.app`):
-  el robot de Netlify abre cada deploy y cada uno contaba como dispositivo nuevo. Del 18 al 24/12 `trackeo-admin`
-  solo cuenta los dispositivos reales que mostraron los registros de Netlify (`REALES`, resúmenes `resumen5:`).
+  el robot de Netlify abre cada deploy y cada uno contaba como dispositivo nuevo. Reinicio a cero (24/12/2026, pedido
+  de Daniel): eventos y resúmenes nuevos van al store `trackeo-uso-v2`; lo del 01/10 al reinicio queda archivado sin
+  tocar en `trackeo-uso` (para volver atrás, leer ese store).
   La pantalla ya no tiene selector Dispositivos/Visitas: muestra dispositivos, y las visitas en su recuadro y el horario.

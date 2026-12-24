@@ -17258,7 +17258,7 @@
           <button class="uso-ver-todo" onclick="usoToggleExcluir()">${trackeoExcluido()?'Incluir':'Excluir'}</button>
         </div>
 
-        <p class="uso-pie">Datos desde el ${usoDatos.desde.split('-').reverse().join('/')}. Visitas = veces que se abrió la app. Nuevos = dispositivos que entraron por primera vez en el período; un nuevo en la app instalada suele ser alguien que ya entraba por Safari. Las pestañas cuentan cuando se tocan (no la que se abre sola al entrar). En iPhone, la app instalada y Safari cuentan como dispositivos distintos. Desde el 24/12/2026 una cookie de respaldo evita que Safari olvide un dispositivo tras una semana sin entrar, y no se cuentan robots.${usoDatos.incompleto?' Algunos días viejos todavía se están procesando: el horario puede salir incompleto hasta volver a abrir esta pantalla.':''}</p>
+        <p class="uso-pie">Datos desde el ${usoDatos.desde.split('-').reverse().join('/')}. Visitas = veces que se abrió la app. Nuevos = dispositivos que entraron por primera vez en el período; un nuevo en la app instalada suele ser alguien que ya entraba por Safari. Las pestañas cuentan cuando se tocan (no la que se abre sola al entrar). En iPhone, la app instalada y Safari cuentan como dispositivos distintos. Una cookie de respaldo evita que Safari olvide un dispositivo tras una semana sin entrar. Solo cuentan dispositivos reales: no entran robots ni pruebas.${usoDatos.incompleto?' Algunos días viejos todavía se están procesando: el horario puede salir incompleto hasta volver a abrir esta pantalla.':''}</p>
       `;
     }
 
