@@ -19990,7 +19990,7 @@
       html+=`<div class="tpa-tit"><b>Próximos · por horario</b><span style="display:flex;align-items:center;gap:8px"><small>${activos.length} pick${activos.length===1?"":"s"}</small>${adminTipsterDesbloqueado?`<button class="tip-admin-btn" onclick="abrirWizardTipster()" aria-label="Nuevo pick">+</button>`:""}</span></div>`;
       html+=activos.length?activos.map(tpaCard).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">No hay picks activos por ahora.</p>`;
       // Aclaraciones siempre al pie (regla de Daniel, 23/12).
-      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks de fútbol y fútbol americano (NFL y NCAA).</p>`;
+      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks de fútbol, fútbol americano (NFL y NCAA) y NBA.</p>`;
       // 22/12: los picks finalizados ya no se muestran (pedido de Daniel); siguen contando en
       // las estadísticas y el ranking.
       cont.innerHTML=html;
