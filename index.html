@@ -20063,13 +20063,6 @@
     function tpaForma(f){ return f.length?`<span class="tpa-forma">${f.map(x=>`<i style="background:${x?'var(--menta)':'var(--red)'}"></i>`).join("")}</span>`:`<span style="font-size:11px;color:var(--text-faint)">Sin picks resueltos</span>`; }
     function tpaPctCls(v){ return v===null?"tpa-nd":(v>=55?"tpa-ok":"tpa-mal"); }
     function tpaPct(v){ return v===null?"—":v+"%"; }
-    function tpaCuenta(ms){
-      let d=ms-Date.now();
-      if(d<=0) return "en juego";
-      let m=Math.round(d/60000), h=Math.floor(m/60);
-      if(h>=24){ let dd=Math.floor(h/24); return `en ${dd} día${dd>1?"s":""}`; }
-      return h?`en ${h} h ${m%60} min`:`en ${m} min`;
-    }
     function tpaSub(v){ tipsterSubtab=v; renderTipster(); window.scrollTo(0,0); }
     function tpaPeriodo(v){ tipsterRankPeriodo=v; renderTipster(); }
     function tpaVerTipster(id){ tipsterSeleccionado=id; tipsterSubtab="picks"; renderTipster(); window.scrollTo(0,0); }
@@ -20105,6 +20098,7 @@
       let t=listaTipsters().find(x=>x.id===idTipster(pk))||{id:idTipster(pk), nombre:pk.tipsterNombre||"Tipster"};
       let st=tpaStats(t.id), c=tpaColor(t.id), k=tpaKick(pk);
       let esCombo=pk.legs&&pk.legs.length>1, leg0=pk.legs?pk.legs[0]:pk;
+      // 24/12 (pedido de Daniel): sin cuenta regresiva. Sin arrancar, solo la hora de inicio; arrancado, solo "en juego".
       let hora=new Date(k).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
       let hoy=new Date(k).toDateString()===new Date().toDateString();
       let dia=hoy?"":new Date(k).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})+" · ";
@@ -20113,7 +20107,7 @@
           <div style="flex:1;min-width:0"><div class="tpa-nombre">${t.nombre}</div><div style="margin-top:3px">${tpaForma(st.forma)}</div></div>
           <div style="display:flex;gap:12px"><div class="tpa-kv"><span>HISTÓRICO</span><b class="${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</b></div><div class="tpa-kv"><span>30 DÍAS</span><b class="${tpaPctCls(st.d30)}">${tpaPct(st.d30)}</b></div></div>
         </div>
-        <div class="tpa-meta"><span>${esCombo?`Combinada · ${pk.legs.length}`:(leg0.liga||"")}</span><span class="hora">● ${dia}${hora} · ${tpaCuenta(k)}</span></div>
+        <div class="tpa-meta"><span>${esCombo?`Combinada · ${pk.legs.length}`:(leg0.liga||"")}</span><span class="hora">● ${k<=Date.now()?"en juego":dia+hora}</span></div>
         <div class="pick-evento">${encabezadoEventoPick(pk)}</div>
         ${adminTipsterDesbloqueado && evaluarPick(pk).finalizado && evaluarPick(pk).cumple===null?`<div style="margin:8px 14px 0;padding:7px 10px;border-radius:10px;background:rgba(242,176,30,.14);color:var(--gold);font-size:12.5px;font-weight:600">Terminó · resolvé el resultado a mano</div>`:""}
         <div class="tpa-pie"><div class="tpa-nums">
