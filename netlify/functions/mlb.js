@@ -32,7 +32,7 @@ exports.handler = async function (event) {
       const antes = new Date(p.antes || "");
       if (!esEquipo(p.local) || !esEquipo(p.visitante) || isNaN(antes)) return error(400, "Faltan los parámetros 'local', 'visitante' y/o 'antes'.");
       const L = Number(p.local), V = Number(p.visitante), a = antes.toISOString();
-      const local = M.ultimos(L, a, 45), visitante = M.ultimos(V, a, 45), h2h = M.ultimos(L, a, 30, V);
+      const local = M.ultimos(L, a, 45), visitante = M.ultimos(V, a, 45), h2h = M.ultimos(L, a, 15, V);
       return ok(M.conNombres({ local: local.map(M.paraHistorial), visitante: visitante.map(M.paraHistorial), h2h: h2h.map(M.paraHistorial), plantel_local: [], plantel_visitante: [] }, [...local, ...visitante, ...h2h]), 1800);
     }
     if (p.action === "equipo") {
