@@ -17341,7 +17341,6 @@
       let grafico='', notaGrafico='';
       if(per.porHora){
         let vals=usoPorHora(diasVista), maxV=Math.max(1,...vals);
-        let pico=vals.indexOf(Math.max(...vals));
         grafico=`<div class="uso-grafico">${vals.map((v,h)=>{
             let alto=v?Math.max(3,Math.round(v/maxV*100)):0;
             return `<button class="uso-barra-btn" onclick="usoElegirBarra(${h})" aria-label="${h} h: ${v}"><div class="uso-barra${usoSel===h?' sel':''}" style="height:${alto}%;"></div></button>`;
@@ -17349,7 +17348,7 @@
           <div class="uso-eje"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>`;
         notaGrafico = usoSel!==null && usoSel<24
           ? `${usoSel} a ${usoSel+1} h: <strong>${vals[usoSel]}</strong> visitas`
-          : (Math.max(...vals)>0 ? `Más uso: <strong>${pico} a ${pico+1} h</strong>. Tocá una barra para ver su número.` : 'Sin datos por hora en este día.');
+          : (Math.max(...vals)>0 ? '' : 'Sin datos por hora en este día.');
       } else {
         let cols=per.baldes.map(b=>{ let r=resumir(b.fechas); return usoMetrica==='visitas' ? {tot:r.vis, a:r.vis, b:0} : {tot:r.devs.size, a:r.nuevos, b:r.volvieron}; });
         let conNumero=per.baldes.length<=12;
@@ -17371,25 +17370,6 @@
       }
       // En el gráfico por mes, "nuevos" son los que entraron por primera vez ese mes.
       let tituloGrafico = per.porHora ? 'Visitas por hora' : `Dispositivos por ${usoRango==='anio'?'mes':'día'}`;
-
-      // --- Retención: de los que entraron por primera vez en lo que se ve, cuántos volvieron ---
-      let setVista=new Set(fechasVista);
-      let cohorte=[...tot.devs].filter(x=>setVista.has(primerDia.get(x)));
-      let ayer=usoMasDias(usoDatos.hoy,-1), hace7=usoMasDias(usoDatos.hoy,-7);
-      let d1=cohorte.filter(x=>primerDia.get(x)<=ayer), d7=cohorte.filter(x=>primerDia.get(x)<=hace7);
-      let volvioEn=(x,n)=>{ let f0=primerDia.get(x), ds=diasDisp.get(x); for(let i=1;i<=n;i++) if(ds.has(usoMasDias(f0,i))) return true; return false; };
-      let d1ok=d1.filter(x=>volvioEn(x,1)).length, d7ok=d7.filter(x=>volvioEn(x,7)).length;
-      let fieles=[...tot.devs].filter(x=>{ let c=0; diasDisp.get(x).forEach(f=>{ if(setVista.has(f)) c++; }); return c>=3; }).length;
-      let filaRet=(txt, ok, base, nota)=>`<div class="uso-ret-fila"><span>${txt}</span><span><strong>${base?Math.round(ok/base*100)+'%':'–'}</strong> <span class="uso-rank-sec">${base?`${ok} de ${base}`:nota}</span></span></div>`;
-      let retencion=`
-        <div class="uso-card">
-          <div class="uso-card-titulo-fila"><h3 class="uso-card-titulo">Cuántos vuelven</h3><span class="uso-card-aux">de los nuevos</span></div>
-          <div class="uso-ret">
-            ${filaRet('Al día siguiente', d1ok, d1.length, 'todavía no hay datos')}
-            ${filaRet('Dentro de la semana', d7ok, d7.length, 'falta una semana')}
-            ${fechasVista.length>=3?`<div class="uso-ret-fila"><span>Entraron 3 días o más</span><span><strong>${fieles}</strong> <span class="uso-rank-sec">dispositivos</span></span></div>`:''}
-          </div>
-        </div>`;
 
       // --- Horario (en períodos de varios días; en un día ya lo muestra el gráfico) ---
       let horario='';
@@ -17424,8 +17404,6 @@
           ${kpi('Dispositivos', tot.devs.size, 'únicos', prev?delta(tot.devs.size, prev.devs.size)||'<span class="uso-kpi-sub">únicos</span>':'')}
           ${kpi('Nuevos', tot.nuevos, '', `<span class="uso-kpi-sub" style="color:var(--green);">nunca habían entrado</span>${
             (tot.nuevosApp||tot.nuevosNav) ? `<span class="uso-kpi-sub">${(tot.nuevosApp+tot.nuevosNav)===tot.nuevos?'':`desde el ${desdeNuevos}: `}${tot.nuevosNav} navegador · ${tot.nuevosApp} app</span>`:''}`)}
-          ${kpi('Volvieron', tot.volvieron, `ya habían entrado ${(!per.porHora && usoSel!==null) ? (usoRango==='anio'?'antes de ese mes':'antes de ese día') : per.antesTxt}`)}
-          ${kpi('Visitas', tot.vis, tot.devs.size?`${(tot.vis/tot.devs.size).toFixed(1).replace('.',',')} por dispositivo`:'aperturas de la app')}
         </div>
 
         <div class="uso-card">
@@ -17433,17 +17411,12 @@
             <h3 class="uso-card-titulo">${tituloGrafico}</h3>
           </div>
           ${grafico}
-          <p class="uso-card-nota" style="margin-top:8px;">${notaGrafico}</p>
+          ${notaGrafico?`<p class="uso-card-nota" style="margin-top:8px;">${notaGrafico}</p>`:''}
         </div>
 
-        ${retencion}
         ${horario}
 
         ${tarjeta('Solapas', columnaTxt, usoRankingHtml(usoRanking(diasVista,'tab',tot.devs.size), 'var(--gold)'))}
-
-        ${tarjeta('Pestañas', columnaTxt,
-          `<div style="margin-top:10px;">${seg([['partido','Partido'],['equipo','Equipo'],['picks','Picks']], usoPestanas, 'usoSetPestanas')}</div>
-          ${usoRankingHtml(usoRanking(diasVista, usoPestanas, tot.devs.size), 'var(--blue)')}`)}
 
         ${tarjeta('Dónde están', usoMetrica==='visitas'?'visitas · %':'dispositivos · %',
           `<div style="margin-top:10px;">${seg([['pais','País'],['region','Provincia'],['continente','Continente']], usoDonde, 'usoSetDonde')}</div>
@@ -17463,10 +17436,6 @@
           usoRankingHtml(usoRanking(diasVista,'origen',null), 'var(--menta)', 'origen', 6),
           notaNuevo+' Para medir un posteo, el link puede llevar ?utm_source=x al final.')}
 
-        ${tarjeta('Qué buscan', usoMetrica==='visitas'?'veces · %':'dispositivos · %',
-          usoRankingHtml(usoRanking(diasVista,'busqueda',null,k=>{ let [t,...n]=k.split('|'); return `${n.join('|')} · ${({equipo:'equipo',jugador:'jugador',arbitro:'árbitro'})[t]||t}`; }), 'var(--gold)', 'busqueda', 6),
-          notaNuevo+' Lo que se elige en el buscador.')}
-
         <div class="uso-card uso-excluir">
           <div style="min-width:0;">
             <div class="uso-excluir-titulo">Este dispositivo: ${trackeoExcluido()?'excluido':'incluido'}</div>
@@ -17475,7 +17444,7 @@
           <button class="uso-ver-todo" onclick="usoToggleExcluir()">${trackeoExcluido()?'Incluir':'Excluir'}</button>
         </div>
 
-        <p class="uso-pie">Datos desde el ${usoDatos.desde.split('-').reverse().join('/')}. Visitas = veces que se abrió la app. Nuevos = dispositivos que entraron por primera vez en el período; un nuevo en la app instalada suele ser alguien que ya entraba por Safari. Las pestañas cuentan cuando se tocan (no la que se abre sola al entrar). En iPhone, la app instalada y Safari cuentan como dispositivos distintos. Una cookie de respaldo evita que Safari olvide un dispositivo tras una semana sin entrar. Solo cuentan dispositivos reales: no entran robots ni pruebas.${usoDatos.incompleto?' Algunos días viejos todavía se están procesando: el horario puede salir incompleto hasta volver a abrir esta pantalla.':''}</p>
+        <p class="uso-pie">Datos desde el ${usoDatos.desde.split('-').reverse().join('/')}. Visitas = veces que se abrió la app. Nuevos = dispositivos que entraron por primera vez en el período; un nuevo en la app instalada suele ser alguien que ya entraba por Safari. En iPhone, la app instalada y Safari cuentan como dispositivos distintos. Una cookie de respaldo evita que Safari olvide un dispositivo tras una semana sin entrar. Solo cuentan dispositivos reales: no entran robots ni pruebas.${usoDatos.incompleto?' Algunos días viejos todavía se están procesando: el horario puede salir incompleto hasta volver a abrir esta pantalla.':''}</p>
       `;
     }
 
