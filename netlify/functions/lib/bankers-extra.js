@@ -96,14 +96,14 @@ function nfl(e, categoria, campo) { return n(nflCrudo(e, categoria, campo)); }
 
 // ---------- Elección de la línea ----------
 // valores: exactamente 10. esperado(racha) → [cumplidas, casos] o null.
-function elegirLinea(valores, minimo, esperado) {
+function elegirLinea(valores, minimo, esperado, minCasos = MINIMO_CASOS) {
   const orden = valores.slice().sort((a, b) => b - a);
   for (const r of [8, 9, 10]) {
     const linea = orden[r - 1] - 0.5;
     if (linea < minimo) return null; // las siguientes son todavía más bajas
     const superadas = valores.filter(v => v > linea).length;
     const h = esperado(superadas, linea);
-    if (h && h[1] >= MINIMO_CASOS && h[0] / h[1] >= UMBRAL_ESPERADO) return { linea, n: superadas, t: 10, esp: { ok: h[0], t: h[1] } };
+    if (h && h[1] >= minCasos && h[0] / h[1] >= UMBRAL_ESPERADO) return { linea, n: superadas, t: 10, esp: { ok: h[0], t: h[1] } };
   }
   return null;
 }
@@ -231,7 +231,10 @@ const GRUPOS_NFL = {
   sacks: { orden: [9, 8], rol: r => `el rival ${r}º en sacks` }
 };
 const GRUPO_DE_MERCADO_NFL = ["pase", "pase", "pase", "carrera", "carrera", "recepcion", "recepcion", "toques", "tackles", "sacks"];
-const RANGO_MAX = 5, RIVAL_MIN_PARTIDOS = 6, RANGO_SIN = 99;
+// Casos con la misma etiqueta del rival: alcanza con 30 (como en los bankers de equipo de fútbol).
+// Con menos, se usa el % sin rival, salvo que la defensa vaya a contramano: en todos los mercados
+// con datos suficientes esas líneas quedan por debajo del 80% (medido el 24/12), así que no se muestran.
+const RANGO_MAX = 5, RIVAL_MIN_PARTIDOS = 6, RANGO_SIN = 99, MINIMO_CASOS_RIVAL = 30;
 // Valor de la métrica de orden k de una fila (10 = toques: acarreos + recepciones).
 const metrica = (f, k) => k === 10 ? f[5 + 4] + f[5 + 6] : f[5 + k];
 
@@ -318,13 +321,16 @@ function candidatosNflJugadores(ix, nombres, info, foto, h) {
         const gr = GRUPO_DE_MERCADO_NFL[k], rg = rangoHabitual(ix, idxFilas, gr), riv = serieDefensa(ix, rivalId, hasta, k, rg);
         const serie = lista.map(f => ({ v: f[5 + k], r: f[3] }));
         const e = elegirLinea(serie.map(x => x.v), m.min, (r, linea) => {
-          const conRival = h[`${m.k}|${r}|${etiquetaContra(riv, linea).etq}`];
-          return conRival && conRival[1] >= MINIMO_CASOS ? conRival : h[`${m.k}|${r}`] || null;
-        });
+          const etq = etiquetaContra(riv, linea).etq, conRival = h[`${m.k}|${r}|${etq}`];
+          if (conRival && conRival[1] >= MINIMO_CASOS_RIVAL) return conRival;
+          if (etq === "contra") return null;
+          const sin = h[`${m.k}|${r}`];
+          return sin && sin[1] >= MINIMO_CASOS ? sin : null;
+        }, MINIMO_CASOS_RIVAL);
         if (!e) return;
         const c = etiquetaContra(riv, e.linea), conRival = h[`${m.k}|${e.n}|${c.etq}`];
         out.push({ equipo: lado, base: lado, jugador: { id, nombre: nombres[id], foto: foto(id) }, mercado: m.k, mercadoLabel: m.label, linea: e.linea, n: e.n, t: e.t,
-          esp: { ...e.esp, conRival: !!(conRival && conRival[1] >= MINIMO_CASOS) }, serie,
+          esp: { ...e.esp, conRival: !!(conRival && conRival[1] >= MINIMO_CASOS_RIVAL) }, serie,
           rival: c.t ? { n: c.n, t: c.t, serie: riv, rol: GRUPOS_NFL[gr].rol(rg) } : null, etiqueta: c.etq,
           puntaje: redondear(wilson(e.n, e.t) + { resp: 0.06, neu: 0, contra: -0.06, sin: -0.03 }[c.etq]), resultado: null });
       });
