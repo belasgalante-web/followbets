@@ -13032,7 +13032,7 @@
     function normalizarPartidoNBA(x){
       let eq=e=>{
         ncaaRegistrar(e.id, e);
-        return {id:'basquet-'+e.id, name:e.corto, logo:e.logo, _abr:e.abr, _rk:e.rk||null};
+        return {id:'basquet-'+e.id, name:(NCAA_POR_ID.get('basquet-'+e.id)||e).corto, logo:e.logo, _abr:e.abr, _rk:e.rk||null};
       };
       return {
         _deporte:'basquet', _nba:x,

@@ -81,6 +81,13 @@ comportamiento de producción.
   `action=buscar`. Ficha de jugador (`abrirPantallaJugadorNBA`, `action=jugador`): Líneas, Partidos y
   Temporadas. Picks de Tipster con NBA: los evalúa la app (`tipsterEvalNBA` + `nbaFichaAPartido`),
   igual que fútbol y NFL; `picks.js` solo los guarda.
+- NCAA de básquet masculino (24/12/2026): usa la misma función `nba.js` y el mismo bloque de `index.html`
+  que NBA (`_deporte:'basquet'`). Sus ids llevan 1.000.000.000 sumado (`basquet-1000000150`), también en
+  la base: `esNcaaId` / `ligaDe` dicen la liga. Historial desde 2022-23 en tablas `ncaa_…` del mismo
+  Supabase (función `ncaa-sync`, por partes; todos los días la parte `diario`). Dos tiempos: el 1º viaja como
+  estado Q1 y el 2º como Q3, y `nbaFichaAPartido` acomoda los puntos igual. Games muestra solo partidos con
+  top 25, March Madness o favoritos hasta tocar "Ver todos" (`ncaaRecortar`). La lista de los 365 equipos con
+  su conferencia (`NCAA_EQUIPOS`) está escrita en `index.html`: revisarla cada noviembre. Sin Líneas bankers.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara

@@ -184,9 +184,12 @@ function tablaConferencia(d) {
     const v = t => por[t] || {};
     return {
       id: Number(e.team.id) + L.base, corto: e.team.shortDisplayName || e.team.displayName, logo: logoOscuro(e.team, L), rk: e.team.rank >= 1 && e.team.rank <= 25 ? e.team.rank : null,
-      pos: num(v("playoffseed").value), conf: v("vsconf").summary || "0-0", total: v("total").summary || null, dif: num(v("pointdifferential").value), racha: v("streak").displayValue || null
+      pos: num(v("playoffseed").value), conf: v("vsconf").summary || "0-0", total: v("total").summary || null, dif: num(v("pointdifferential").value), racha: v("streak").displayValue || null, pct: num(v("winpercent").value) || 0
     };
-  }).sort((a, b) => (a.pos || 99) - (b.pos || 99));
+  });
+  // Hasta que arrancan los partidos de conferencia (enero) el orden de ESPN no dice nada: va por el total.
+  const empezo = equipos.some(e => e.conf !== "0-0");
+  equipos.sort((a, b) => empezo ? (a.pos || 99) - (b.pos || 99) : b.pct - a.pct || (b.dif || 0) - (a.dif || 0));
   return equipos.length ? { nombre: d.shortName || d.name, equipos } : null;
 }
 function ranking(d) {
