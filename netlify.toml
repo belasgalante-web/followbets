@@ -23,6 +23,9 @@
 [functions."basquet-historial"]
   schedule = "*/10 * * * *"
 
+[functions."mlb-guardar"]
+  schedule = "@hourly"
+
 [functions."seguras-diario"]
   schedule = "0 20 * * *"
 

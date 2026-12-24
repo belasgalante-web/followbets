@@ -45,11 +45,45 @@ function paraHistorial(x) {
 }
 const conNombres = (r, partidos) => { const equipos = {}; partidos.forEach(p => [p.local, p.visitante].forEach(e => { equipos[e.id] = e; })); return { ...r, equipos }; };
 
+// ---------- Partidos nuevos guardados (blob mlb/nuevos, los junta mlb-guardar.js) ----------
+// Fila: [id de ESPN, inicio, ronda (2 = temporada regular), local, visitante, cl, cv, entradas l, v, hits l, v, errores l, v, abridor l, v]
+let NUEVOS = [];
+const diaDe = iso => iso.slice(0, 10).replace(/-/g, "");
+const usarNuevos = filas => { NUEVOS = (filas || []).filter(f => diaDe(f[1]) > ULTIMA); };
+const aFila = x => [Number(x.id) - BASE, x.inicio, x.ronda, x.local.id - BASE, x.visitante.id - BASE, x.pl, x.pv, ...[x.cuartosLocal, x.cuartosVisitante].map(l => l.map(n => Math.min(n, 15).toString(16)).join("")), x.hl, x.hv, x.el, x.ev, x.abridorLocal, x.abridorVisitante];
+const deFila = f => ({
+  id: String(BASE + f[0]), inicio: f[1], estado: "FT", texto: null, liga: liga(f[2] === 2 ? null : RONDAS[f[2]] || "Playoffs"), local: EQUIPOS[f[3]], visitante: EQUIPOS[f[4]], pl: f[5], pv: f[6],
+  cuartosLocal: carreras(f[7]), cuartosVisitante: carreras(f[8]), hl: f[9], hv: f[10], el: f[11], ev: f[12], abridorLocal: f[13], abridorVisitante: f[14]
+});
+const nuevoPorId = id => { const f = NUEVOS.find(x => x[0] === Number(id) - BASE); return f ? deFila(f) : null; };
+// Una pasada del guardado. d: {leer, guardar, dia(AAAA-MM-DD) → partidos ya traducidos}. ayer: último día
+// (del este de EE. UU.) que ya puede estar completo. Se pone al día solo: hasta 12 días por pasada, y
+// vuelve a mirar el último cerrado por si hubo correcciones.
+async function guardarNuevos(d, ayer, sumarDias) {
+  const g = await d.leer() || { hasta: `${ULTIMA.slice(0, 4)}-${ULTIMA.slice(4, 6)}-${ULTIMA.slice(6)}`, partidos: [] };
+  const mapa = new Map(g.partidos.map(f => [f[0], f])), antes = JSON.stringify(g);
+  let dia = g.hasta, cierra = true;
+  for (let i = 0; i < 12 && dia <= ayer; i++, dia = sumarDias(dia, 1)) {
+    const l = await d.dia(dia);
+    l.filter(x => x.estado === "FT" && x.pl !== null && x.pv !== null && x.cuartosVisitante.length && diaDe(x.inicio) > ULTIMA).forEach(x => mapa.set(Number(x.id) - BASE, aFila(x)));
+    // Con partidos sin terminar el día queda abierto; a los 3 días se da por cerrado igual.
+    if (l.some(x => x.estado === "NS" || enJuego(x.estado)) && dia > sumarDias(ayer, -3)) cierra = false;
+    if (cierra) g.hasta = dia;
+  }
+  g.partidos = [...mapa.values()].sort((a, b) => a[1].localeCompare(b[1]));
+  if (JSON.stringify(g) !== antes) await d.guardar(g);
+  return { hasta: g.hasta, partidos: g.partidos.length };
+}
+
 const delDia = fecha => H.partidos.filter(f => f[1].startsWith(fecha.replace(/-/g, ""))).map(deHistorial);
 const porId = id => { const f = H.partidos.find(x => x[0] === Number(id) - BASE); return f ? deHistorial(f) : null; };
 // Del más nuevo al más viejo. rival: solo los cruces.
 function ultimos(equipo, antes, cuantos, rival) {
   const e = equipo - BASE, r = rival ? rival - BASE : null, out = [], corte = antes || "9";
+  for (let i = NUEVOS.length - 1; i >= 0 && out.length < cuantos; i--) {
+    const f = NUEVOS[i];
+    if (f[1] < corte && ((f[3] === e && (!r || f[4] === r)) || (f[4] === e && (!r || f[3] === r)))) out.push(deFila(f));
+  }
   for (let i = H.partidos.length - 1; i >= 0 && out.length < cuantos; i--) {
     const f = H.partidos[i];
     if ((f[3] === e && (!r || f[4] === r)) || (f[4] === e && (!r || f[3] === r))) { const x = deHistorial(f); if (x.inicio < corte) out.push(x); }
@@ -57,9 +91,10 @@ function ultimos(equipo, antes, cuantos, rival) {
   return out;
 }
 function posiciones() {
-  const anio = ULTIMA.slice(0, 4), t = {};
+  // Temporada en curso en cuanto hay partidos guardados; si no, la última del historial.
+  const regular = NUEVOS.filter(f => f[2] === 2), anio = regular.length ? regular[regular.length - 1][1].slice(0, 4) : ULTIMA.slice(0, 4), t = {};
   Object.keys(EQUIPOS).forEach(id => { t[id] = { g: 0, p: 0, dif: 0, u: [] }; });
-  H.partidos.filter(f => f[1].startsWith(anio) && f[2] === 2).forEach(f => [[f[3], f[5] - f[6]], [f[4], f[6] - f[5]]].forEach(([id, d]) => { const x = t[id]; x[d > 0 ? "g" : "p"]++; x.dif += d; x.u.push(d > 0); }));
+  [...H.partidos, ...regular].filter(f => f[1].startsWith(anio) && f[2] === 2).forEach(f => [[f[3], f[5] - f[6]], [f[4], f[6] - f[5]]].forEach(([id, d]) => { const x = t[id]; x[d > 0 ? "g" : "p"]++; x.dif += d; x.u.push(d > 0); }));
   return DIVISIONES.map(([nombre, ids]) => ({
     nombre: `${nombre} ${anio}`,
     equipos: ids.map(id => { const x = t[id], u = x.u.slice(-10), g = u.filter(Boolean).length; return { id: BASE + id, corto: EQUIPOS[id].corto, logo: EQUIPOS[id].logo, g: x.g, p: x.p, pct: x.g / (x.g + x.p || 1), dif: x.dif, ult10: `${g}-${u.length - g}` }; })
@@ -87,9 +122,11 @@ function deEspn(id, c, tipoTemporada) {
     texto = m ? `${PARTE[m[1].toLowerCase()]} ${m[2]}ª` : /delay/i.test(t.name || t.shortDetail || "") ? "Demorado" : `${n || 1}ª`;
   }
   const jugado = estado === "FT" || t.state === "in", ent = x => jugado ? (x.linescores || []).map(y => num(y.value !== undefined ? y.value : y.displayValue) || 0) : [];
+  const nota = ((c.notes || [])[0] || {}).headline || "";
+  const ronda = tipoTemporada !== 3 ? 2 : /world series/i.test(nota) ? 6 : /championship|[an]lcs/i.test(nota) ? 5 : /division|[an]lds/i.test(nota) ? 4 : /wild card/i.test(nota) ? 3 : 9;
   const abre = x => { const p = (x.probables || []).find(y => y.name === "probableStartingPitcher") || (x.probables || [])[0]; return p && p.athlete ? p.athlete.displayName : null; };
   return {
-    id: String(BASE + Number(id)), inicio: new Date(c.date).toISOString(), estado, texto, liga: liga(tipoTemporada === 3 ? "Playoffs" : null), local: L, visitante: V,
+    id: String(BASE + Number(id)), inicio: new Date(c.date).toISOString(), estado, texto, ronda, liga: liga(ronda === 2 ? null : RONDAS[ronda] || "Playoffs"), local: L, visitante: V,
     pl: jugado ? num(l.score) : null, pv: jugado ? num(v.score) : null, cuartosLocal: ent(l), cuartosVisitante: ent(v),
     hl: jugado ? num(l.hits) : null, hv: jugado ? num(v.hits) : null, el: jugado ? num(l.errors) : null, ev: jugado ? num(v.errors) : null, abridorLocal: abre(l), abridorVisitante: abre(v)
   };
@@ -98,4 +135,4 @@ const deLista = e => e.competitions && e.competitions[0] ? deEspn(e.id, e.compet
 const deFicha = d => { const h = d && d.header, c = h && h.competitions && h.competitions[0]; return c ? deEspn(h.id, c, h.season && h.season.type) : null; };
 const enJuego = e => e === "Q1" || e === "Q3";
 
-module.exports = { BASE, HIST, ULTIMA, EQUIPOS, delDia, porId, ultimos, posiciones, paraHistorial, conNombres, deLista, deFicha, enJuego };
+module.exports = { BASE, HIST, ULTIMA, EQUIPOS, delDia, porId, ultimos, posiciones, paraHistorial, conNombres, deLista, deFicha, enJuego, usarNuevos, nuevoPorId, guardarNuevos, aFila, H };

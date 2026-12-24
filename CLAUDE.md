@@ -105,7 +105,9 @@ comportamiento de producción.
   lista del día y `basquetVisibles` muestra solo la del deporte prendido. Historial 2020–2026 en
   `lib/mlb-historial.json`, hecho con los game logs de Retrosheet (github.com/chadwickbureau/retrosheet), que piden
   citarlos: no sacar `MLB_NOTA`. Partidos nuevos y vivo: ESPN (que rechaza los pedidos hechos desde Supabase). Sin
-  jugadores, salvo el nombre del abridor. Falta, antes de la temporada 2027: guardar los partidos nuevos y las posiciones.
+  jugadores, salvo el nombre del abridor. `mlb-guardar.js`
+  (cada hora) suma los terminados al blob `mlb/nuevos`, abra alguien la app o no, y se pone al día solo si estuvo
+  parado; avance en `mlb?action=estado`. Posiciones se calcula con historial + guardados.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara
