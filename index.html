@@ -3189,6 +3189,17 @@
     .nav-inferior{ padding:8px 12px 2px; }
     .nav-inferior-btn{ height:30px; font-size:12.5px; padding:0 11px; }
     #btnAbrirFiltros, #navInferiorPartidos > button:last-child{ width:32px; height:32px; }
+    /* 24/12 (pedido de Daniel): Favoritos, En vivo y Picks pendientes, solo ícono y mismo ancho.
+       La leyenda al pie de Games dice qué es cada uno. */
+    .nav-inferior-btn.nav-inferior-ico{ width:46px; padding:0; justify-content:center; gap:0; }
+    .nav-inferior-ico .nav-inferior-txt{ display:none; }
+    .nav-inferior-ico .nav-inferior-estrella{ font-size:16px; }
+    .nav-inferior-ico .nav-inferior-envivo{ width:12px; height:12px; }
+    .nav-inferior-ico .nav-inferior-envivo span{ width:8px; height:8px; }
+    .nav-inferior-pick{ width:20px; height:20px; }
+    .nav-inferior-pick svg{ width:13px; height:13px; }
+    .nav-inferior-btn.active .nav-inferior-pick{ background:#fff; }
+    .games-leyenda-arriba{ width:100%; }
     main{ padding-top:0.4em; }
 
     /* ===== Tanda 2: Bets ===== */
@@ -4331,14 +4342,17 @@
       </div>
     </div>
     <div id="navInferiorPartidos" class="nav-inferior" style="display:none;">
-    <button class="nav-inferior-btn active" id="navBtnFavoritos" onclick="cambiarVistaPartidos('favoritos')">
-      <span class="nav-inferior-estrella">★</span>Favoritos
+    <button class="nav-inferior-btn nav-inferior-ico active" id="navBtnFavoritos" onclick="cambiarVistaPartidos('favoritos')" aria-label="Favoritos" title="Favoritos">
+      <span class="nav-inferior-estrella">★</span><span class="nav-inferior-txt">Favoritos</span>
     </button>
     <button class="nav-inferior-btn" id="navBtnTodos" onclick="cambiarVistaPartidos('todos')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Todos
     </button>
-    <button class="nav-inferior-btn" id="navBtnEnVivo" onclick="cambiarVistaPartidos('envivo')">
-      <span class="nav-inferior-envivo"><span></span></span>En vivo
+    <button class="nav-inferior-btn nav-inferior-ico" id="navBtnEnVivo" onclick="cambiarVistaPartidos('envivo')" aria-label="En vivo" title="En vivo">
+      <span class="nav-inferior-envivo"><span></span></span><span class="nav-inferior-txt">En vivo</span>
+    </button>
+    <button class="nav-inferior-btn nav-inferior-ico" id="navBtnPicks" onclick="cambiarVistaPartidos('picks')" aria-label="Con pick pendiente de un tipster" title="Con pick pendiente de un tipster">
+      <span class="fp-act fp-act-pick nav-inferior-pick"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.8 4-5.6 7.2-5.6s6 1.8 7.2 5.6"/></svg></span><span class="nav-inferior-txt">Picks</span>
     </button>
     <button class="nav-inferior-btn" id="btnAbrirFiltros" onclick="toggleMenuFiltros()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/></svg>Filtros
@@ -8252,7 +8266,7 @@
     }
 
     function elegirFiltroLigas(valor){
-      if(vistaPartidos==='favoritos') return; // bloqueado mientras se ven los favoritos puntuales
+      if(vistaPartidos==='favoritos' || vistaPartidos==='picks') return; // bloqueado mientras se ven favoritos o picks
       let nuevo = valor==='principales';
       if(nuevo===soloPrincipales) return;
       soloPrincipales=nuevo;
@@ -8266,7 +8280,8 @@
       document.getElementById("navBtnFavoritos").classList.toggle("active", vista==='favoritos');
       document.getElementById("navBtnTodos").classList.toggle("active", vista==='todos');
       document.getElementById("navBtnEnVivo").classList.toggle("active", vista==='envivo');
-      document.getElementById("segmentoLigas").classList.toggle("segmento-bloqueado", vista==='favoritos');
+      document.getElementById("navBtnPicks").classList.toggle("active", vista==='picks');
+      document.getElementById("segmentoLigas").classList.toggle("segmento-bloqueado", vista==='favoritos' || vista==='picks');
       // En vivo no depende del día elegido (junta los partidos en juego de hoy y de ayer).
       let tira=document.getElementById("diasTira"); if(tira) tira.classList.toggle("segmento-bloqueado", vista==='envivo');
       if(vista==='envivo') cargarEnVivo(true);
@@ -14295,6 +14310,16 @@
           equiposPreferidos.has(f.teams.home.id) || equiposPreferidos.has(f.teams.away.id)
         );
         if(!base.length) return html+`<p class="partido-liga">Todavía no marcaste ningún partido ni equipo como favorito.<br>Tocá la ☆ en un partido, o marcá un equipo como preferido desde su ficha.</p>`;
+      } else if(vistaPartidos==='picks'){
+        // 24/12 (pedido de Daniel): solo los partidos del día con un pick pendiente de un tipster
+        // (mismo criterio que el ícono azul de la fila: hay pick y el partido no terminó).
+        let act=actividadGames();
+        base=listaConFiltroTiempo.filter(f=>!['FT','AET','PEN'].includes(f.fixture.status.short) && act.picks.has(String(f.fixture.id)));
+        if(!base.length){
+          let esperando=false; try{ esperando=!tipsterCargado && gamesPicks===null; }catch(e){}
+          if(esperando) return html+`<p class="partido-liga">Buscando picks de los tipsters…</p>`;
+          return html+`<p class="partido-liga">No hay partidos con picks pendientes de tipsters en este día.</p>`;
+        }
       } else if(soloPrincipales){
         base=listaConFiltroTiempo.filter(esLigaPrincipal);
         if(!base.length) return html+`<p class="partido-liga">Todavía no marcaste ninguna liga principal con partidos que coincidan.<br>Tocá el ícono del panel superior para elegir.</p>`;
@@ -14302,7 +14327,7 @@
         base=listaConFiltroTiempo;
       }
 
-      if(vistaPartidos==='favoritos'){
+      if(vistaPartidos==='favoritos' || vistaPartidos==='picks'){
         html+= ordenListado==='horario' ? bloqueHorario(base) : bloquePorLiga(base);
       } else if(soloPrincipales || ordenListado==='horario'){
         html+=ncaaRecortar(base, l=>ordenListado==='horario' ? bloqueHorario(l) : bloquePorLiga(l));
@@ -14332,7 +14357,7 @@
       let html=htmlListadoPartidos();
       // Leyenda de los íconos de actividad, al pie del listado (solo si hay partidos).
       if(html && html.includes('fila-partido')){
-        html+=`<p class="games-leyenda"><span><span class="fp-act fp-act-pick">${ICONO_ACT_PICK}</span>Pick pendiente de un tipster</span><span><span class="fp-act fp-act-apuesta">${ICONO_ACT_APUESTA}</span>Tenés una apuesta en este partido</span></p>`;
+        html+=`<p class="games-leyenda"><span class="games-leyenda-arriba">Botones de arriba: <span class="nav-inferior-estrella">★</span>&nbsp;Favoritos · <span class="nav-inferior-envivo" style="display:inline-flex;width:10px;height:10px"><span style="width:7px;height:7px"></span></span>&nbsp;En vivo · <span class="fp-act fp-act-pick" style="width:15px;height:15px">${ICONO_ACT_PICK}</span>&nbsp;Picks pendientes</span><span><span class="fp-act fp-act-pick">${ICONO_ACT_PICK}</span>Pick pendiente de un tipster</span><span><span class="fp-act fp-act-apuesta">${ICONO_ACT_APUESTA}</span>Tenés una apuesta en este partido</span></p>`;
       }
       cont.innerHTML=html || `<p class="partido-liga">No se encontraron partidos.</p>`;
     }
