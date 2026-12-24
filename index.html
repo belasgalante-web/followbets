@@ -4108,6 +4108,69 @@
     /* ===== Alineación probable (21/12) ===== */
     .dp-probable-aviso{ margin:2px 0 10px; font-size:12.5px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .dp-probable-aviso b{ color:var(--gold); font-weight:700; }
+
+    /* ===== NBA (24/12) ===== */
+    .nba-tit{ display:flex; justify-content:space-between; align-items:baseline; margin:4px 0 6px; }
+    .nba-tit h3, .nba-h3{ margin:0; font-family:var(--font-display); font-size:16px; font-weight:700; }
+    .nba-tit small{ font-size:12px; color:var(--text-dim); }
+    .nba-h3{ text-align:center; margin:16px 0 2px; }
+    .nba-curva{ display:block; width:100%; height:auto; }
+    .nba-curva-txt{ font:700 15px 'Inter',sans-serif; fill:var(--text); }
+    .nba-cuartos{ width:100%; border-collapse:collapse; margin-top:8px; font-variant-numeric:tabular-nums; }
+    .nba-cuartos th, .nba-cuartos td{ padding:3px 0; text-align:center; font-size:13px; font-weight:500; color:var(--text-dim); }
+    .nba-cuartos th:first-child{ text-align:left; width:36%; color:var(--text); font-weight:600; }
+    .nba-cuartos .vivo{ color:#FF7F92; font-weight:700; }
+    .nba-cuartos .g{ color:var(--text); font-weight:700; }
+    .nba-cuartos .t{ color:var(--text); font-weight:800; font-size:15px; }
+    .nba-foto{ position:relative; flex:none; width:38px; height:38px; border-radius:50%; overflow:hidden; background:var(--bg-elev3); color:var(--text-dim); display:grid; place-items:center; font-size:13px; font-weight:700; }
+    .nba-foto img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:top; background:var(--bg-elev3); }
+    .nba-foto.grande{ width:64px; height:64px; font-size:20px; box-shadow:0 0 0 2px var(--gold); }
+    .nba-figura{ display:grid; grid-template-columns:38px minmax(0,1fr) 68px minmax(0,1fr) 38px; column-gap:7px; align-items:center; padding:7px 0; border-bottom:1px solid var(--bg-elev2); font-size:12.5px; font-weight:600; }
+    .nba-figura:last-child{ border-bottom:0; }
+    .nba-figura span:not(.nba-foto){ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .nba-figura span b{ display:block; font-family:var(--font-display); font-size:21px; font-weight:800; line-height:1.1; }
+    .nba-figura .menos b{ color:var(--text-dim); }
+    .nba-figura .der{ text-align:right; }
+    .nba-figura small{ text-align:center; font-size:12px; font-weight:500; color:var(--text-dim); }
+    .nba-stats .dp-stat-valor small{ font-family:'Inter',sans-serif; font-size:12px; font-weight:500; color:var(--text-dim); }
+    .nba-stats .dp-stat-valor{ min-width:84px; }
+    .nba-stats .dp-stat-valor.nba-menos{ color:var(--text-dim); }
+    .nba-stats .dp-stat-barra-a{ background:var(--gold); } .nba-stats .dp-stat-barra-b{ background:var(--blue); }
+    .nba-sub{ display:flex; gap:24px; }
+    .nba-sub button{ background:none; border:0; border-bottom:2px solid transparent; padding:10px 0; font:700 15px 'Inter',sans-serif; color:var(--text-dim); }
+    .nba-sub button.on{ color:var(--text); border-bottom-color:var(--menta); }
+    .nba-planilla{ width:100%; border-collapse:collapse; margin-top:4px; font-variant-numeric:tabular-nums; }
+    .nba-planilla th, .nba-planilla td{ padding:0; height:36px; text-align:right; font-size:13px; font-weight:500; color:#C9D3E1; border-bottom:1px solid var(--bg-elev2); }
+    .nba-planilla th:first-child{ text-align:left; width:38%; font-weight:600; color:var(--text); white-space:nowrap; }
+    .nba-planilla thead th:first-child{ font-size:11px; color:var(--text-dim); }
+    .nba-planilla thead button{ width:100%; height:36px; padding:0; background:none; border:0; text-align:right; font:700 11px 'Inter',sans-serif; color:var(--text-dim); }
+    .nba-planilla thead button.on{ color:var(--menta); }
+    .nba-planilla td.on{ color:var(--text); font-weight:700; }
+    .nba-planilla th i, .nba-punto{ display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:8px; }
+    .nba-planilla th i.si, .nba-punto{ background:var(--menta); }
+    .nba-punto{ margin-right:6px; }
+    .nba-goleador{ margin-left:0; margin-right:0; }
+    .nba-tops{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .nba-top{ background:var(--bg-elev1); border-radius:16px; padding:11px 12px 8px; }
+    .nba-top-tit{ font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:3px; }
+    .nba-top-fila{ display:flex; align-items:center; gap:6px; height:30px; font-size:12.5px; font-weight:600; }
+    .nba-top-fila img{ width:18px; height:18px; object-fit:contain; flex:none; }
+    .nba-top-fila span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .nba-top-fila b{ font-family:var(--font-display); font-size:16px; font-weight:800; }
+    .nba-top-fila b.on{ font-size:19px; color:var(--menta-ink); }
+    .dp-pos-header.dp-pos-nba, .dp-pos-fila.dp-pos-nba{ grid-template-columns:22px 1fr 26px 26px 28px 44px 42px; cursor:default; }
+    .nba-jug-top{ display:flex; align-items:center; gap:10px; margin:4px 0 10px; }
+    .nba-jug-eq{ flex-direction:column; border-radius:22px; }
+    .nba-jug-tira{ flex:1; min-width:0; margin-right:-14px; display:flex; gap:2px; overflow-x:auto; scrollbar-width:none; }
+    .nba-jug-tira::-webkit-scrollbar{ display:none; }
+    .nba-jug-tira button{ flex:none; width:70px; padding:2px 0 0; background:none; border:0; display:flex; flex-direction:column; align-items:center; gap:5px; font:600 12px 'Inter',sans-serif; color:var(--text-dim); }
+    .nba-jug-tira button > span:last-child{ max-width:68px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .nba-jug-tira .nba-foto{ width:50px; height:50px; }
+    .nba-jug-tira .on{ color:var(--text); }
+    .nba-jug-tira .on .nba-foto{ box-shadow:0 0 0 2px #fff; }
+    .nba-jug-merc{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--bg-elev1); border-radius:999px; padding:3px; margin-bottom:10px; }
+    .nba-jug-merc button{ height:38px; padding:0; border:0; border-radius:999px; background:none; font:600 12px 'Inter',sans-serif; color:var(--text-dim); }
+    .nba-jug-merc button.on{ background:#fff; color:var(--navy); font-weight:700; }
   </style>
 </head>
 <body>
@@ -4474,7 +4537,7 @@
     let ligasFavoritas=new Set();
     let paisesOcultos=new Set();
     // Qué deportes se ven en Games — los dos prendidos por defecto (vista combinada).
-    let deportesActivos=new Set(['futbol','americano']);
+    let deportesActivos=new Set(['futbol','americano','basquet']);
     let partidosDiaAmericano={cargado:false, cargando:false, error:"", lista:[]};
     let partidosPorDiaAmericano={};
     let historialBusquedas=[]; // últimas búsquedas del buscador global (equipos y árbitros), máx 10
@@ -4802,6 +4865,7 @@
         renderDiasTira();
         if(!partidosDia.cargado && !partidosDia.cargando) cargarPartidosDia();
         if(deportesActivos.has('americano') && !partidosDiaAmericano.cargado && !partidosDiaAmericano.cargando) cargarPartidosDiaAmericano();
+        if(deportesActivos.has('basquet') && !partidosDiaBasquet.cargado && !partidosDiaBasquet.cargando) cargarPartidosDiaBasquet();
         ajustarIntervaloPartidos();
       } else if(intervaloPartidosDia){
         clearInterval(intervaloPartidosDia);
@@ -7516,6 +7580,7 @@
       let lista=[];
       if(deportesActivos.has('futbol')) lista=lista.concat(partidosDia.lista||[]);
       if(deportesActivos.has('americano')) lista=lista.concat(partidosDiaAmericano.lista||[]);
+      if(deportesActivos.has('basquet')) lista=lista.concat(partidosDiaBasquet.lista);
       return lista;
     }
 
@@ -7536,7 +7601,7 @@
     // medianoche (antes desaparecían de "Hoy" al cambiar el día). Fútbol: un solo pedido
     // (fixtures-live, /fixtures?live=all). Fútbol americano: días de ayer y hoy, filtrados a los
     // que están en juego (se refresca cada 2 minutos o si hay algo en vivo).
-    let enVivo={cargado:false, cargando:false, futbol:[], americano:[], americanoCargadoEn:0};
+    let enVivo={cargado:false, cargando:false, futbol:[], americano:[], americanoCargadoEn:0, basquet:[]};
     async function cargarEnVivo(forzar){
       if(enVivo.cargando) return;
       enVivo.cargando=true;
@@ -7561,6 +7626,11 @@
             enVivo.americanoCargadoEn=Date.now();
           }));
         }
+        if(deportesActivos.has('basquet')){
+          tareas.push(Promise.all([nbaPedirDia(fechaISOParaIdx(-1)), nbaPedirDia(fechaISOParaIdx(0))]).then(dias=>{
+            enVivo.basquet=dias[0].concat(dias[1]).filter(f=>ESTADOS_EN_VIVO.includes(f.fixture.status.short));
+          }).catch(()=>{}));
+        }
         await Promise.all(tareas);
         enVivo.cargado=true;
       }finally{
@@ -7572,6 +7642,7 @@
       let lista=[];
       if(deportesActivos.has('futbol')) lista=lista.concat(enVivo.futbol);
       if(deportesActivos.has('americano')) lista=lista.concat(enVivo.americano);
+      if(deportesActivos.has('basquet')) lista=lista.concat(enVivo.basquet);
       return lista;
     }
 
@@ -7579,6 +7650,7 @@
       if(vistaPartidos==='envivo') cargarEnVivo(false);
       cargarPartidosDia();
       if(deportesActivos.has('americano') && americanoNecesitaRefresco()) cargarPartidosDiaAmericano();
+      if(deportesActivos.has('basquet') && basquetNecesitaRefresco()) cargarPartidosDiaBasquet();
     }
 
     // Todavía en desarrollo con plan gratuito: la API solo deja pedir una ventana chica de
@@ -7652,12 +7724,15 @@
         partidosDiaAmericano = americanoCacheado ? Object.assign({}, partidosPorDiaAmericano[fecha]) : {cargado:false, cargando:false, error:"", lista:[]};
       }
 
+      let pedirBasquet=deportesActivos.has('basquet') && prepararBasquetDia();
+
       renderPartidosDia();
       ajustarIntervaloPartidos();
       if(futbolCacheado) resolverNombresArbitrosDia(partidosDia.lista);
 
       if(!futbolCacheado) cargarPartidosDia();
       if(deportesActivos.has('americano') && !americanoCacheado) cargarPartidosDiaAmericano();
+      if(pedirBasquet) cargarPartidosDiaBasquet();
     }
 
     // Deja la lista de fútbol americano en el día elegido (desde caché o pidiéndola).
@@ -7736,7 +7811,7 @@
       cont.innerHTML=`
         <button class="deporte-btn${deportesActivos.has('futbol')?" active":""}" onclick="toggleDeporte('futbol')" aria-label="Fútbol" title="Fútbol">${ICONO_SEL_FUTBOL}</button>
         <button class="deporte-btn${deportesActivos.has('americano')?" active":""}" onclick="toggleDeporte('americano')" aria-label="Fútbol Americano" title="Fútbol Americano">${ICONO_SEL_AMERICANO}</button>
-        <button class="deporte-btn proximo" aria-label="Básquet (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_BASQUET}</button>
+        <button class="deporte-btn${deportesActivos.has('basquet')?" active":""}" onclick="toggleDeporte('basquet')" aria-label="NBA" title="NBA">${ICONO_SEL_BASQUET}</button>
         <button class="deporte-btn proximo" aria-label="Tenis (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_TENIS}</button>
         <button class="deporte-btn proximo" aria-label="Béisbol (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_BEISBOL}</button>
       `;
@@ -7745,6 +7820,7 @@
     function toggleDeporte(deporte){
       if(deportesActivos.has(deporte)) deportesActivos.delete(deporte);
       else deportesActivos.add(deporte);
+      if(deporte==='basquet' && deportesActivos.has('basquet')) nbaMarcarPrincipalPrimeraVez();
       guardarEstado();
       renderFilaDeportes();
       if(vistaPartidos==='envivo' && deportesActivos.has(deporte)) cargarEnVivo(true);
@@ -7752,6 +7828,10 @@
       // el deporte apagado: se resincroniza con el día elegido en vez de mostrarla tal cual
       if(deporte==='americano' && deportesActivos.has('americano')){
         sincronizarAmericanoConDia();
+      } else if(deporte==='basquet' && deportesActivos.has('basquet')){
+        let pedir=prepararBasquetDia();
+        renderPartidosDia();
+        if(pedir) cargarPartidosDiaBasquet();
       } else {
         renderPartidosDia();
       }
@@ -7930,6 +8010,7 @@
       // Otros deportes reutilizan esta misma ficha (mismo header, pestañas y estilos) pero
       // con su propio contenido; sus ids llevan prefijo para no chocar con los de fútbol.
       if(String(fixtureId).startsWith('americano-')) return abrirDetalleAmericano(String(fixtureId));
+      if(String(fixtureId).startsWith('basquet-')) return abrirDetalleBasquet(String(fixtureId));
 
       if(dpCache[fixtureId]){
         dpDetenerActualizacionEnVivo();
@@ -7997,6 +8078,10 @@
       let estado=dpDatos.fixture.fixture.status.short;
       if(esPartidoAmericano()){
         if(DP_ESTADOS_EN_VIVO.includes(estado)) intervaloDpLive=setInterval(nflActualizarEnVivo, 60000);
+        return;
+      }
+      if(esPartidoBasquet()){
+        if(nbaHayQueActualizar(dpDatos)) intervaloDpLive=setInterval(nbaActualizarEnVivo, 30000);
         return;
       }
       let pendienteDeConfirmar=!!dpDatos._primeraVezFT; // "finalizado" reciente todavía sin confirmar, ver arriba
@@ -8084,6 +8169,7 @@
       if(arbEstado.dp.hoja){ arbEstado.dp.hoja=false; arbPintarHoja('dp',""); }
       dpTabActual=tab;
       if(esPartidoAmericano()){ dpDatos._nfl.fallo={}; dpDatos._nfl.posFallo=false; }
+      if(esPartidoBasquet()){ dpDatos._nba.previaFallo=false; dpDatos._nba.posFallo=false; }
       renderDetallePartido();
     }
 
@@ -8091,6 +8177,7 @@
 
     function dpRenderPanel(){
       if(esPartidoAmericano()) return nflRenderPanel();
+      if(esPartidoBasquet()) return nbaRenderPanel();
       let t=dpTabActual;
       if(t==='predictor') return dpRenderPredictor();
       if(t==='resumen') return dpRenderResumen();
@@ -8124,14 +8211,16 @@
         ? dpArbitroDatos.nombreMostrar
         : (fx.fixture.referee ? fx.fixture.referee.split(',')[0].trim() : null);
 
-      let esAmericano=esPartidoAmericano();
+      let esAmericano=esPartidoAmericano(), esBasquet=esPartidoBasquet();
       // Mismo criterio que ya usa dpEsAmistosoDeClub/la detección de abajo en Resultados: el
       // nombre de la competencia trae "Friendl..." (selecciones: "Friendlies", clubes:
       // "Club(s) Friendlies"/"Friendlies Clubs"). Un amistoso no tiene una tabla de posiciones
       // real detrás, así que no corresponde ofrecer esa pestaña.
       let esAmistoso=((fx.league&&fx.league.name)||'').toLowerCase().includes('friendl');
       let estadoHtml;
-      if(noArrancado){
+      if(noArrancado && esBasquet){
+        estadoHtml=''; // la hora va en grande, en el lugar del marcador
+      } else if(noArrancado){
         estadoHtml=`<span class="dp-estado-ns">${new Date(fx.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span>`;
       } else if(finalizado){
         estadoHtml=hayPenales
@@ -8145,6 +8234,12 @@
 
       let ordenTabs=["resumen","destacados","stats","form","h2h","lineas","jugadores","resultados","arbitro","posiciones"];
       let tabsDisponibles=ordenTabs.filter(t=>{
+        if(esBasquet){
+          if(t==='resumen' || t==='stats') return !noArrancado;
+          if(t==='destacados') return finalizado;
+          if(t==='h2h' || t==='lineas' || t==='jugadores' || t==='resultados') return noArrancado;
+          return t==='posiciones' && !finalizado;
+        }
         if(esAmericano){
           // mismas pestañas que fútbol, sin las que no aplican (Formaciones, Líneas, Árbitro)
           if(t==='resumen' || t==='stats') return !noArrancado;
@@ -8172,7 +8267,7 @@
         <div class="dp-wrap">
           <div class="dp-sticky-sub">
             ${dpPila.length?`<button class="dp-volver" onclick="cerrarDetallePartido()">← Volver</button>`:""}
-            <div class="dp-liga-barra"${(!esPartidoAmericano() && !esNombreAmistoso(fx.league.name))?` onclick="abrirFichaLiga(${fx.league.id})" style="cursor:pointer;"`:""}>
+            <div class="dp-liga-barra"${(!esAmericano && !esBasquet && !esNombreAmistoso(fx.league.name))?` onclick="abrirFichaLiga(${fx.league.id})" style="cursor:pointer;"`:""}>
               ${fx.league.flag?`<img src="${fx.league.flag}" class="dp-bandera" alt="">`:(fx.league.logo?`<img src="${fx.league.logo}" class="dp-bandera" alt="">`:`<span class="liga-bandera-icono">${iconoLigaSinBandera(fx.league.name)}</span>`)}
               ${fx.league.country && fx.league.country!=='World'?traducirPais(fx.league.country).toUpperCase()+" · ":""}${fx.league.name}
             </div>
@@ -8184,6 +8279,7 @@
               <div class="dp-header-centro">
                 ${noArrancado && (esAmericano ? fx.league.id===LIGA_NFL_ID_TEXTO : LIGAS_PREDICTOR_SOPORTADAS.includes(Number(fx.league.id)))
                   ? `<button class="dp-predictor-icono-btn" onclick="event.stopPropagation(); ${esAmericano?'nflAbrirPredictor':'dpAbrirPredictor'}()" aria-label="Predictor de Líneas">${ICONO_PREDICTOR_GRANDE}</button>`
+                  : (noArrancado && esBasquet) ? `<div class="dp-marcador"><span class="ganador">${new Date(fx.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span></div>`
                   : `<div class="dp-marcador"><span class="${ganoLocal?"ganador":""}">${noArrancado?"—":golesHome}${hayPenales?`<span class="fp-pen">(${penHome})</span>`:""}</span> - <span class="${ganoVisita?"ganador":""}">${noArrancado?"—":golesAway}${hayPenales?`<span class="fp-pen">(${penAway})</span>`:""}</span></div>`}
                 ${estadoHtml}
               </div>
@@ -8198,7 +8294,7 @@
               ${tabsDisponibles.includes("resumen")?`<button class="dp-tab-btn${dpTabActual==='resumen'?" activo":""}" onclick="dpIrATab('resumen')">Resumen</button>`:""}
               ${tabsDisponibles.includes("destacados")?`<button class="dp-tab-btn${dpTabActual==='destacados'?" activo":""}" onclick="dpIrATab('destacados')">Destacados</button>`:""}
               ${tabsDisponibles.includes("stats")?`<button class="dp-tab-btn${dpTabActual==='stats'?" activo":""}" onclick="dpIrATab('stats')">Estadísticas</button>`:""}
-              ${!esAmericano?`<button class="dp-tab-btn${dpTabActual==='form'?" activo":""}" onclick="dpIrATab('form')">Formaciones</button>`:""}
+              ${!esAmericano && !esBasquet?`<button class="dp-tab-btn${dpTabActual==='form'?" activo":""}" onclick="dpIrATab('form')">Formaciones</button>`:""}
               ${tabsDisponibles.includes("h2h")?`<button class="dp-tab-btn${dpTabActual==='h2h'?" activo":""}" onclick="dpIrATab('h2h')">H2H</button>`:""}
               ${tabsDisponibles.includes("lineas")?`<button class="dp-tab-btn${dpTabActual==='lineas'?" activo":""}" onclick="dpIrATab('lineas')">Líneas</button>`:""}
               ${tabsDisponibles.includes("jugadores")?`<button class="dp-tab-btn${dpTabActual==='jugadores'?" activo":""}" onclick="dpIrATab('jugadores')">Jugadores</button>`:""}
@@ -8235,6 +8331,7 @@
       if(subHeader && panel) panel.style.marginTop=(subHeader.offsetHeight-34+16)+"px"; // -34: la franja azul sube detrás del header (rediseño 19/12)
 
       if(esAmericano){ nflCargarSegunTab(); return; }
+      if(esBasquet){ nbaCargarSegunTab(); return; }
       if(dpTabActual==='resultados' && !dpDatos._resultadosCargados) dpCargarResultados();
       if(dpTabActual==='h2h' && !dpDatos._h2hCargado) dpCargarH2H();
       if(dpTabActual==='lineas' && !(dpLineas2Datos[dpLineas2Equipo] && dpLineas2Datos[dpLineas2Equipo].cargado)) dpCargarLineas2(dpLineas2Equipo);
@@ -9091,7 +9188,7 @@
     // Resultados de fútbol y de fútbol americano comparten estos 3 filtros y el mismo
     // estado — solo cambia qué función arma el HTML final.
     function renderPanelResultadosActual(){
-      return esPartidoAmericano() ? nflRenderResultados() : dpRenderResultados();
+      return esPartidoBasquet() ? nbaRenderResultados() : esPartidoAmericano() ? nflRenderResultados() : dpRenderResultados();
     }
     function dpToggleFiltroLV(){
       dpResFiltroLV=!dpResFiltroLV;
@@ -9470,10 +9567,10 @@
       document.getElementById("dpPanelDinamico").innerHTML=dpRenderH2H();
     }
     let dpH2HHoja=false;
-    function dpH2HRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=esPartidoAmericano()?nflRenderH2H():dpRenderH2H(); }
+    function dpH2HRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=esPartidoBasquet()?nbaRenderH2H():esPartidoAmericano()?nflRenderH2H():dpRenderH2H(); }
     function dpH2HAbrirHoja(abrir){ dpH2HHoja=!!abrir; dpH2HRepintar(); }
     function dpH2HSet(clave, valor){
-      if(clave==='mercado'){ if(esPartidoAmericano()) dpDatos._nfl.h2hMercado=valor; else dpH2HMercado=valor; dpH2HLinea=null; }
+      if(clave==='mercado'){ if(esPartidoBasquet()) dpDatos._nba.h2hMercado=valor; else if(esPartidoAmericano()) dpDatos._nfl.h2hMercado=valor; else dpH2HMercado=valor; dpH2HLinea=null; }
       else if(clave==='condicion') dpH2HFiltroCondicion=(valor==='misma');
       else if(clave==='arbitro') dpH2HFiltroArbitro=(valor==='mismo');
       else if(clave==='partidos') dpH2HFiltroUlt5=(valor==='ult5');
@@ -9490,8 +9587,8 @@
       if(!dpH2HHoja) return "";
       let fx=dpDatos.fixture;
       let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="dpH2HSet('${clave}','${valor}')">${txt}</button>`;
-      let amer=esPartidoAmericano();
-      let mercadoAct=amer?dpDatos._nfl.h2hMercado:dpH2HMercado;
+      let bas=esPartidoBasquet(), amer=esPartidoAmericano();
+      let mercadoAct=bas?dpDatos._nba.h2hMercado:amer?dpDatos._nfl.h2hMercado:dpH2HMercado;
       let mercados=(mercadosDisp.length?mercadosDisp:(amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO)).map(m=>op('mercado',m.tipo,m.label,m.tipo===mercadoAct)).join("");
       let arbitro=(!amer && fx.fixture.referee)?((dpArbitroDatos&&dpArbitroDatos.nombreMostrar)||fx.fixture.referee.split(',')[0].trim()):null;
       return `<div class="ln-hoja-fondo" onclick="dpH2HAbrirHoja(false)"></div>
@@ -10030,13 +10127,13 @@
     let dpLnLinea=null;          // null = automática según el promedio
     let dpLnHoja=false;
 
-    function dpLnRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=esPartidoAmericano()?nflRenderLineas():dpRenderLineas(); }
+    function dpLnRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=esPartidoBasquet()?nbaRenderLineas():esPartidoAmericano()?nflRenderLineas():dpRenderLineas(); }
     function dpLnSet(clave, valor){
       if(clave==='contar'){ dpLnContar=valor; dpLnLinea=null; }
       else if(clave==='condicion') dpLnCondicion=valor;
       else if(clave==='cantidad') dpLnCantidad=Number(valor);
       else if(clave==='competicion'){ dpLnCompeticion=valor; dpLnLinea=null; }
-      else if(clave==='mercado'){ if(esPartidoAmericano()) dpDatos._nfl.lineasMercado=valor; else dpLineas2Mercado=valor; dpLnLinea=null; }
+      else if(clave==='mercado'){ if(esPartidoBasquet()) dpDatos._nba.lineasMercado=valor; else if(esPartidoAmericano()) dpDatos._nfl.lineasMercado=valor; else dpLineas2Mercado=valor; dpLnLinea=null; }
       dpLnRepintar();
     }
     function dpLnAbrirHoja(abrir){ dpLnHoja=!!abrir; dpLnRepintar(); }
@@ -10183,8 +10280,8 @@
       if(!dpLnHoja) return "";
       let fx=dpDatos.fixture;
       let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="dpLnSet('${clave}','${valor}')">${txt}</button>`;
-      let amer=esPartidoAmericano();
-      let mercadoAct=amer?dpDatos._nfl.lineasMercado:dpLineas2Mercado;
+      let bas=esPartidoBasquet(), amer=esPartidoAmericano();
+      let mercadoAct=bas?dpDatos._nba.lineasMercado:amer?dpDatos._nfl.lineasMercado:dpLineas2Mercado;
       let mercados=(mercadosDisp.length?mercadosDisp:(amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO)).map(m=>op('mercado',m.tipo,m.label,m.tipo===mercadoAct)).join("");
       return `<div class="ln-hoja-fondo" onclick="dpLnAbrirHoja(false)"></div>
       <div class="ln-hoja" role="dialog" aria-label="Filtros">
@@ -10194,7 +10291,7 @@
         <div class="ln-lbl">QUÉ CONTAR</div><div class="ln-ops">${op('contar','favor','A favor',dpLnContar==='favor')}${op('contar','contra','En contra',dpLnContar==='contra')}${op('contar','total','Total',dpLnContar==='total')}</div>
         <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}${op('condicion','misma','Misma condición',dpLnCondicion==='misma')}</div>
         <div class="ln-hoja-ayuda">${nombreCortoAny(fx.teams.home.name,fx.teams.home.id)}: solo sus partidos de <b>local</b> · ${nombreCortoAny(fx.teams.away.name,fx.teams.away.id)}: solo de <b>visitante</b></div>
-        ${amer?"":`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('competicion','todas','Todas',dpLnCompeticion==='todas')}${op('competicion','misma',(fx.league&&fx.league.name)||'Misma competición',dpLnCompeticion==='misma')}</div>`}
+        ${amer||bas?"":`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('competicion','todas','Todas',dpLnCompeticion==='todas')}${op('competicion','misma',(fx.league&&fx.league.name)||'Misma competición',dpLnCompeticion==='misma')}</div>`}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',dpLnCantidad===5)}${op('cantidad',10,'Últimos 10',dpLnCantidad===10)}${op('cantidad',20,'Últimos 20',dpLnCantidad===20)}</div>
         <button class="ln-hoja-ok" onclick="dpLnAbrirHoja(false)">Ver ${cantidad} partido${cantidad===1?"":"s"}</button>
       </div>`;
@@ -12713,6 +12810,497 @@
       return html;
     }
 
+    // ==================== NBA (básquet) ====================
+    // Mismo sistema que los otros deportes: cada partido se traduce a la forma de un partido de
+    // fútbol y usa la misma lista y la misma ficha. Los ids llevan prefijo "basquet-".
+    // Datos: función "nba" (en vivo desde ESPN, historial desde la base propia). Sus URLs van SIN
+    // "&_=Date.now()": la respuesta se comparte unos segundos entre todos los que miran.
+    const FUNCION_NBA="/.netlify/functions/nba";
+    const LIGA_NBA_ID='basquet-nba';
+
+    function esPartidoBasquet(){ return !!(dpDatos && dpDatos._deporte==='basquet'); }
+    function nbaIdApi(id){ return Number(String(id).replace('basquet-','')); }
+    async function nbaPedir(qs){
+      let resp=await fetchConReintento(`${FUNCION_NBA}?${qs}`,{cache:"no-store"});
+      let data=await resp.json();
+      if(data.error) throw new Error(data.error);
+      return data;
+    }
+
+    const NBA_LIGA={id:LIGA_NBA_ID, name:'NBA', country:'', flag:'https://media.api-sports.io/flags/us.svg', logo:null, season:null, round:''};
+
+    function normalizarPartidoNBA(x){
+      let eq=e=>({id:'basquet-'+e.id, name:e.corto, logo:e.logo, _abr:e.abr});
+      return {
+        _deporte:'basquet', _nba:x,
+        fixture:{_idApi:x.id, id:'basquet-'+x.id, date:x.inicio, status:{short:x.estado, long:'', elapsed:null}, referee:null},
+        league:NBA_LIGA,
+        teams:{home:eq(x.local), away:eq(x.visitante)},
+        goals:{home:x.pl, away:x.pv}, score:null, _estadoTxt:x.texto||x.estado
+      };
+    }
+
+    // Partido del historial (viene con ids de equipo; nombres y siglas llegan aparte, una sola vez).
+    function nbaPartidoHistorial(h, equipos){
+      let eq=id=>{
+        let e=equipos[id]||{nombre:"", abr:""};
+        return {id, abr:e.abr, corto:/Trail Blazers$/.test(e.nombre)?"Trail Blazers":e.nombre.split(" ").slice(-1)[0],
+          logo:`https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${e.abr.toLowerCase()}.png`};
+      };
+      let f=normalizarPartidoNBA({id:String(h.id), inicio:h.inicio, estado:'FT', texto:null, local:eq(h.local), visitante:eq(h.visitante), pl:h.pl, pv:h.pv});
+      f._est=h.est||{}; f._periodos=h.periodos;
+      if(h.tipo===3) f.league=Object.assign({}, NBA_LIGA, {name:'NBA · Playoffs'});
+      else if(h.tipo===5) f.league=Object.assign({}, NBA_LIGA, {name:'NBA · Play-in'});
+      return f;
+    }
+
+    // ---------- Lista del día ----------
+    let partidosDiaBasquet={cargado:false, cargando:false, error:"", lista:[]};
+    let partidosPorDiaBasquet={};
+    const NBA_EXCLUIDOS=['PST','CANC'];
+
+    async function nbaPedirDia(fecha){
+      let d=await nbaPedir(`action=dia&fecha=${fecha}`);
+      return (d.partidos||[]).map(normalizarPartidoNBA).filter(f=>!NBA_EXCLUIDOS.includes(f.fixture.status.short));
+    }
+    function basquetNecesitaRefresco(){
+      if(!partidosDiaBasquet.cargado) return true;
+      return partidosDiaBasquet.lista.some(f=>{
+        let e=f.fixture.status.short;
+        return ESTADOS_EN_VIVO.includes(e) || (e==='NS' && Date.parse(f.fixture.date)<=Date.now()+10*60000);
+      });
+    }
+    async function cargarPartidosDiaBasquet(){
+      let fecha=fechaISOParaIdx(diaSeleccionadoIdx);
+      let destino=partidosDiaBasquet;
+      destino.cargando=true;
+      try{
+        let lista=await nbaPedirDia(fecha);
+        partidosPorDiaBasquet[fecha]={cargado:true, cargando:false, error:"", lista};
+        destino.lista=lista; destino.error="";
+      }catch(e){ /* si ya había partidos quedan los que estaban; reintenta en el próximo ciclo */ }
+      destino.cargado=true; destino.cargando=false;
+      if(destino!==partidosDiaBasquet) return; // ya se cambió de día
+      renderPartidosDia();
+      ajustarIntervaloPartidos();
+    }
+    // Deja la lista de NBA en el día elegido. Devuelve true si hay que pedirla.
+    function prepararBasquetDia(){
+      let g=partidosPorDiaBasquet[fechaISOParaIdx(diaSeleccionadoIdx)];
+      partidosDiaBasquet=g ? Object.assign({}, g) : {cargado:false, cargando:false, error:"", lista:[]};
+      return !g;
+    }
+    function buscarJuegoBasquet(idCompleto){
+      let listas=[partidosDiaBasquet.lista, enVivo.basquet].concat(Object.values(partidosPorDiaBasquet).map(d=>d.lista));
+      for(let l of listas){ let f=l.find(x=>x.fixture.id===idCompleto); if(f) return f; }
+      return null;
+    }
+    // La primera vez que se prende NBA, si se están usando "Ligas principales", se marca sola:
+    // si no, el botón quedaría prendido y no aparecería ningún partido.
+    function nbaMarcarPrincipalPrimeraVez(){
+      try{
+        if(localStorage.getItem('rt_nba_estreno')) return;
+        localStorage.setItem('rt_nba_estreno','1');
+      }catch(e){ return; }
+      if(ligasFavoritas.size) ligasFavoritas.add(LIGA_NBA_ID);
+    }
+
+    // ---------- Ficha de partido ----------
+    let nbaTokenApertura=0;
+    async function abrirDetalleBasquet(idCompleto){
+      dpDetenerActualizacionEnVivo();
+      dpIdaVueltaTexto=null; dpH2HFiltroCondicion=false; dpH2HFiltroUlt5=false;
+      let token=++nbaTokenApertura;
+      if(dpCache[idCompleto]){
+        dpDatos=dpCache[idCompleto]; dpTabActual="resumen";
+        return renderDetallePartido();
+      }
+      let juego=buscarJuegoBasquet(idCompleto);
+      let datos={
+        _deporte:'basquet', fixture:juego, events:[], statistics:[], players:[],
+        _nba:{ficha:null, fichaFallo:false, previa:null, previaCargando:false, previaFallo:false, posiciones:null, posCargando:false, posFallo:false,
+          h2hMercado:'Points', lineasMercado:'Points', lineasEquipo:'home',
+          jugEquipo:'home', jugId:{home:null, away:null}, jugMercado:'pts', jugLinea:null,
+          statsVista:'equipos', statsEquipo:'home', statsOrden:'pts'}
+      };
+      let empezado=!juego || juego.fixture.status.short!=='NS' || Date.parse(juego.fixture.date)<=Date.now();
+      if(empezado){
+        try{ nbaAplicarFicha(datos, await nbaPedir(`action=partido&id=${nbaIdApi(idCompleto)}`)); }
+        catch(e){ datos._nba.fichaFallo=true; }
+        if(token!==nbaTokenApertura) return; // ya se abrió otro partido
+      }
+      if(!datos.fixture){
+        document.getElementById("detallePartidoContenido").innerHTML=`<div class="dp-wrap"><p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudo cargar este partido.</p></div>`;
+        return;
+      }
+      dpDatos=datos;
+      dpTabActual=datos.fixture.fixture.status.short==='NS' ? "h2h" : "resumen";
+      if(nbaCacheable(datos)){ dpCache[idCompleto]=datos; guardarCacheDp(); }
+      renderDetallePartido();
+      dpIniciarActualizacionEnVivo();
+    }
+    function nbaCacheable(datos){
+      let fx=datos.fixture.fixture;
+      return fx.status.short==='FT' && !!datos._nba.ficha && Date.now()-Date.parse(fx.date)>4*3600000;
+    }
+    function nbaAplicarFicha(datos, r){
+      datos._nba.ficha=r; datos._nba.fichaFallo=false;
+      datos.fixture=normalizarPartidoNBA(r.partido);
+    }
+    // Hay algo para actualizar si está en juego, por empezar, o terminó recién (la planilla se corrige).
+    function nbaHayQueActualizar(datos){
+      let fx=datos.fixture.fixture, e=fx.status.short, falta=Date.parse(fx.date)-Date.now();
+      if(DP_ESTADOS_EN_VIVO.includes(e)) return true;
+      if(e==='NS') return falta<10*60000;
+      return e==='FT' && falta>-3.5*3600000;
+    }
+    async function nbaActualizarEnVivo(){
+      let datos=dpDatos;
+      if(!datos || datos._deporte!=='basquet') return;
+      try{
+        let r=await nbaPedir(`action=partido&id=${datos.fixture.fixture._idApi}`);
+        if(dpDatos!==datos) return;
+        nbaAplicarFicha(datos, r);
+        if(!nbaHayQueActualizar(datos)) dpDetenerActualizacionEnVivo();
+        if(document.getElementById("overlayDetallePartido").style.display!=='none') renderDetallePartido();
+      }catch(e){ /* reintenta en el próximo ciclo */ }
+    }
+    function nbaCargarSegunTab(){
+      let n=dpDatos._nba, t=dpTabActual;
+      if(['h2h','lineas','jugadores','resultados'].includes(t) && !n.previa && !n.previaCargando && !n.previaFallo) nbaCargarPrevia();
+      if(t==='posiciones' && !n.posiciones && !n.posCargando && !n.posFallo) nbaCargarPosiciones();
+      if(['resumen','stats','destacados'].includes(t) && !n.ficha && n.fichaFallo) nbaActualizarEnVivo();
+    }
+    // Un solo pedido trae todo lo de antes del partido: H2H, Líneas, Jugadores y Resultados.
+    async function nbaCargarPrevia(){
+      let datos=dpDatos, n=datos._nba, fx=datos.fixture;
+      n.previaCargando=true;
+      try{
+        let d=await nbaPedir(`action=previa&local=${nbaIdApi(fx.teams.home.id)}&visitante=${nbaIdApi(fx.teams.away.id)}&antes=${encodeURIComponent(fx.fixture.date)}`);
+        let conv=l=>(l||[]).map(h=>nbaPartidoHistorial(h, d.equipos));
+        n.previa={equipos:d.equipos, home:conv(d.local), away:conv(d.visitante), h2h:conv(d.h2h), plantel:{home:d.plantel_local||[], away:d.plantel_visitante||[]}};
+      }catch(e){ n.previaFallo=true; }
+      n.previaCargando=false;
+      if(dpDatos===datos) renderDetallePartido();
+    }
+    let nbaPosicionesCache=null;
+    async function nbaCargarPosiciones(){
+      let datos=dpDatos, n=datos._nba;
+      if(nbaPosicionesCache && Date.now()-nbaPosicionesCache.ts<5*60000){ n.posiciones=nbaPosicionesCache.grupos; return renderDetallePartido(); }
+      n.posCargando=true;
+      try{
+        let d=await nbaPedir("action=posiciones");
+        n.posiciones=d.grupos||[];
+        nbaPosicionesCache={ts:Date.now(), grupos:n.posiciones};
+      }catch(e){ n.posFallo=true; }
+      n.posCargando=false;
+      if(dpDatos===datos) renderDetallePartido();
+    }
+
+    function nbaMensaje(txt){ return `<p class="partido-liga" style="text-align:center;padding:2em 0;">${txt}</p>`; }
+    function nbaRenderPanel(){
+      let n=dpDatos._nba;
+      let con=(dato, fallo, render)=> dato ? render() : nbaMensaje(fallo?"No se pudo conectar con el servicio de estadísticas.":"Cargando…");
+      switch(dpTabActual){
+        case "resumen": return con(n.ficha, n.fichaFallo, nbaRenderResumen);
+        case "stats": return con(n.ficha, n.fichaFallo, nbaRenderEstadisticas);
+        case "destacados": return con(n.ficha, n.fichaFallo, nbaRenderDestacados);
+        case "h2h": return con(n.previa, n.previaFallo, nbaRenderH2H);
+        case "lineas": return con(n.previa, n.previaFallo, nbaRenderLineas);
+        case "jugadores": return con(n.previa, n.previaFallo, nbaRenderJugadores);
+        case "resultados": return con(n.previa, n.previaFallo, nbaRenderResultados);
+        case "posiciones": return con(n.posiciones, n.posFallo, nbaRenderPosiciones);
+      }
+      return nbaMensaje("Cargando…");
+    }
+    function nbaRepintar(){ document.getElementById("dpPanelDinamico").innerHTML=nbaRenderPanel(); }
+
+    // Foto del jugador con sus iniciales detrás: si la foto no existe, quedan las iniciales.
+    function nbaApellido(nombre){
+      let p=String(nombre).replace(/\s+(Jr\.?|Sr\.?|I{2,3}|IV)$/,'').split(' ');
+      return p.length>1 ? p.slice(1).join(' ') : p[0];
+    }
+    function nbaFoto(j, clase){
+      let ini=(String(j.nombre)[0]||"")+(nbaApellido(j.nombre)[0]||"");
+      return `<span class="nba-foto ${clase||""}">${ini}${j.foto?`<img src="${j.foto}" alt="" loading="lazy" onerror="this.remove()">`:""}</span>`;
+    }
+    function nbaEquiposFicha(){
+      let fx=dpDatos.fixture, f=dpDatos._nba.ficha;
+      let lado=t=>({t, est:f.equipos[nbaIdApi(t.id)]||null, jug:f.jugadores[nbaIdApi(t.id)]||[]});
+      return {home:lado(fx.teams.home), away:lado(fx.teams.away)};
+    }
+
+    // ---------- Resumen (en vivo y final) ----------
+    function nbaCurvaHtml(c, fx){
+      if(!c || c.puntos.length<2) return "";
+      let W=358, total=c.fin>2880 ? 2880+Math.ceil((c.fin-2880)/300)*300 : 2880;
+      let arriba=Math.max(c.maxVisitante,6), abajo=Math.max(c.maxLocal,6), K=140/(arriba+abajo), Z=6+arriba*K, H=152;
+      let X=t=>t/total*W, Y=d=>Z-d*K;
+      let linea="M"+c.puntos.map(p=>`${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("L");
+      let [ft,fd]=c.puntos[c.puntos.length-1], fxp=X(ft), fyp=Y(fd);
+      let area=linea+`L${fxp.toFixed(1)} ${Z.toFixed(1)}L0 ${Z.toFixed(1)}Z`;
+      let cortes=[720,1440,2160]; for(let t=2880;t<total;t+=300) cortes.push(t);
+      let txt=fd===0?"Empate":"+"+Math.abs(fd);
+      let alFinal=fxp>W-46;
+      let etiqueta=`<text x="${alFinal?W-10:fxp+10}" y="${Math.min(H-4,Math.max(14, alFinal ? fyp+(fd>=0?24:-14) : fyp+5)).toFixed(1)}" text-anchor="${alFinal?"end":"start"}" class="nba-curva-txt">${txt}</text>`;
+      let nc=t=>nombreCortoAny(t.name,t.id);
+      let max=c.maxVisitante>=c.maxLocal ? {t:nc(fx.teams.away), v:c.maxVisitante, col:"#7FB2FF"} : {t:nc(fx.teams.home), v:c.maxLocal, col:"var(--gold)"};
+      return `<div class="nba-tit"><h3>Diferencia</h3><small>Máxima: <b style="color:${max.col};">${max.t} +${max.v}</b></small></div>
+        <svg class="nba-curva" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diferencia minuto a minuto. ${max.t} llegó a ganar por ${max.v}.">
+          <defs><clipPath id="nbaArriba"><rect x="0" y="0" width="${W}" height="${Z}"/></clipPath><clipPath id="nbaAbajo"><rect x="0" y="${Z}" width="${W}" height="${H}"/></clipPath></defs>
+          <path d="${cortes.map(t=>`M${X(t).toFixed(1)} 0V${H}`).join("")}" stroke="var(--border)" stroke-width="1"/>
+          <path d="${area}" fill="var(--blue)" opacity="0.35" clip-path="url(#nbaArriba)"/><path d="${area}" fill="var(--gold)" opacity="0.45" clip-path="url(#nbaAbajo)"/>
+          <path d="M0 ${Z}H${W}" stroke="#54657F" stroke-width="1"/>
+          <path d="${linea}" fill="none" stroke="#7FB2FF" stroke-width="2.5" stroke-linejoin="round" clip-path="url(#nbaArriba)"/><path d="${linea}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linejoin="round" clip-path="url(#nbaAbajo)"/>
+          <circle cx="${Math.min(fxp,W-5).toFixed(1)}" cy="${fyp.toFixed(1)}" r="5" fill="#fff"/>${etiqueta}
+        </svg>`;
+    }
+    function nbaRenderResumen(){
+      let fx=dpDatos.fixture, x=fx._nba, eq=nbaEquiposFicha();
+      let vivo=!dpEsFinalizado(fx.fixture.status.short);
+      let html=nbaCurvaHtml(dpDatos._nba.ficha.curva, fx);
+      let q=Math.max(4, x.cuartosLocal.length, x.cuartosVisitante.length), actual=Math.max(x.cuartosLocal.length, x.cuartosVisitante.length);
+      let cab=Array.from({length:q},(_,i)=>`<th${vivo&&i+1===actual?' class="vivo"':""}>${i<4?i+1:(i===4?"OT":(i-3)+"OT")}</th>`).join("");
+      let fila=(t,a,b,tot)=>`<tr><th>${nombreCortoAny(t.name,t.id)}</th>${Array.from({length:q},(_,i)=>`<td${a[i]>b[i]?' class="g"':""}>${a[i]===undefined||a[i]===null?"–":a[i]}</td>`).join("")}<td class="t">${tot===null?"–":tot}</td></tr>`;
+      html+=`<table class="nba-cuartos"><thead><tr><th></th>${cab}<th>T</th></tr></thead><tbody>${fila(fx.teams.home,x.cuartosLocal,x.cuartosVisitante,x.pl)}${fila(fx.teams.away,x.cuartosVisitante,x.cuartosLocal,x.pv)}</tbody></table>`;
+      if(eq.home.jug.length && eq.away.jug.length){
+        let sinSufijo=t=>t.replace(/\s+(Jr\.?|Sr\.?)$/,'');
+        let lider=(l,k)=>l.slice().sort((a,b)=>(b[k]||0)-(a[k]||0) || b.pts-a.pts || b.min-a.min)[0];
+        html+=`<h3 class="nba-h3">Figuras</h3>`+[["Puntos","pts"],["Rebotes","reb"],["Asistencias","ast"],["Triples","t3"]].map(([nom,k])=>{
+          let a=lider(eq.home.jug,k), b=lider(eq.away.jug,k), va=a[k]||0, vb=b[k]||0;
+          return `<div class="nba-figura">${nbaFoto(a)}<span class="${va>=vb?"":"menos"}"><b>${va}</b>${sinSufijo(a.corto)}</span><small>${nom}</small><span class="der ${vb>=va?"":"menos"}"><b>${vb}</b>${sinSufijo(b.corto)}</span>${nbaFoto(b)}</div>`;
+        }).join("");
+      } else if(!html.includes("svg")) html+=nbaMensaje("Todavía no hay estadísticas para mostrar.");
+      return html;
+    }
+
+    // ---------- Estadísticas: equipos / jugadores ----------
+    const NBA_FILAS_EQUIPO=[
+      ["Tiros de campo","tc","tci"], ["Triples","t3","t3i"], ["Libres","tl","tli"], ["Rebotes","reb"], ["Rebotes ofensivos","ro"],
+      ["Asistencias","ast"], ["Robos","rob"], ["Tapas","tap"], ["Pérdidas","per"], ["Faltas","faltas"], ["Puntos en la pintura","pintura"], ["Puntos de contraataque","contra"]
+    ];
+    const NBA_COLS_JUGADOR=[["MIN","min"],["PTS","pts"],["REB","reb"],["AST","ast"],["3P","t3"],["FAL","faltas"]];
+    function nbaStatsSet(clave, valor){ dpDatos._nba[clave]=valor; nbaRepintar(); }
+    function nbaRenderEstadisticas(){
+      let n=dpDatos._nba, eq=nbaEquiposFicha(), nc=t=>nombreCortoAny(t.name,t.id);
+      let seg=(v,t)=>`<button class="${n.statsVista===v?"on":""}" onclick="nbaStatsSet('statsVista','${v}')">${t}</button>`;
+      let html=`<div class="h2h-vistas-fila"><div class="h2h-vistas">${seg("equipos","Equipos")}${seg("jugadores","Jugadores")}</div></div>`;
+      if(n.statsVista==="equipos"){
+        let L=eq.home.est, V=eq.away.est;
+        if(!L || !V) return html+nbaMensaje("Todavía no hay estadísticas para mostrar.");
+        return html+`<div class="dp-stat-card nba-stats">`+NBA_FILAS_EQUIPO.map(([nom,k,ki])=>{
+          if(L[k]===null || V[k]===null) return "";
+          let val=e=>ki ? (e[ki]?Math.round(e[k]/e[ki]*100):0) : e[k];
+          let a=val(L), b=val(V), tot=a+b, menos=k==='per'||k==='faltas';
+          let gana=(p,q)=>menos?p<q:p>q;
+          return `<div class="dp-stat-fila"><div class="dp-stat-valores">
+              <span class="dp-stat-valor izq${gana(b,a)?" nba-menos":""}">${a}${ki?`% <small>${L[k]}/${L[ki]}</small>`:""}</span>
+              <span class="dp-stat-nombre">${nom}</span>
+              <span class="dp-stat-valor der${gana(a,b)?" nba-menos":""}">${ki?`<small>${V[k]}/${V[ki]}</small> `:""}${b}${ki?"%":""}</span>
+            </div><div class="dp-stat-barra"><div class="dp-stat-barra-a" style="width:${tot?a/tot*100:50}%"></div><div class="dp-stat-barra-b" style="width:${tot?b/tot*100:50}%"></div></div></div>`;
+        }).join("")+`</div>`;
+      }
+      let lado=eq[n.statsEquipo], vivo=!dpEsFinalizado(dpDatos.fixture.fixture.status.short);
+      html+=`<div class="nba-sub">${["home","away"].map(l=>`<button class="${n.statsEquipo===l?"on":""}" onclick="nbaStatsSet('statsEquipo','${l}')">${nc(eq[l].t)}</button>`).join("")}</div>`;
+      if(!lado.jug.length) return html+nbaMensaje("Todavía no hay estadísticas para mostrar.");
+      let o=n.statsOrden, jug=lado.jug.slice().sort((a,b)=>(b[o]||0)-(a[o]||0) || b.pts-a.pts || b.min-a.min);
+      html+=`<table class="nba-planilla"><thead><tr><th>JUGADOR</th>${NBA_COLS_JUGADOR.map(([t,k])=>`<th><button class="${o===k?"on":""}" onclick="nbaStatsSet('statsOrden','${k}')">${t}</button></th>`).join("")}</tr></thead>
+        <tbody>${jug.map(j=>`<tr><th>${vivo?`<i class="${j.enCancha?"si":""}"></i>`:""}${j.corto}</th>${NBA_COLS_JUGADOR.map(([t,k])=>`<td class="${o===k?"on":""}">${j[k]===null?0:j[k]}</td>`).join("")}</tr>`).join("")}</tbody></table>
+        <p class="ln-nota" style="margin-top:8px;">${vivo?`<i class="nba-punto"></i>En cancha · `:""}Tocá una columna para ordenar</p>`;
+      return html;
+    }
+
+    // ---------- Destacados (final) ----------
+    // Goleador: más puntos. Desempate pedido por Daniel (24/12): asistencias, robos, equipo ganador.
+    function nbaRenderDestacados(){
+      let fx=dpDatos.fixture, eq=nbaEquiposFicha();
+      let ganoLocal=fx.goals.home>fx.goals.away;
+      let todos=eq.home.jug.map(j=>({...j, equipo:eq.home.t, gano:ganoLocal})).concat(eq.away.jug.map(j=>({...j, equipo:eq.away.t, gano:!ganoLocal})));
+      if(!todos.length) return nbaMensaje("Todavía no hay estadísticas para mostrar.");
+      let desempate=(a,b)=>b.ast-a.ast || b.rob-a.rob || (b.gano?1:0)-(a.gano?1:0) || a.min-b.min;
+      let orden=k=>todos.slice().sort((a,b)=>b[k]-a[k] || (k==='pts'?0:b.pts-a.pts) || desempate(a,b));
+      let g=orden('pts')[0];
+      let html=`<div class="dp-dest-figura nba-goleador">${nbaFoto(g,"grande")}
+          <div class="dp-dest-figura-info"><div class="dp-dest-figura-label">GOLEADOR DEL PARTIDO</div>
+            <div class="dp-dest-figura-nombre">${g.corto}</div>
+            <div class="dp-dest-figura-equipo"><img src="${g.equipo.logo}" alt=""><span>${g.t3} ${g.t3===1?"triple":"triples"} · ${g.ast} ${g.ast===1?"asistencia":"asistencias"}</span></div></div>
+          <div style="text-align:center;"><div class="dp-dest-figura-rating">${g.pts}</div><div class="dp-dest-figura-rating-label">PUNTOS</div></div></div>`;
+      html+=`<div class="nba-tops">`+[["Puntos","pts"],["Rebotes","reb"],["Asistencias","ast"],["Robos","rob"]].map(([nom,k])=>{
+        let l=orden(k).filter(j=>j[k]>0).slice(0,3);
+        return `<div class="nba-top"><div class="nba-top-tit">${nom}</div>${l.map(j=>`<div class="nba-top-fila"><img src="${j.equipo.logo}" alt=""><span>${j.corto}</span><b class="${j[k]===l[0][k]?"on":""}">${j[k]}</b></div>`).join("")}</div>`;
+      }).join("")+`</div>`;
+      return `<div class="dp-panel-contenido">${html}</div>`;
+    }
+
+    // ---------- Posiciones ----------
+    function nbaRenderPosiciones(){
+      let fx=dpDatos.fixture, ids=[nbaIdApi(fx.teams.home.id), nbaIdApi(fx.teams.away.id)];
+      let grupos=dpDatos._nba.posiciones;
+      if(!grupos.length) return nbaMensaje("No hay tabla de posiciones disponible.");
+      let tiene=g=>g.equipos.some(e=>ids.includes(e.id));
+      return grupos.slice().sort((a,b)=>(tiene(b)?1:0)-(tiene(a)?1:0)).map((g,i)=>`<p class="historial-titulo"${i?' style="margin-top:1em;"':""}>${g.nombre}</p>
+        <div class="dp-pos-header dp-pos-nba"><span class="dp-pos-num">#</span><span>Equipo</span><span class="dp-pos-col">G</span><span class="dp-pos-col">P</span><span class="dp-pos-col">%</span><span class="dp-pos-col">Últ 10</span><span class="dp-pos-col">Dif</span></div>
+        ${g.equipos.map((e,k)=>`<div class="dp-pos-fila dp-pos-nba${ids.includes(e.id)?" dp-pos-destacado":""}">
+          <span class="dp-pos-num">${e.pos||k+1}</span>
+          <span class="dp-pos-equipo"><img src="${e.logo}" class="dp-pos-escudo" alt=""><span class="dp-pos-nombre">${e.corto}</span></span>
+          <span class="dp-pos-col">${e.g}</span><span class="dp-pos-col">${e.p}</span><span class="dp-pos-col">${e.pct===null?"-":Math.round(e.pct*100)}</span>
+          <span class="dp-pos-col">${e.ult10||"-"}</span><span class="dp-pos-col dp-pos-pts">${e.dif===null?"-":(e.dif>0?"+":"")+e.dif}</span></div>`).join("")}`).join("");
+    }
+
+    // ---------- Resultados ----------
+    function nbaRenderResultados(){
+      let fx=dpDatos.fixture, {home, away}=dpDatos._nba.previa;
+      if(dpResFiltroLV){
+        home=home.filter(f=>f.teams.home.id===fx.teams.home.id);
+        away=away.filter(f=>f.teams.away.id===fx.teams.away.id);
+      }
+      let filas=Math.max(home.length, away.length), nc=t=>nombreCortoAny(t.name,t.id);
+      let col=(l,id)=>`<div class="dp-resultados-col">${Array.from({length:filas}).map((_,i)=>dpFilaResultadoMini(l[i], id)).join("")}</div>`;
+      return `<div class="dp-resultados-filtros">
+          <button class="check-pill${dpResFiltroLV?" active":""}" onclick="dpToggleFiltroLV()" style="flex:none;padding-left:14px;padding-right:14px;"><span class="check-circulo"></span>Misma condición</button>
+        </div>
+        <div class="dp-resultados-split-header"><span>${nc(fx.teams.home)}</span><span>${nc(fx.teams.away)}</span></div>
+        <div class="dp-resultados-split">${col(home,fx.teams.home.id)}${col(away,fx.teams.away.id)}</div>
+        ${filas?"":`<p class="partido-liga" style="padding:0.5em 0;">Sin datos disponibles con estos filtros.</p>`}`;
+    }
+
+    // ---------- H2H y Líneas (solo equipos) ----------
+    const NBA_STAT_MERCADOS=[
+      {tipo:"Points", label:"Puntos"}, {tipo:"reb", label:"Rebotes"}, {tipo:"ast", label:"Asistencias"}, {tipo:"t3", label:"Triples"},
+      {tipo:"rob", label:"Robos"}, {tipo:"tap", label:"Tapas"}, {tipo:"per", label:"Pérdidas"}
+    ];
+    function nbaValorMercado(f, equipoId, mercado){
+      if(mercado==='Points') return f.teams.home.id===equipoId ? f.goals.home : f.goals.away;
+      let e=f._est[nbaIdApi(equipoId)];
+      return e && e[mercado]!==undefined ? e[mercado] : null;
+    }
+    function nbaMercadosConDatos(partidos){
+      let l=NBA_STAT_MERCADOS.filter(m=>partidos.some(f=>nbaValorMercado(f,f.teams.home.id,m.tipo)!==null && nbaValorMercado(f,f.teams.away.id,m.tipo)!==null));
+      return l.length?l:[NBA_STAT_MERCADOS[0]];
+    }
+    const NBA_CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+    function nbaCabeceraLinea(linea, arriba, total, paso, texto){
+      let pct=Math.round(arriba/total*100), col=pct>=50?"var(--menta-ink)":"#FF8A9C";
+      return `<div class="ln-cabecera"><div class="ln-stepper">
+          <button onclick="${paso}(-1)" aria-label="Bajar línea">−</button>
+          <div><div class="ln-lbl">LÍNEA</div><div class="ln-linea-val">+${lnFmt(linea)}</div></div>
+          <button onclick="${paso}(1)" aria-label="Subir línea">+</button></div>
+        <div class="ln-acierto"><div><b style="color:${col};">${arriba}</b><span> / ${total}</span></div><small>${texto} · <b style="color:${col};">${pct}%</b></small></div></div>`;
+    }
+    function nbaResumenSerie(valores, linea){
+      let prom=valores.reduce((a,b)=>a+b,0)/valores.length;
+      return `<div class="ln-stats"><div><div class="ln-lbl">PROM.</div><b>${prom.toFixed(1)}</b></div><div><div class="ln-lbl">MÁX</div><b>${Math.max(...valores)}</b></div>
+        <div><div class="ln-lbl">MÍN</div><b>${Math.min(...valores)}</b></div><div><div class="ln-lbl">RACHA</div><b>${lnRachaHtml(valores, linea)}</b></div></div>`;
+    }
+    function nbaEscalera(titulo, valores, linea, fn){
+      return `<div class="ln-card ln-escalera"><div class="ln-esc-titulo"><b>${titulo}</b><small>tocá una para verla arriba</small></div>${lnEscaleraHtml(valores, linea, fn)}</div>`;
+    }
+
+    function nbaRenderLineas(){
+      let n=dpDatos._nba, fx=dpDatos.fixture, lado=n.lineasEquipo;
+      let propio=lado==='home'?fx.teams.home:fx.teams.away, misma=dpLnCondicion==='misma';
+      let nFiltros=(dpLnContar!=='total'?1:0)+(misma?1:0)+(dpLnCantidad!==10?1:0);
+      let base=n.previa[lado].filter(f=>!misma || (lado==='home'?f.teams.home.id:f.teams.away.id)===propio.id);
+      let mercados=nbaMercadosConDatos(base);
+      if(!mercados.some(m=>m.tipo===n.lineasMercado)) n.lineasMercado=mercados[0].tipo;
+      let mercado=NBA_STAT_MERCADOS.find(m=>m.tipo===n.lineasMercado);
+      let escudo=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="nbaLineasEquipo('${l}')"><img src="${t.logo}" alt=""></button>`;
+      let html=`<div class="ln-top"><div class="ln-eq-switch" role="group" aria-label="Cambiar de equipo">${escudo('home',fx.teams.home)}${escudo('away',fx.teams.away)}</div>
+          <button class="ln-mercado-btn" onclick="dpLnAbrirHoja(true)"><span>${mercado.label}</span>${NBA_CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button></div>
+        <div class="ln-resumen-txt"><b>${propio.name}</b> · ${({favor:"A favor", contra:"En contra", total:"Total del partido"})[dpLnContar]} · <span${misma?' style="color:var(--menta-ink);font-weight:700;"':""}>${misma?(lado==='home'?"Solo de local":"Solo de visitante"):"Todos los partidos"}</span> · Últimos ${dpLnCantidad}</div>`;
+      let serie=base.map(f=>{
+        let esLocal=f.teams.home.id===propio.id, rival=esLocal?f.teams.away:f.teams.home;
+        return {fecha:f.fixture.date, fixtureId:f.fixture.id, rival, liga:f.league.name, esLocal, favor:nbaValorMercado(f,propio.id,mercado.tipo), contra:nbaValorMercado(f,rival.id,mercado.tipo)};
+      }).filter(x=>x.favor!==null && x.contra!==null).slice(0,dpLnCantidad).reverse();
+      setTimeout(()=>lnPintarHoja(dpLnHojaHtml(mercados, serie.length)),0);
+      if(!serie.length) return html+nbaMensaje("No hay datos con estos filtros.");
+      let valores=serie.map(x=>dpLnContar==='favor'?x.favor:(dpLnContar==='contra'?x.contra:x.favor+x.contra));
+      if(dpLnLinea===null) dpLnLinea=lnLineaAuto(valores);
+      let items=serie.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.fecha), onclick:`abrirDetallePartido('${x.fixtureId}', true)`}));
+      return html+`<div class="ln-card">${nbaCabeceraLinea(dpLnLinea, valores.filter(v=>v>dpLnLinea).length, valores.length, 'dpLnPaso', 'por encima')}
+          ${lnBarrasHtml(items, dpLnLinea)}${nbaResumenSerie(valores, dpLnLinea)}</div>
+        ${nbaEscalera("Todas las líneas", valores, dpLnLinea, 'dpLnElegirLinea')}
+        <p class="ln-nota">Más viejo a la izquierda · último partido a la derecha · tocá una barra para abrir el partido</p>
+        <p class="partidos-lista-titulo-eq" style="margin-top:16px;">Partidos considerados</p>
+        <div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, propio, nombreCortoAny)).join("")}</div>`;
+    }
+    function nbaLineasEquipo(l){ dpDatos._nba.lineasEquipo=l; nbaRepintar(); }
+
+    function nbaRenderH2H(){
+      let n=dpDatos._nba, fx=dpDatos.fixture, H=fx.teams.home, V=fx.teams.away;
+      let partidos=n.previa.h2h.filter(f=>!dpH2HFiltroCondicion || f.teams.home.id===H.id).slice(0, dpH2HFiltroUlt5?5:undefined);
+      let mercados=nbaMercadosConDatos(partidos);
+      if(!mercados.some(m=>m.tipo===n.h2hMercado)) n.h2hMercado=mercados[0].tipo;
+      let mercado=NBA_STAT_MERCADOS.find(m=>m.tipo===n.h2hMercado);
+      let nFiltros=(dpH2HFiltroCondicion?1:0)+(dpH2HFiltroUlt5?1:0);
+      let vista=dpH2HVista==="cruce"?"cruce":"mercado";
+      let seg=(v,t)=>`<button class="${vista===v?"on":""}" onclick="dpH2HCambiarVista('${v}')">${t}</button>`;
+      let html=`<div class="h2h-vistas-fila"><div class="h2h-vistas">${seg("mercado","Por mercado")}${seg("cruce","El cruce")}</div></div>`;
+      if(vista==="mercado") html+=`<div class="ln-top"><button class="ln-mercado-btn" onclick="dpH2HAbrirHoja(true)"><span>${mercado.label}</span>${NBA_CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button></div>`;
+      setTimeout(()=>h2hPintarHoja(dpH2HHojaHtml(mercados, partidos.length, false)),0);
+      if(!partidos.length) return html+nbaMensaje("No hay enfrentamientos directos con estos filtros.");
+
+      if(vista==="mercado"){
+        let serie=partidos.slice().reverse().map(f=>({f, local:nbaValorMercado(f,H.id,mercado.tipo), visitante:nbaValorMercado(f,V.id,mercado.tipo)})).filter(x=>x.local!==null && x.visitante!==null);
+        if(!serie.length) return html+nbaMensaje("No hay datos de este mercado en los cruces.");
+        let totales=serie.map(x=>x.local+x.visitante);
+        if(dpH2HLinea===null) dpH2HLinea=lnLineaAuto(totales);
+        let items=serie.map(x=>{ let d=new Date(x.f.fixture.date); return {valor:x.local+x.visitante, partes:[{v:x.local,color:"var(--gold)"},{v:x.visitante,color:"var(--blue)"}],
+          logo:x.f.teams.home.logo, fecha:String(d.getMonth()+1).padStart(2,'0')+"/"+String(d.getFullYear()).slice(2), onclick:`abrirDetallePartido('${x.f.fixture.id}', true)`}; });
+        let prom=(nom,vals,col)=>`<div><div class="ln-lbl">${nom.toUpperCase()}</div><b${col?` style="color:${col};"`:""}>${dpPromedio(vals).toFixed(1)}</b></div>`;
+        return html+`<div class="ln-card">${nbaCabeceraLinea(dpH2HLinea, totales.filter(v=>v>dpH2HLinea).length, totales.length, 'dpH2HPaso', 'cruces por encima')}
+            ${lnBarrasHtml(items, dpH2HLinea, {alto:150})}
+            <div class="ln-leyenda"><span><i style="background:var(--gold);"></i>${H.name}</span><span><i style="background:var(--blue);"></i>${V.name}</span><span>Escudo = quién fue local</span></div>
+            <div class="ln-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">${prom(H.name,serie.map(x=>x.local),"var(--gold)")}${prom(V.name,serie.map(x=>x.visitante),"var(--blue)")}${prom("Total",totales)}</div></div>
+          ${nbaEscalera("Todas las líneas (total)", totales, dpH2HLinea, 'dpH2HElegirLinea')}`;
+      }
+
+      let rec=dpH2HRecord(partidos, fx);
+      html+=`<div class="h2h-rec"><img src="${H.logo}" alt=""><div class="h2h-rec-barra">${rec.vLocal?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} V</div>`:""}${rec.vVisitante?`<div class="vis" style="flex:${rec.vVisitante};">${rec.vVisitante} V</div>`:""}</div><img src="${V.logo}" alt=""></div>`;
+      let crono=partidos.slice().reverse(), IC=t=>`<span style="font-family:var(--font-display);font-size:10.5px;font-weight:800;">${t}</span>`;
+      html+=`<div class="ln-card h2h-kpis">${[
+        h2hKpiFilaHtml(crono, IC("≤5"), "Partido cerrado (5 pts o menos)", f=>Math.abs(f.goals.home-f.goals.away)<=5),
+        h2hKpiFilaHtml(crono, IC("110"), "Los dos anotan 110 o más", f=>f.goals.home>=110 && f.goals.away>=110),
+        h2hKpiFilaHtml(crono, IC("L"), "Ganó el que jugaba de local", f=>f.goals.home>f.goals.away),
+        h2hKpiFilaHtml(crono, IC("OT"), "Hubo tiempo extra", f=>f._periodos?f._periodos>4:null)
+      ].join("")}</div>
+      <p class="partidos-lista-titulo-eq" style="margin-top:16px;">Enfrentamientos</p>
+      <div class="h2h-tabla-partidos">${partidos.map(f=>h2hFilaPartidoHtml(f, (ff,id)=>nbaValorMercado(ff,id,'Points'), nombreCortoAny)).join("")}</div>`;
+      return html;
+    }
+
+    // ---------- Jugadores (antes del partido): un jugador contra una línea ----------
+    // partidos del plantel: [id, inicio, rival, esLocal, min, pts, reb, ast, triples], del más viejo al más nuevo
+    const NBA_JUG_MERCADOS=[["pts","Puntos"],["reb","Rebotes"],["ast","Asist."],["t3","Triples"],["pra","P+R+A"]];
+    const NBA_JUG_VALOR={pts:p=>p[5], reb:p=>p[6], ast:p=>p[7], t3:p=>p[8], pra:p=>p[5]+p[6]+p[7]};
+    function nbaRenderJugadores(){
+      let n=dpDatos._nba, fx=dpDatos.fixture, lado=n.jugEquipo, plantel=n.previa.plantel[lado];
+      let escudo=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="nbaJugEquipo('${l}')"><img src="${t.logo}" alt=""></button>`;
+      let sw=`<div class="ln-eq-switch nba-jug-eq" role="group" aria-label="Cambiar de equipo">${escudo('home',fx.teams.home)}${escudo('away',fx.teams.away)}</div>`;
+      if(!plantel.length) return sw+nbaMensaje("No hay partidos anteriores de este plantel.");
+      let j=plantel.find(x=>x.id===n.jugId[lado])||plantel[0];
+      let html=`<div class="nba-jug-top">${sw}<div class="nba-jug-tira" id="nbaJugTira">${plantel.map(x=>`<button class="${x===j?"on":""}" onclick="nbaJugElegir(${x.id})">${nbaFoto(x)}<span>${nbaApellido(x.nombre)}</span></button>`).join("")}</div></div>
+        <div class="nba-jug-merc">${NBA_JUG_MERCADOS.map(([k,t])=>`<button class="${k===n.jugMercado?"on":""}" onclick="nbaJugMercado('${k}')">${t}</button>`).join("")}</div>`;
+      let valores=j.partidos.map(NBA_JUG_VALOR[n.jugMercado]);
+      if(n.jugLinea===null) n.jugLinea=lnLineaAuto(valores);
+      let items=j.partidos.map((p,i)=>({valor:valores[i], fecha:lnFechaCorta(p[1]), onclick:`abrirDetallePartido('basquet-${p[0]}', true)`,
+        logo:`https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${((n.previa.equipos[p[2]]||{}).abr||"").toLowerCase()}.png`}));
+      return html+`<div class="ln-card">${nbaCabeceraLinea(n.jugLinea, valores.filter(v=>v>n.jugLinea).length, valores.length, 'nbaJugPaso', 'por encima')}
+          ${lnBarrasHtml(items, n.jugLinea, {alto:130})}${nbaResumenSerie(valores, n.jugLinea)}</div>
+        ${nbaEscalera("Todas las líneas", valores, n.jugLinea, 'nbaJugLinea')}
+        <p class="ln-nota">${j.nombre}: ${j.partidos.length===1?"último partido que jugó":`últimos ${j.partidos.length} partidos que jugó`} (${String(j.min).replace('.',',')} min de promedio)${j.sin_jugar?` · no jugó ${j.sin_jugar===1?"el último":`los últimos ${j.sin_jugar}`} de ${(lado==='home'?fx.teams.home:fx.teams.away).name}`:""}</p>`;
+    }
+    function nbaJugRepintar(conservar){
+      let t=document.getElementById("nbaJugTira"), x=conservar&&t?t.scrollLeft:0;
+      nbaRepintar();
+      t=document.getElementById("nbaJugTira"); if(t) t.scrollLeft=x;
+    }
+    function nbaJugEquipo(l){ let n=dpDatos._nba; n.jugEquipo=l; n.jugLinea=null; nbaJugRepintar(false); }
+    function nbaJugElegir(id){ let n=dpDatos._nba; n.jugId[n.jugEquipo]=id; n.jugLinea=null; nbaJugRepintar(true); }
+    function nbaJugMercado(k){ let n=dpDatos._nba; n.jugMercado=k; n.jugLinea=null; nbaJugRepintar(true); }
+    function nbaJugPaso(d){ let n=dpDatos._nba; n.jugLinea=Math.max(0.5, n.jugLinea+d); nbaJugRepintar(true); }
+    function nbaJugLinea(l){ dpDatos._nba.jugLinea=Number(l); nbaJugRepintar(true); }
+
     function filaPartido(f){
       let idx=partidosDia.lista.indexOf(f);
       let estado=f.fixture.status.short;
@@ -12765,7 +13353,9 @@
             }
             ${conLineaDetalle?`<div class="fp-detalle">${arbitro?ICONO_SILBATO+arbitro:""}</div>`:""}
           </div>
-          ${!finalizado
+          ${!finalizado && f._deporte==='basquet'
+            ? `<div class="fp-conector"></div><div class="fp-accion"></div>` /* NBA: todavía sin carga de apuestas */
+            : !finalizado
             ? `<div class="fp-conector"></div><button class="fp-accion fp-accion-mas" onclick="elegirPartidoDesdeExplorador('${f.fixture.id}')" aria-label="Agregar apuesta">${ICONO_MAS}</button>`
             : `<div class="fp-conector"></div><div class="fp-accion fp-accion-ft">${esPenales?"PEN":"FT"}</div>`
           }
@@ -12778,7 +13368,7 @@
     function barraLiga(g){
       // Tocar la barra abre la ficha de la liga (solo fútbol; sin ícono extra, a pedido).
       let idLiga = g.id || g.ligaId; // por liga (agruparPorLiga) o por horario (bloqueHorario)
-      let clickLiga = (g.deporte!=='americano' && idLiga && !esNombreAmistoso(g.nombre)) ? ` onclick="abrirFichaLiga(${idLiga})" style="cursor:pointer;"` : "";
+      let clickLiga = (g.deporte!=='americano' && g.deporte!=='basquet' && idLiga && !esNombreAmistoso(g.nombre)) ? ` onclick="abrirFichaLiga(${idLiga})" style="cursor:pointer;"` : "";
       return `<div class="liga-barra"${clickLiga}>${g.flag?`<img src="${g.flag}" class="liga-bandera" alt="">`:(g.logo?`<img src="${g.logo}" class="liga-bandera" alt="">`:`<span class="liga-bandera-icono">${iconoLigaSinBandera(g.nombre)}</span>`)}<span class="liga-barra-texto"><span class="liga-barra-nombre">${g.nombre}</span>${g.pais && g.pais!=='World'?`<span class="liga-barra-pais">${traducirPais(g.pais)}</span>`:""}</span><span class="liga-barra-deporte">${iconoDeporte(g.deporte)}</span></div>`;
     }
 
@@ -12850,8 +13440,8 @@
     // y el mismo orden (horario global o por liga). Los botones de deporte solo deciden qué
     // partidos entran en la lista — no hay un layout por deporte.
     function htmlListadoPartidos(){
-      let futbolOn=deportesActivos.has('futbol'), americanoOn=deportesActivos.has('americano');
-      if(!futbolOn && !americanoOn) return `<p class="partido-liga">Elegí al menos un deporte.</p>`;
+      let futbolOn=deportesActivos.has('futbol'), americanoOn=deportesActivos.has('americano'), basquetOn=deportesActivos.has('basquet');
+      if(!futbolOn && !americanoOn && !basquetOn) return `<p class="partido-liga">Elegí al menos un deporte.</p>`;
 
       if(vistaPartidos==='envivo'){
         // Mismos filtros que el resto de Games: deportes, países ocultos, "Principales" y orden.
@@ -12869,7 +13459,8 @@
       // "Cargando" solo mientras no hay nada para mostrar: si un deporte ya llegó, no lo
       // tapamos esperando al otro.
       let primeraCargaPendiente=(futbolOn && partidosDia.cargando && !partidosDia.cargado)
-        || (americanoOn && partidosDiaAmericano.cargando && !partidosDiaAmericano.cargado);
+        || (americanoOn && partidosDiaAmericano.cargando && !partidosDiaAmericano.cargado)
+        || (basquetOn && partidosDiaBasquet.cargando && !partidosDiaBasquet.cargado);
       if(!lista.length && primeraCargaPendiente) return `<p class="partido-liga">Cargando partidos…</p>`;
 
       // El error de fútbol se muestra arriba del listado, sin esconder los otros deportes.
@@ -14053,6 +14644,7 @@
     }
 
     async function abrirPantallaEquipo(teamId){
+      if(String(teamId).startsWith('basquet-')) return; // NBA todavía no tiene ficha de equipo
       if(String(teamId).startsWith('americano-')) return abrirPantallaEquipoAmericano(teamId);
       document.getElementById("overlayEquipo").style.display="flex";
       equipoActual={id:teamId, _deporte:'futbol'};
@@ -16010,7 +16602,7 @@
     const DEPORTES_LIGAS=[
       {id:'futbol', nombre:'Fútbol', icono:ICONO_DEPORTE_FUTBOL, activo:true},
       {id:'americano', nombre:'Fútbol Americano', icono:ICONO_DEPORTE_AMERICANO, activo:true},
-      {id:'basquet', nombre:'Básquet', icono:ICONO_DEPORTE_BASQUET, activo:false},
+      {id:'basquet', nombre:'Básquet', icono:ICONO_DEPORTE_BASQUET, activo:true},
       {id:'tenis', nombre:'Tenis', icono:ICONO_DEPORTE_TENIS, activo:false},
       {id:'beisbol', nombre:'Béisbol', icono:ICONO_DEPORTE_BEISBOL, activo:false}
     ];
@@ -16061,7 +16653,10 @@
           }]
         }];
       }
-      return []; // deportes todavía sin datos (básquet, tenis, béisbol)
+      if(deporteId==='basquet'){
+        return [{region:'Básquet', paises:[{pais:'Estados Unidos', flag:'https://media.api-sports.io/flags/us.svg', competiciones:[{id:LIGA_NBA_ID, nombre:'NBA'}]}]}];
+      }
+      return []; // deportes todavía sin datos (tenis, béisbol)
     }
 
     async function abrirSelectorLigas(){
@@ -16493,7 +17088,7 @@
     function toggleFavorita(id){
       // Fútbol usa ids numéricos; fútbol americano usa ids de texto ("americano-1") para no
       // chocar con los de fútbol — forzar todo a número rompía esos ("americano-1" -> NaN).
-      if(!(typeof id==='string' && id.startsWith('americano-'))) id=Number(id);
+      if(!(typeof id==='string' && /^(americano|basquet)-/.test(id))) id=Number(id);
       if(ligasFavoritas.has(id)) ligasFavoritas.delete(id); else ligasFavoritas.add(id);
       guardarEstado();
       renderSelectorLigas(); // solo repinta las ligas del país abierto — el orden de países no se toca acá
@@ -20891,11 +21486,11 @@
         let pp=localStorage.getItem('rt_partidos');
         if(pp) partidosSeguidos=JSON.parse(pp)||{};
         let lf=localStorage.getItem('rt_ligas_favoritas');
-        if(lf) ligasFavoritas=new Set(JSON.parse(lf).map(v => (typeof v==='string' && v.startsWith('americano-')) ? v : Number(v)));
+        if(lf) ligasFavoritas=new Set(JSON.parse(lf).map(v => (typeof v==='string' && /^(americano|basquet)-/.test(v)) ? v : Number(v)));
         let pf=localStorage.getItem('rt_partidos_favoritos');
         if(pf) partidosFavoritos=new Set(JSON.parse(pf).map(String));
         let ep=localStorage.getItem('rt_equipos_preferidos');
-        if(ep) equiposPreferidos=new Set(JSON.parse(ep).map(v => (typeof v==='string' && v.startsWith('americano-')) ? v : Number(v)));
+        if(ep) equiposPreferidos=new Set(JSON.parse(ep).map(v => (typeof v==='string' && /^(americano|basquet)-/.test(v)) ? v : Number(v)));
         let epi=localStorage.getItem('rt_equipos_preferidos_info');
         if(epi) equiposPreferidosInfo=JSON.parse(epi)||{};
         let at=localStorage.getItem('rt_admin_tipster');

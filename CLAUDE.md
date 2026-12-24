@@ -68,3 +68,9 @@ comportamiento de producción.
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Cuando se agrega, borra o cambia un diagnóstico, actualizar el inventario de este archivo
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
+- NBA (24/12/2026): no usa API-Football. `netlify/functions/nba.js` (+ `lib/nba-comun.js`) lee en vivo
+  de ESPN (fuente pública no oficial) y el historial 2009-10 → hoy del proyecto de Supabase
+  `followbets-datos` (función `nba_previa`, solo lectura; se actualiza sola a las 11 y 15 h). Ids con
+  prefijo `basquet-`; en `index.html` todo lo propio empieza con `nba` (bloque "NBA (básquet)").
+  Las URLs de `nba` van SIN `&_=Date.now()`: la copia compartida del CDN depende de eso.
+  Falta: carga de apuestas, ficha de equipo/jugador y buscador para NBA.
