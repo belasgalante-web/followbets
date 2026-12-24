@@ -20,6 +20,15 @@
 // dispositivos (el del propio admin, para no inflar las métricas con su uso). Por eso el
 // resumen guarda los conteos POR DISPOSITIVO (v3), no solo el total.
 //
+// v4 (24/12/2026, rediseño): el resumen de cada día suma la hora de cada apertura (horas),
+// la vista de Picks, los partidos abiertos por deporte y liga, lo elegido en el buscador y,
+// de cada apertura, país, provincia, app instalada o navegador, tipo de equipo y de dónde
+// llegó. Se guarda en otra clave ("resumen4:<fecha>") para no pisar los "resumen:" que lee la
+// versión anterior (los Blobs son los mismos en la vista previa y en producción). Como rehacer
+// todos los días viejos puede tardar, hay un tope de tiempo: los días que no llegan a
+// rehacerse usan el resumen anterior (sin horas) y la respuesta trae "incompleto": true; la
+// próxima consulta sigue desde ahí.
+//
 // Uso: ?pin=<TIPSTER_PIN>   (opcional &recalcular=1 para rehacer los resúmenes guardados,
 //      &excluir=<ids separados por coma>)
 
@@ -31,6 +40,7 @@ const TZ = "America/Argentina/Buenos_Aires";
 const TRACKEO_DESDE = "2026-10-01";
 const MAX_DIAS = 400;
 const TAMANO_LOTE = 40;
+const TOPE_MS = 7000; // tiempo máximo para rehacer resúmenes viejos en una consulta
 
 // Nombres legibles — los ids internos no son lo que querés ver en un reporte.
 const NOMBRES_TAB = { partidos: "Games", mercados: "Bets", tipster: "Picks", bank: "Bank", stats: "Ranks" };
@@ -39,6 +49,7 @@ const NOMBRES_SUBTAB = {
   h2h: "H2H", lineas: "Líneas", resultados: "Resultados", arbitro: "Árbitro",
   posiciones: "Posiciones", predictor: "Predictor de Líneas", jugadores: "Jugadores"
 };
+const NOMBRES_PICKS = { mis: "Tipsters", seguras: "Líneas bankers" };
 const NOMBRES_EQUIPO_TAB = {
   fixture: "Fixture", posiciones: "Posiciones", plantel: "Plantel", roster: "Roster", estadisticas: "Estadísticas"
 };
@@ -58,7 +69,14 @@ async function porLotes(items, fn) {
   return out;
 }
 
+// Hora (0-23, zona Argentina) de un evento.
+function horaArgentina(ts) {
+  const h = Number(new Date(ts).toLocaleString("en-US", { timeZone: TZ, hour: "2-digit", hourCycle: "h23" }));
+  return Number.isFinite(h) ? h : null;
+}
+
 // Resumen crudo de un día (ids internos y de dispositivo tal cual, para poder guardarlo).
+// Todo contado POR DISPOSITIVO ({ valor: { id: veces } }), así se puede excluir uno después.
 async function resumirDia(store, fecha) {
   const claves = [];
   let cursor;
@@ -69,19 +87,34 @@ async function resumirDia(store, fecha) {
   } while (cursor);
 
   const eventos = await porLotes(claves, k => store.get(k, { type: "json" }).catch(() => null));
-  // Todo contado POR DISPOSITIVO ({ id: veces }), así se puede excluir uno después.
-  const r = { v: 3, fecha, visitas: {}, dispositivos: [], tab: {}, partido: {}, equipo: {} };
+  const r = { v: 4, fecha, visitas: {}, dispositivos: [], tab: {}, partido: {}, equipo: {}, picks: {},
+    partidos: {}, busqueda: {}, horas: {}, pais: {}, region: {}, modo: {}, so: {}, origen: {} };
   const disp = new Set();
-  const grupos = { tab: r.tab, "partido-tab": r.partido, "equipo-tab": r.equipo };
+  const grupos = { tab: r.tab, "partido-tab": r.partido, "equipo-tab": r.equipo, "picks-vista": r.picks,
+    partido: r.partidos, busqueda: r.busqueda };
+  const sumar = (g, valor, d) => {
+    if (!valor) return;
+    if (!g[valor]) g[valor] = {};
+    g[valor][d] = (g[valor][d] || 0) + 1;
+  };
   for (const ev of eventos) {
     if (!ev) continue;
     const d = ev.dispositivo || "sin-id";
     disp.add(d);
-    if (ev.seccion === "app") { r.visitas[d] = (r.visitas[d] || 0) + 1; continue; }
+    if (ev.seccion === "app") {
+      r.visitas[d] = (r.visitas[d] || 0) + 1;
+      const h = horaArgentina(ev.ts);
+      if (h !== null) sumar(r.horas, String(h), d);
+      // Datos de la apertura (solo desde el 24/12/2026; los eventos viejos no los tienen).
+      sumar(r.pais, ev.pais, d);
+      if (ev.pais && ev.region) sumar(r.region, `${ev.pais}|${ev.region}`, d);
+      sumar(r.modo, ev.modo, d);
+      sumar(r.so, ev.so, d);
+      sumar(r.origen, ev.origen, d);
+      continue;
+    }
     const g = grupos[ev.seccion];
-    if (!g || !ev.detalle) continue;
-    if (!g[ev.detalle]) g[ev.detalle] = {};
-    g[ev.detalle][d] = (g[ev.detalle][d] || 0) + 1;
+    if (g) sumar(g, ev.detalle, d);
   }
   r.dispositivos = [...disp];
   return r;
@@ -108,13 +141,20 @@ exports.handler = async function (event) {
   }
   fechas.reverse(); // más viejo primero
 
+  const inicio = Date.now();
+  let incompleto = false;
   const resumenes = await porLotes(fechas, async fecha => {
     if (fecha !== hoy && !recalcular) {
-      const guardado = await store.get(`resumen:${fecha}`, { type: "json" }).catch(() => null);
-      if (guardado && guardado.v === 3) return guardado;
+      const guardado = await store.get(`resumen4:${fecha}`, { type: "json" }).catch(() => null);
+      if (guardado && guardado.v === 4) return guardado;
+      if (Date.now() - inicio > TOPE_MS) {
+        // Sin tiempo para rehacerlo ahora: va el resumen anterior (sin horas ni datos nuevos).
+        const viejo = await store.get(`resumen:${fecha}`, { type: "json" }).catch(() => null);
+        if (viejo && viejo.v === 3) { incompleto = true; return viejo; }
+      }
     }
     const r = await resumirDia(store, fecha);
-    if (fecha !== hoy) await store.setJSON(`resumen:${fecha}`, r).catch(() => {});
+    if (fecha !== hoy) await store.setJSON(`resumen4:${fecha}`, r).catch(() => {});
     return r;
   });
 
@@ -141,10 +181,20 @@ exports.handler = async function (event) {
     dispositivos: r.dispositivos.filter(vale).map(idx),
     tab: traducir(r.tab, NOMBRES_TAB),
     partido: traducir(r.partido, NOMBRES_SUBTAB),
-    equipo: traducir(r.equipo, NOMBRES_EQUIPO_TAB)
+    equipo: traducir(r.equipo, NOMBRES_EQUIPO_TAB),
+    picks: traducir(r.picks, NOMBRES_PICKS),
+    partidos: traducir(r.partidos, {}),
+    busqueda: traducir(r.busqueda, {}),
+    horas: traducir(r.horas, {}),
+    pais: traducir(r.pais, {}),
+    region: traducir(r.region, {}),
+    modo: traducir(r.modo, {}),
+    so: traducir(r.so, {}),
+    origen: traducir(r.origen, {}),
+    v: r.v
   }));
 
-  return respond(200, { hoy, desde: TRACKEO_DESDE, totalDispositivos: indice.size, excluidos: excluir.size, dias });
+  return respond(200, { hoy, desde: TRACKEO_DESDE, desdeNuevos: "2026-12-24", incompleto, totalDispositivos: indice.size, excluidos: excluir.size, dias });
 };
 
 function respond(statusCode, bodyObj) {

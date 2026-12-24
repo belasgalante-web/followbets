@@ -2950,6 +2950,24 @@
     .uso-excluir{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
     .uso-excluir-titulo{ font-size:0.92em; font-weight:600; color:var(--text); }
     .uso-pie{ margin:4px 4px 0; font-size:0.74em; color:var(--text-dim); text-align:center; line-height:1.45; }
+    .uso-chips{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; }
+    .uso-chips::-webkit-scrollbar{ display:none; }
+    .uso-chip{ flex:none; min-height:36px; padding:0 14px; border-radius:999px; border:1px solid var(--border); background:var(--bg-elev1); color:var(--text-dim); font:600 0.86em 'Inter',sans-serif; cursor:pointer; }
+    .uso-chip.on{ background:var(--gold-soft); border-color:var(--gold); color:var(--gold); }
+    .uso-fecha{ min-height:40px; padding:0 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg-elev1); color:var(--text); font:600 0.9em 'Inter',sans-serif; color-scheme:dark; }
+    .uso-barra-btn{ position:relative; }
+    .uso-barra-num{ font-family:var(--font-display); font-size:0.62em; color:var(--text-dim); text-align:center; margin-bottom:2px; }
+    .uso-barra.uso-barra-nuevos{ background:var(--green); }
+    .uso-barra.uso-barra-volvieron{ background:#2B5C8A; }
+    .uso-barra.uso-barra-nuevos.apagada, .uso-barra.uso-barra-volvieron.apagada{ opacity:0.3; }
+    .uso-grafico-chico{ height:70px; }
+    .uso-leyenda{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+    .uso-rank-sec{ font-size:0.72em; color:var(--text-dim); white-space:nowrap; }
+    .uso-mas{ margin-top:12px; min-height:32px; padding:0 12px; border-radius:999px; border:1px solid #3A4654; background:transparent; color:var(--gold); font:600 0.8em 'Inter',sans-serif; cursor:pointer; }
+    .uso-sub{ margin:14px 0 -4px; font-size:0.72em; font-weight:600; letter-spacing:0.6px; text-transform:uppercase; color:var(--text-dim); }
+    .uso-ret{ display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+    .uso-ret-fila{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:0.9em; color:var(--text); }
+    .uso-ret-fila strong{ font-family:var(--font-display); font-size:1.1em; }
 
 
     /* ---------- Ficha de liga ---------- */
@@ -4433,7 +4451,7 @@
     <div class="borrar-datos-header">
       <div class="equipo-volver" onclick="cerrarEstadisticasUso()">← Volver</div>
       <div class="borrar-datos-titulo">Estadísticas de uso</div>
-      <p class="borrar-datos-subtitulo">Visitas, solapas y pestañas, de forma anónima (solo dispositivos, sin nombres).</p>
+      <p class="borrar-datos-subtitulo">Uso de la app, de forma anónima (solo dispositivos, sin nombres).</p>
     </div>
     <div id="estadisticasUsoControles"></div>
     <div class="borrar-datos-scroll" id="estadisticasUsoContenido"></div>
@@ -4670,12 +4688,54 @@
     function trackeoExcluido(){
       try{ return localStorage.getItem('rt_trackeo_excluido')==='1'; }catch(e){ return false; }
     }
-    function trackearEvento(seccion, detalle){
+    function trackearEvento(seccion, detalle, extra){
       if(trackeoExcluido()) return;
       try{
-        let qs=new URLSearchParams({seccion:seccion||'', detalle:detalle||'', dispositivo:idDispositivoTrackeo()});
+        let qs=new URLSearchParams({seccion:seccion||'', detalle:detalle||'', dispositivo:idDispositivoTrackeo(), ...(extra||{})});
         fetch(`${FUNCION_TRACKEO}?${qs.toString()}`, {method:"GET", keepalive:true, cache:"no-store"}).catch(()=>{});
       }catch(e){ /* nunca debe romper la app */ }
+    }
+    // Datos de la apertura para "Estadísticas de uso" (24/12/2026): si es la app instalada en la
+    // pantalla de inicio o el navegador, qué tipo de equipo y de dónde llegó. Nada personal.
+    function trackeoDatosApertura(){
+      let modo='navegador', so='Compu', origen='Directo';
+      try{
+        if((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true) modo='instalada';
+        let ua=navigator.userAgent||'';
+        if(/iPhone|iPod/.test(ua)) so='iPhone';
+        else if(/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints>1)) so='iPad';
+        else if(/Android/.test(ua)) so='Android';
+        let q=new URLSearchParams(location.search);
+        let utm=(q.get('utm_source')||q.get('ref')||'').toLowerCase().trim();
+        let ref='';
+        try{ ref=document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; }catch(e){}
+        if(ref===location.hostname) ref='';
+        let fuente=utm||ref;
+        let es=re=>re.test(fuente);
+        if(es(/(^|\.)(x|twitter)\.com$|^t\.co$|^(x|twitter)$/) || /Twitter/i.test(ua)) origen='X';
+        else if(es(/whatsapp|^wa\.me$/)) origen='WhatsApp';
+        else if(es(/instagram/) || /Instagram/.test(ua)) origen='Instagram';
+        else if(es(/facebook|^fb$|^m\.me$/) || /FBAN|FBAV/.test(ua)) origen='Facebook';
+        else if(es(/telegram|^t\.me$/)) origen='Telegram';
+        else if(es(/google/)) origen='Google';
+        else if(fuente) origen=fuente.replace(/^www\./,'').slice(0,30);
+      }catch(e){}
+      return {modo, so, origen};
+    }
+    // Partido abierto (deporte y liga), una sola vez por partido aunque la ficha se repinte.
+    let trackeoUltimoPartido=null;
+    function trackearPartidoAbierto(datos){
+      try{
+        let fx=datos && datos.fixture;
+        if(!fx || !fx.fixture) return;
+        let id=String(fx.fixture.id);
+        if(id===trackeoUltimoPartido) return;
+        trackeoUltimoPartido=id;
+        let liga=(fx.league && fx.league.name) || '';
+        let deporte = datos._deporte==='americano' ? 'Fútbol americano' : datos._deporte==='basquet' ? 'Básquet' : 'Fútbol';
+        if(deporte==='Fútbol' && fx.league && fx.league.country && !/world/i.test(fx.league.country)) liga=`${liga} (${fx.league.country})`;
+        trackearEvento('partido', `${deporte}|${liga}`.slice(0,80));
+      }catch(e){}
     }
 
     let ordenListado="horario";
@@ -8344,6 +8404,7 @@
 
     function renderDetallePartido(){
       if(!dpDatos) return;
+      trackearPartidoAbierto(dpDatos);
       dpAplicarArbitroDesignado(dpDatos);
       let fx=dpDatos.fixture;
       let estado=fx.fixture.status.short;
@@ -13926,6 +13987,7 @@
 
     // Guarda una búsqueda en el historial (más reciente primero, sin duplicados, tope 10).
     function registrarBusqueda(entrada){
+      trackearEvento('busqueda', `${entrada.tipo}|${entrada.nombre||''}`.slice(0,80));
       historialBusquedas=historialBusquedas.filter(h=>!(h.tipo===entrada.tipo && String(h.id)===String(entrada.id)));
       historialBusquedas.unshift(entrada);
       historialBusquedas=historialBusquedas.slice(0,10);
@@ -16821,12 +16883,32 @@
     }
 
     // ---------- Estadísticas de uso (modo admin) ----------
-    // v2 (03/10/2026, mock aprobado por Daniel): Día/Mes × Visitas/Dispositivos, 4 KPIs,
-    // gráfico de barras tocable (filtra todo lo de abajo a ese día/mes) y rankings de solapas
-    // y de pestañas (ficha de partido / ficha de equipo). trackeo-admin.js devuelve un resumen
-    // por día; todo el armado (meses, únicos, nuevos, rankings) se hace acá.
+    // v3 (24/12/2026, rediseño pedido por Daniel): período Hoy / 7 días / 30 días / Año / un día
+    // puntual; dispositivos únicos separados en nuevos y los que volvieron; retención; horario;
+    // solapas y pestañas con dispositivos y aperturas; y, desde el 24/12/2026, dónde están (país,
+    // provincia, continente), cómo entran (app instalada o navegador, tipo de equipo), qué
+    // deportes y ligas abren, de dónde llegan y qué eligen en el buscador.
+    // trackeo-admin.js devuelve un resumen por día; todo el armado se hace acá.
     let usoDatos=null, usoPin=null;
-    let usoPeriodo='dia', usoMetrica='visitas', usoSel=null, usoPestanas='partido';
+    let usoRango='7', usoDiaElegido=null, usoMetrica='disp', usoSel=null, usoPestanas='partido', usoDonde='pais';
+    let usoVerMas=new Set();
+    const USO_MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    const USO_MESES_LARGO=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    // Continente por código de país (ISO). Lo que no está acá cae en "Otros".
+    const USO_CONTINENTES={
+      "Sudamérica":"AR BO BR CL CO EC PY PE UY VE GY SR GF FK",
+      "Norte y Centroamérica":"US CA MX CR HN PA GT SV NI BZ CU DO HT JM PR TT BS BB AW CW",
+      "Europa":"ES IT FR DE GB PT NL BE CH AT IE SE NO DK FI PL CZ SK HU RO BG GR HR SI RS BA ME MK AL UA BY RU LT LV EE IS LU MT CY MD AD MC SM LI GI TR",
+      "Asia":"CN JP KR IN ID TH VN PH MY SG IL AE SA QA KW BH OM JO LB IR IQ PK BD LK NP KZ UZ HK TW",
+      "África":"ZA EG MA DZ TN NG GH KE ET SN CI CM AO",
+      "Oceanía":"AU NZ FJ PG"
+    };
+    const USO_PAIS_A_CONT=(()=>{ let m={}; for(let c in USO_CONTINENTES) USO_CONTINENTES[c].split(' ').forEach(p=>m[p]=c); return m; })();
+    let usoNombresPais=null;
+    function usoNombrePais(cod){
+      try{ if(!usoNombresPais) usoNombresPais=new Intl.DisplayNames(['es'],{type:'region'}); return usoNombresPais.of(cod)||cod; }
+      catch(e){ return cod; }
+    }
 
     function abrirEstadisticasUso(){
       document.getElementById("overlayEstadisticasUso").style.display="flex";
@@ -16853,171 +16935,294 @@
         usoPin=pin;
         usoDatos=await resp.json();
         usoSel=null;
+        if(!usoDiaElegido) usoDiaElegido=usoDatos.hoy;
         renderEstadisticasUso();
       }catch(e){
         cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudo conectar con el servidor.</p>`;
       }
     }
 
-    function usoSetPeriodo(p){ usoPeriodo=p; usoSel=null; renderEstadisticasUso(); }
+    function usoSetRango(r){ usoRango=r; usoSel=null; renderEstadisticasUso(); }
+    function usoSetDia(f){ if(f){ usoDiaElegido=f; usoSel=null; renderEstadisticasUso(); } }
     function usoSetMetrica(m){ usoMetrica=m; renderEstadisticasUso(); }
     function usoSetPestanas(t){ usoPestanas=t; renderEstadisticasUso(); }
+    function usoSetDonde(t){ usoDonde=t; renderEstadisticasUso(); }
     function usoElegirBarra(i){ usoSel = usoSel===i ? null : i; renderEstadisticasUso(); }
+    function usoToggleVerMas(k){ usoVerMas.has(k) ? usoVerMas.delete(k) : usoVerMas.add(k); renderEstadisticasUso(); }
     function usoToggleExcluir(){
       try{ localStorage.setItem('rt_trackeo_excluido', trackeoExcluido() ? '0' : '1'); }catch(e){}
       cargarEstadisticasUso();
     }
 
-    // Arma los "baldes" del gráfico: 30 días o 12 meses, terminando hoy. Cada balde = lista de
-    // resúmenes diarios (vacía si ese día/mes no tiene datos).
-    function usoBaldes(){
-      const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-      const MESES_LARGO=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-      let porFecha=new Map(usoDatos.dias.map(d=>[d.fecha,d]));
-      let [ay,am,ad]=usoDatos.hoy.split('-').map(Number);
-      let baldes=[];
-      if(usoPeriodo==='dia'){
-        for(let i=29;i>=0;i--){
-          let f=new Date(ay,am-1,ad-i);
-          let clave=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-${String(f.getDate()).padStart(2,'0')}`;
-          baldes.push({corto:`${String(f.getDate()).padStart(2,'0')}/${String(f.getMonth()+1).padStart(2,'0')}`,
-            largo:`${f.getDate()} ${MESES[f.getMonth()]}${i===0?' (hoy)':''}`, dias:porFecha.has(clave)?[porFecha.get(clave)]:[]});
-        }
-      } else {
-        for(let i=11;i>=0;i--){
-          let f=new Date(ay,am-1-i,1);
-          let pref=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-`;
-          baldes.push({corto:`${MESES[f.getMonth()]} ${String(f.getFullYear()).slice(2)}`,
-            largo:`${MESES_LARGO[f.getMonth()]} ${f.getFullYear()}${i===0?' (en curso)':''}`,
-            dias:usoDatos.dias.filter(d=>d.fecha.startsWith(pref))});
-        }
+    function usoFecha(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function usoMasDias(f, n){ let [y,m,d]=f.split('-').map(Number); return usoFecha(new Date(y,m-1,d+n)); }
+    function usoDiaTxt(f){ let [y,m,d]=f.split('-').map(Number); return `${d} ${USO_MESES[m-1]}`; }
+    function usoCorto(f){ let [y,m,d]=f.split('-'); return `${d}/${m}`; }
+    function usoEsc(t){ return String(t==null?'':t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    // El período elegido: sus días, los del período anterior (para comparar), las barras del
+    // gráfico y si el gráfico va por hora (un solo día) o por día/mes.
+    function usoPeriodo(){
+      let hoy=usoDatos.hoy;
+      let rango=(n,fin)=>{ let out=[]; for(let i=n-1;i>=0;i--) out.push(usoMasDias(fin,-i)); return out; };
+      if(usoRango==='hoy' || usoRango==='dia'){
+        let f = usoRango==='hoy' ? hoy : (usoDiaElegido||hoy);
+        return {fechas:[f], previas:[usoMasDias(f,-1)], porHora:true,
+          titulo: usoRango==='hoy' ? 'hoy' : usoDiaTxt(f)+(f===hoy?' (hoy)':''),
+          vsTxt: usoRango==='hoy' ? 'vs ayer' : 'vs día anterior'};
       }
-      return baldes;
+      if(usoRango==='anio'){
+        let [ay,am]=hoy.split('-').map(Number);
+        let baldes=[];
+        for(let i=11;i>=0;i--){
+          let ini=new Date(ay,am-1-i,1), fechas=[];
+          for(let d=new Date(ini); d.getMonth()===ini.getMonth(); d.setDate(d.getDate()+1)){ let f=usoFecha(d); if(f<=hoy) fechas.push(f); }
+          baldes.push({corto:`${USO_MESES[ini.getMonth()]}`, largo:`${USO_MESES_LARGO[ini.getMonth()]} ${ini.getFullYear()}${i===0?' (en curso)':''}`, fechas});
+        }
+        return {fechas:baldes.flatMap(b=>b.fechas), previas:[], baldes, porHora:false, titulo:'últimos 12 meses', vsTxt:''};
+      }
+      let n = usoRango==='30' ? 30 : 7;
+      let fechas=rango(n,hoy);
+      let baldes=fechas.map(f=>({corto:usoCorto(f), largo:usoDiaTxt(f)+(f===hoy?' (hoy)':''), fechas:[f]}));
+      return {fechas, previas:rango(n,usoMasDias(hoy,-n)), baldes, porHora:false,
+        titulo:`últimos ${n} días`, vsTxt:`vs ${n} días anteriores`};
     }
 
-    function usoAgregar(dias){
-      let vis=0, devs=new Set();
-      dias.forEach(d=>{ vis+=d.visitas; d.dispositivos.forEach(x=>devs.add(x)); });
-      return {vis, devs};
-    }
-
-    // Ranking de un grupo ("tab", "partido" o "equipo") sobre un conjunto de días.
-    function usoRanking(dias, grupo, totalDevs){
+    // Ranking de un grupo sobre un conjunto de días. "nombreDe" junta claves (ej. país → continente).
+    function usoRanking(dias, grupo, base, nombreDe){
       let mapa=new Map();
       dias.forEach(d=>{
-        Object.entries(d[grupo]||{}).forEach(([nombre,x])=>{
+        Object.entries(d[grupo]||{}).forEach(([clave,x])=>{
+          let nombre=nombreDe ? nombreDe(clave) : clave;
           if(!mapa.has(nombre)) mapa.set(nombre,{nombre, n:0, d:new Set()});
           let it=mapa.get(nombre); it.n+=x.n; x.d.forEach(i=>it.d.add(i));
         });
       });
-      let filas=[...mapa.values()].map(f=>({nombre:f.nombre, vis:f.n, dis:f.d.size}));
+      let filas=[...mapa.values()].map(f=>({nombre:f.nombre, vis:f.n, dis:f.d.size, set:f.d}));
       let clave=usoMetrica==='visitas'?'vis':'dis';
       filas.sort((a,b)=>b[clave]-a[clave] || a.nombre.localeCompare(b.nombre,'es'));
       let max=filas.length?Math.max(1,filas[0][clave]):1;
       let suma=filas.reduce((s,f)=>s+f.vis,0)||1;
+      if(base==null){ let u=new Set(); filas.forEach(f=>f.set.forEach(i=>u.add(i))); base=u.size; }
       return filas.map((f,i)=>({pos:i+1, nombre:f.nombre, valor:f[clave],
-        pct: usoMetrica==='visitas' ? Math.round(f.vis/suma*100) : Math.round(f.dis/Math.max(1,totalDevs)*100),
+        sec: usoMetrica==='visitas' ? `${f.dis} disp.` : `${f.vis} ${f.vis===1?'vez':'veces'}`,
+        pct: usoMetrica==='visitas' ? Math.round(f.vis/suma*100) : Math.round(f.dis/Math.max(1,base)*100),
         ancho: Math.round(f[clave]/max*100)}));
     }
 
-    function usoRankingHtml(filas, color){
+    function usoRankingHtml(filas, color, clave, tope){
       if(!filas.length) return `<p class="partido-liga" style="padding:0.4em 0 0;">Sin datos en este período.</p>`;
-      return `<div class="uso-ranking">${filas.map(r=>`
+      let abierto=!tope || usoVerMas.has(clave);
+      let vis=abierto ? filas : filas.slice(0,tope);
+      return `<div class="uso-ranking">${vis.map(r=>`
         <div class="uso-rank-fila">
           <div class="uso-rank-linea">
             <span class="uso-rank-pos">${r.pos}</span>
-            <span class="uso-rank-nombre">${r.nombre}</span>
+            <span class="uso-rank-nombre">${usoEsc(r.nombre)}</span>
+            <span class="uso-rank-sec">${r.sec}</span>
             <span class="uso-rank-valor">${r.valor}</span>
             <span class="uso-rank-pct">${r.pct}%</span>
           </div>
           <div class="uso-rank-riel"><div style="width:${r.ancho}%; background:${color};"></div></div>
-        </div>`).join("")}</div>`;
+        </div>`).join("")}</div>
+        ${tope && filas.length>tope ? `<button class="uso-mas" onclick="usoToggleVerMas('${clave}')">${abierto?'Ver menos':`Ver todos (${filas.length})`}</button>`:''}`;
+    }
+
+    // 24 barritas por hora (0 a 23 h) de un conjunto de días.
+    function usoPorHora(dias){
+      let vals=[];
+      for(let h=0;h<24;h++){
+        let n=0, s=new Set();
+        dias.forEach(d=>{ let x=(d.horas||{})[String(h)]; if(x){ n+=x.n; x.d.forEach(i=>s.add(i)); } });
+        vals.push(usoMetrica==='visitas' ? n : s.size);
+      }
+      return vals;
     }
 
     function renderEstadisticasUso(){
       if(!usoDatos) return;
-      let baldes=usoBaldes();
-      if(usoSel!==null && !baldes[usoSel]) usoSel=null;
+      let per=usoPeriodo();
+      let porFecha=new Map(usoDatos.dias.map(d=>[d.fecha,d]));
+      let diasDe=fs=>fs.map(f=>porFecha.get(f)).filter(Boolean);
 
-      // Primer día en que aparece cada dispositivo (para "Nuevos").
-      let primerDia=new Map();
-      usoDatos.dias.forEach(d=>d.dispositivos.forEach(x=>{ if(!primerDia.has(x)) primerDia.set(x,d.fecha); }));
+      // Primer día de cada dispositivo (para "nuevos") y en qué días entró (para retención).
+      let primerDia=new Map(), diasDisp=new Map();
+      usoDatos.dias.forEach(d=>d.dispositivos.forEach(x=>{
+        if(!primerDia.has(x)) primerDia.set(x,d.fecha);
+        if(!diasDisp.has(x)) diasDisp.set(x,new Set());
+        diasDisp.get(x).add(d.fecha);
+      }));
+      let resumir=fs=>{
+        let set=new Set(fs), devs=new Set(), vis=0;
+        diasDe(fs).forEach(d=>{ vis+=d.visitas; d.dispositivos.forEach(x=>devs.add(x)); });
+        let nuevos=[...devs].filter(x=>set.has(primerDia.get(x))).length;
+        return {devs, vis, nuevos, volvieron:devs.size-nuevos};
+      };
 
-      let diasVista = usoSel!==null ? baldes[usoSel].dias : baldes.flatMap(b=>b.dias);
-      let tot=usoAgregar(diasVista);
-      let fechasVista=new Set(diasVista.map(d=>d.fecha));
-      let nuevos=[...tot.devs].filter(x=>fechasVista.has(primerDia.get(x))).length;
-      let rangoTxt = usoSel!==null ? baldes[usoSel].largo : (usoPeriodo==='dia'?'últimos 30 días':'últimos 12 meses');
-
-      let valores=baldes.map(b=>{ let a=usoAgregar(b.dias); return usoMetrica==='visitas'?a.vis:a.devs.size; });
-      let maxV=Math.max(1,...valores);
-      let etiquetaMetrica = usoMetrica==='visitas' ? 'visitas' : 'dispositivos';
+      if(!per.porHora && usoSel!==null && !per.baldes[usoSel]) usoSel=null;
+      if(per.porHora && usoSel!==null && usoSel>23) usoSel=null;
+      let fechasVista = (!per.porHora && usoSel!==null) ? per.baldes[usoSel].fechas : per.fechas;
+      let diasVista=diasDe(fechasVista);
+      let tot=resumir(fechasVista);
+      let prev = (!per.porHora && usoSel!==null) || !per.previas.length ? null : resumir(per.previas);
+      let rangoTxt = (!per.porHora && usoSel!==null) ? per.baldes[usoSel].largo : per.titulo;
 
       let seg=(opciones, actual, fn)=>`<div class="uso-seg">${opciones.map(([v,t])=>
         `<button class="uso-seg-btn${actual===v?' on':''}" onclick="${fn}('${v}')">${t}</button>`).join("")}</div>`;
 
       document.getElementById("estadisticasUsoControles").innerHTML=`
         <div class="uso-controles">
-          <div class="uso-control-fila"><span class="uso-control-label">Ver por</span>${seg([['dia','Día'],['mes','Mes']], usoPeriodo, 'usoSetPeriodo')}</div>
-          <div class="uso-control-fila"><span class="uso-control-label">Medir</span>${seg([['visitas','Visitas'],['disp','Dispositivos']], usoMetrica, 'usoSetMetrica')}</div>
+          <div class="uso-chips">${[['hoy','Hoy'],['7','7 días'],['30','30 días'],['anio','Año'],['dia','Elegir día']].map(([v,t])=>
+            `<button class="uso-chip${usoRango===v?' on':''}" onclick="usoSetRango('${v}')">${t}</button>`).join("")}</div>
+          ${usoRango==='dia'?`<input type="date" class="uso-fecha" min="${usoDatos.desde}" max="${usoDatos.hoy}" value="${usoDiaElegido||usoDatos.hoy}" onchange="usoSetDia(this.value)">`:''}
+          <div class="uso-control-fila"><span class="uso-control-label">Medir</span>${seg([['disp','Dispositivos'],['visitas','Visitas']], usoMetrica, 'usoSetMetrica')}</div>
           <div class="uso-mostrando">
             <span>Mostrando: <strong>${rangoTxt}</strong></span>
-            ${usoSel!==null?`<button class="uso-ver-todo" onclick="usoElegirBarra(${usoSel})">Ver todo ✕</button>`:""}
+            ${(!per.porHora && usoSel!==null)?`<button class="uso-ver-todo" onclick="usoElegirBarra(${usoSel})">Ver todo ✕</button>`:""}
           </div>
         </div>`;
 
-      let kpi=(label, valor, sub, colorSub)=>`
+      let delta=(a,b)=>{
+        if(!prev || !b) return '';
+        let p=Math.round((a-b)/b*100);
+        return `<span class="uso-kpi-sub" style="color:${p>=0?'var(--green)':'var(--red)'};">${p>=0?'+':''}${p}% ${per.vsTxt}</span>`;
+      };
+      let kpi=(label, valor, sub, extra)=>`
         <div class="uso-kpi">
           <span class="uso-kpi-label">${label}</span>
           <span class="uso-kpi-valor">${valor}</span>
-          <span class="uso-kpi-sub"${colorSub?` style="color:${colorSub};"`:""}>${sub}</span>
+          ${extra || `<span class="uso-kpi-sub">${sub}</span>`}
         </div>`;
 
-      let barrasHtml=baldes.map((b,i)=>{
-        let cls = usoSel===null ? '' : (usoSel===i ? ' sel' : ' apagada');
-        let h = valores[i] ? Math.max(3, Math.round(valores[i]/maxV*100)) : 0;
-        return `<button class="uso-barra-btn" onclick="usoElegirBarra(${i})" aria-label="${b.largo}: ${valores[i]} ${etiquetaMetrica}"><div class="uso-barra${cls}" style="height:${h}%;"></div></button>`;
-      }).join("");
+      // --- Gráfico principal ---
+      let grafico='', notaGrafico='';
+      if(per.porHora){
+        let vals=usoPorHora(diasVista), maxV=Math.max(1,...vals);
+        let pico=vals.indexOf(Math.max(...vals));
+        grafico=`<div class="uso-grafico">${vals.map((v,h)=>{
+            let alto=v?Math.max(3,Math.round(v/maxV*100)):0;
+            return `<button class="uso-barra-btn" onclick="usoElegirBarra(${h})" aria-label="${h} h: ${v}"><div class="uso-barra${usoSel===h?' sel':''}" style="height:${alto}%;"></div></button>`;
+          }).join("")}</div>
+          <div class="uso-eje"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>`;
+        notaGrafico = usoSel!==null && usoSel<24
+          ? `${usoSel} a ${usoSel+1} h: <strong>${vals[usoSel]}</strong> ${usoMetrica==='visitas'?'visitas':'dispositivos'}`
+          : (Math.max(...vals)>0 ? `Más uso: <strong>${pico} a ${pico+1} h</strong>. Tocá una barra para ver su número.` : 'Sin datos por hora en este día.');
+      } else {
+        let cols=per.baldes.map(b=>{ let r=resumir(b.fechas); return usoMetrica==='visitas' ? {tot:r.vis, a:r.vis, b:0} : {tot:r.devs.size, a:r.nuevos, b:r.volvieron}; });
+        let conNumero=per.baldes.length<=12;
+        // Con número arriba de cada barra, la más alta llega al 82% para que el número entre.
+        let maxV=Math.max(1,...cols.map(c=>c.tot))/(conNumero?0.82:1);
+        grafico=`<div class="uso-grafico">${cols.map((c,i)=>{
+            let cls = usoSel===null ? '' : (usoSel===i ? ' sel' : ' apagada');
+            let hA=c.a?Math.max(2,Math.round(c.a/maxV*100)):0, hB=c.b?Math.max(2,Math.round(c.b/maxV*100)):0;
+            return `<button class="uso-barra-btn" onclick="usoElegirBarra(${i})" aria-label="${per.baldes[i].largo}: ${c.tot}">
+              ${conNumero && c.tot ? `<span class="uso-barra-num">${c.tot}</span>`:''}
+              ${usoMetrica==='visitas'
+                ? `<div class="uso-barra${cls}" style="height:${hA}%;"></div>`
+                : `<div class="uso-barra uso-barra-volvieron${cls}" style="height:${hB}%;${hA?'border-radius:0;':''}"></div><div class="uso-barra uso-barra-nuevos${cls}" style="height:${hA}%;${hB?'border-radius:0;':''}"></div>`}
+            </button>`;
+          }).join("")}</div>
+          <div class="uso-eje"><span>${per.baldes[0].corto}</span><span>${per.baldes[Math.floor(per.baldes.length/2)].corto}</span><span>${per.baldes[per.baldes.length-1].corto}</span></div>`;
+        notaGrafico = usoMetrica==='visitas' ? 'Tocá una barra para ver solo ese '+(usoRango==='anio'?'mes':'día')+'.'
+          : `<span class="uso-leyenda" style="background:var(--green)"></span>nuevos <span class="uso-leyenda" style="background:#2B5C8A;margin-left:10px;"></span>volvieron · tocá una barra para ver solo ese ${usoRango==='anio'?'mes':'día'}.`;
+      }
+      // En el gráfico por mes, "nuevos" son los que entraron por primera vez ese mes.
+      let tituloGrafico = per.porHora ? `${usoMetrica==='visitas'?'Visitas':'Dispositivos'} por hora`
+        : `${usoMetrica==='visitas'?'Visitas':'Dispositivos'} por ${usoRango==='anio'?'mes':'día'}`;
 
-      let medio=baldes[Math.floor(baldes.length/2)];
-      let columnaTxt = usoMetrica==='visitas' ? 'veces abierta · % del total' : 'dispositivos · % de los únicos';
-      let desdeTxt = usoDatos.desde.split('-').reverse().join('/');
+      // --- Retención: de los que entraron por primera vez en lo que se ve, cuántos volvieron ---
+      let setVista=new Set(fechasVista);
+      let cohorte=[...tot.devs].filter(x=>setVista.has(primerDia.get(x)));
+      let ayer=usoMasDias(usoDatos.hoy,-1), hace7=usoMasDias(usoDatos.hoy,-7);
+      let d1=cohorte.filter(x=>primerDia.get(x)<=ayer), d7=cohorte.filter(x=>primerDia.get(x)<=hace7);
+      let volvioEn=(x,n)=>{ let f0=primerDia.get(x), ds=diasDisp.get(x); for(let i=1;i<=n;i++) if(ds.has(usoMasDias(f0,i))) return true; return false; };
+      let d1ok=d1.filter(x=>volvioEn(x,1)).length, d7ok=d7.filter(x=>volvioEn(x,7)).length;
+      let fieles=[...tot.devs].filter(x=>{ let c=0; diasDisp.get(x).forEach(f=>{ if(setVista.has(f)) c++; }); return c>=3; }).length;
+      let filaRet=(txt, ok, base, nota)=>`<div class="uso-ret-fila"><span>${txt}</span><span><strong>${base?Math.round(ok/base*100)+'%':'–'}</strong> <span class="uso-rank-sec">${base?`${ok} de ${base}`:nota}</span></span></div>`;
+      let retencion=`
+        <div class="uso-card">
+          <div class="uso-card-titulo-fila"><h3 class="uso-card-titulo">Cuántos vuelven</h3><span class="uso-card-aux">de los nuevos</span></div>
+          <div class="uso-ret">
+            ${filaRet('Al día siguiente', d1ok, d1.length, 'todavía no hay datos')}
+            ${filaRet('Dentro de la semana', d7ok, d7.length, 'falta una semana')}
+            ${fechasVista.length>=3?`<div class="uso-ret-fila"><span>Entraron 3 días o más</span><span><strong>${fieles}</strong> <span class="uso-rank-sec">dispositivos</span></span></div>`:''}
+          </div>
+        </div>`;
+
+      // --- Horario (en períodos de varios días; en un día ya lo muestra el gráfico) ---
+      let horario='';
+      if(!per.porHora){
+        let vals=usoPorHora(diasVista), maxV=Math.max(1,...vals), m=Math.max(...vals), pico=vals.indexOf(m);
+        horario=`
+          <div class="uso-card">
+            <div class="uso-card-titulo-fila"><h3 class="uso-card-titulo">Horario de uso</h3><span class="uso-card-aux">${m?`más uso: ${pico} a ${pico+1} h`:''}</span></div>
+            ${m?`<div class="uso-grafico uso-grafico-chico">${vals.map((v,h)=>`<div class="uso-barra-btn" style="cursor:default;"><div class="uso-barra" style="height:${v?Math.max(3,Math.round(v/maxV*100)):0}%;"></div></div>`).join("")}</div>
+            <div class="uso-eje"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>`
+            :`<p class="partido-liga" style="padding:0.4em 0 0;">Sin datos en este período.</p>`}
+          </div>`;
+      }
+
+      let columnaTxt = usoMetrica==='visitas' ? 'veces · % del total' : 'dispositivos · % de los únicos';
+      let tarjeta=(titulo, aux, cuerpo, pie)=>`
+        <div class="uso-card">
+          <div class="uso-card-titulo-fila"><h3 class="uso-card-titulo">${titulo}</h3><span class="uso-card-aux">${aux||''}</span></div>
+          ${cuerpo}
+          ${pie?`<p class="uso-card-nota" style="margin-top:10px;">${pie}</p>`:''}
+        </div>`;
+      let desdeNuevos=(usoDatos.desdeNuevos||'2026-12-24').split('-').reverse().join('/');
+      let notaNuevo=`Se registra desde el ${desdeNuevos}.`;
+      let sub=t=>`<p class="uso-sub">${t}</p>`;
+
+      let nombreRegion=k=>{ let [p,r]=k.split('|'); return `${r} · ${p}`; };
+      let nombreDonde = usoDonde==='pais' ? (k=>usoNombrePais(k)) : usoDonde==='continente' ? (k=>USO_PAIS_A_CONT[k]||'Otros') : nombreRegion;
+      let grupoDonde = usoDonde==='region' ? 'region' : 'pais';
 
       document.getElementById("estadisticasUsoContenido").innerHTML=`
         <div class="uso-kpis">
-          ${kpi('Visitas', tot.vis, 'aperturas de la app')}
-          ${kpi('Dispositivos', tot.devs.size, 'únicos')}
-          ${kpi('Visitas / disp.', tot.devs.size?(tot.vis/tot.devs.size).toFixed(1):'–', 'promedio')}
-          ${kpi('Nuevos', nuevos, 'dispositivos por 1ª vez', 'var(--green)')}
+          ${kpi('Dispositivos', tot.devs.size, 'únicos', prev?delta(tot.devs.size, prev.devs.size)||'<span class="uso-kpi-sub">únicos</span>':'')}
+          ${kpi('Nuevos', tot.nuevos, '', `<span class="uso-kpi-sub" style="color:var(--green);">entraron por 1ª vez</span>`)}
+          ${kpi('Volvieron', tot.volvieron, 'ya habían entrado antes')}
+          ${kpi('Visitas', tot.vis, tot.devs.size?`${(tot.vis/tot.devs.size).toFixed(1).replace('.',',')} por dispositivo`:'aperturas de la app')}
         </div>
 
         <div class="uso-card">
           <div class="uso-card-titulo-fila">
-            <h3 class="uso-card-titulo">${usoMetrica==='visitas'?'Visitas':'Dispositivos únicos'} por ${usoPeriodo==='dia'?'día':'mes'}</h3>
-            <span class="uso-card-aux">máx ${maxV}</span>
+            <h3 class="uso-card-titulo">${tituloGrafico}</h3>
           </div>
-          <p class="uso-card-nota">Tocá una barra para ver solapas y pestañas de ese ${usoPeriodo==='dia'?'día':'mes'}.</p>
-          <div class="uso-grafico">${barrasHtml}</div>
-          <div class="uso-eje"><span>${baldes[0].corto}</span><span>${medio.corto}</span><span>${baldes[baldes.length-1].corto}</span></div>
+          ${grafico}
+          <p class="uso-card-nota" style="margin-top:8px;">${notaGrafico}</p>
         </div>
 
-        <div class="uso-card">
-          <div class="uso-card-titulo-fila">
-            <h3 class="uso-card-titulo">Solapas más usadas</h3>
-            <span class="uso-card-aux">${columnaTxt}</span>
-          </div>
-          ${usoRankingHtml(usoRanking(diasVista,'tab',tot.devs.size), 'var(--gold)')}
-        </div>
+        ${retencion}
+        ${horario}
 
-        <div class="uso-card">
-          <div class="uso-card-titulo-fila">
-            <h3 class="uso-card-titulo">Pestañas más usadas</h3>
-            <span class="uso-card-aux">${columnaTxt}</span>
-          </div>
-          <div style="margin-top:10px;">${seg([['partido','Ficha de partido'],['equipo','Ficha de equipo']], usoPestanas, 'usoSetPestanas')}</div>
-          ${usoRankingHtml(usoRanking(diasVista, usoPestanas, tot.devs.size), 'var(--blue)')}
-          ${usoPestanas==='equipo'?`<p class="uso-card-nota" style="margin-top:10px;">Se registra desde el 03/10/2026.</p>`:""}
-        </div>
+        ${tarjeta('Solapas', columnaTxt, usoRankingHtml(usoRanking(diasVista,'tab',tot.devs.size), 'var(--gold)'))}
+
+        ${tarjeta('Pestañas', columnaTxt,
+          `<div style="margin-top:10px;">${seg([['partido','Partido'],['equipo','Equipo'],['picks','Picks']], usoPestanas, 'usoSetPestanas')}</div>
+          ${usoRankingHtml(usoRanking(diasVista, usoPestanas, tot.devs.size), 'var(--blue)')}`)}
+
+        ${tarjeta('Dónde están', usoMetrica==='visitas'?'visitas · %':'dispositivos · %',
+          `<div style="margin-top:10px;">${seg([['pais','País'],['region','Provincia'],['continente','Continente']], usoDonde, 'usoSetDonde')}</div>
+          ${usoRankingHtml(usoRanking(diasVista, grupoDonde, null, nombreDonde), 'var(--menta)', 'donde-'+usoDonde, 6)}`,
+          notaNuevo+' Sale de la conexión: el país es confiable y la provincia, aproximada.')}
+
+        ${tarjeta('Cómo entran', usoMetrica==='visitas'?'visitas · %':'dispositivos · %',
+          sub('App o navegador')+usoRankingHtml(usoRanking(diasVista,'modo',null,k=>k==='instalada'?'App instalada':'Navegador'), 'var(--gold)')+
+          sub('Equipo')+usoRankingHtml(usoRanking(diasVista,'so',null), 'var(--gold)'), notaNuevo)}
+
+        ${tarjeta('Deportes y ligas', usoMetrica==='visitas'?'partidos abiertos · %':'dispositivos · %',
+          sub('Deportes')+usoRankingHtml(usoRanking(diasVista,'partidos',null,k=>k.split('|')[0]), 'var(--blue)')+
+          sub('Ligas')+usoRankingHtml(usoRanking(diasVista,'partidos',null,k=>k.split('|').slice(1).join('|')||'Sin liga'), 'var(--blue)', 'ligas', 6),
+          notaNuevo+' Cuenta cada partido que se abre.')}
+
+        ${tarjeta('De dónde llegan', usoMetrica==='visitas'?'visitas · %':'dispositivos · %',
+          usoRankingHtml(usoRanking(diasVista,'origen',null), 'var(--menta)', 'origen', 6),
+          notaNuevo+' Para medir un posteo, el link puede llevar ?utm_source=x al final.')}
+
+        ${tarjeta('Qué buscan', usoMetrica==='visitas'?'veces · %':'dispositivos · %',
+          usoRankingHtml(usoRanking(diasVista,'busqueda',null,k=>{ let [t,...n]=k.split('|'); return `${n.join('|')} · ${({equipo:'equipo',jugador:'jugador',arbitro:'árbitro'})[t]||t}`; }), 'var(--gold)', 'busqueda', 6),
+          notaNuevo+' Lo que se elige en el buscador.')}
 
         <div class="uso-card uso-excluir">
           <div style="min-width:0;">
@@ -17027,7 +17232,7 @@
           <button class="uso-ver-todo" onclick="usoToggleExcluir()">${trackeoExcluido()?'Incluir':'Excluir'}</button>
         </div>
 
-        <p class="uso-pie">Datos desde el ${desdeTxt}. Visitas = veces que se abrió la app. Las pestañas cuentan cuando se tocan (no la que se abre sola al entrar).</p>
+        <p class="uso-pie">Datos desde el ${usoDatos.desde.split('-').reverse().join('/')}. Visitas = veces que se abrió la app. Nuevos = dispositivos que entraron por primera vez en el período. Las pestañas cuentan cuando se tocan (no la que se abre sola al entrar). En iPhone, la app instalada y Safari cuentan como dispositivos distintos, y Safari puede olvidar un dispositivo tras una semana sin entrar.${usoDatos.incompleto?' Algunos días viejos todavía se están procesando: el horario puede salir incompleto hasta volver a abrir esta pantalla.':''}</p>
       `;
     }
 
@@ -22134,7 +22339,7 @@
     intentarDesbloquearAdminTipster();
     guardarEstado(); // reescribe ya aligerado lo que se acaba de cargar, por si venía con datos viejos pesados
     renderMercados();
-    trackearEvento('app', 'abrio');
+    trackearEvento('app', 'abrio', trackeoDatosApertura());
     actualizarVisibilidadAdmin();
 
     if(ligasFavoritas.size>0){

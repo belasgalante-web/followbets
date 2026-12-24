@@ -112,3 +112,7 @@ comportamiento de producción.
   jugador en su equipo en pases completos, acarreos, recepciones, toques, tackles o sacks). Da la segunda fila
   de fichas, la etiqueta y el % esperado por `mercado|racha|etiqueta` (si no llega a 100 casos, sin etiqueta).
   Histórico en `bt:jug:nfl:v{VERSION}`. Medición: `seguras?solo=nfl-rival&fecha=`.
+- Estadísticas de uso (24/12/2026, v3 de la pantalla): `trackeo-evento.mjs` es función v2 (lee `context.geo`;
+  la IP no se guarda) y en cada apertura guarda país, provincia, modo (instalada/navegador), equipo y origen.
+  También registra `partido` (deporte|liga) y `busqueda` (tipo|nombre elegido). `trackeo-admin.js` resume en
+  `resumen4:<fecha>` (no pisa los `resumen:` viejos) con tope de 7 s para rehacer días viejos (`incompleto`).
