@@ -20,7 +20,7 @@ const datosPartido = id => { const n = Number(id) - copaDe(id).base; return { co
 // Ligas que se toman de API-Basketball (id de la API → nombre). El país sale de la propia API.
 const LIGAS_API = {
   281: "Mundial", 282: "AmeriCup", 197: "EuroBasket", 192: "Juegos Olímpicos", 280: "Copa Intercontinental",
-  202: "Champions League", 299: "Champions League Américas", 201: "FIBA Europe Cup", 414: "Liga Sudamericana",
+  202: "Champions FIBA", 299: "Champions FIBA Américas", 201: "FIBA Europe Cup", 414: "Liga Sudamericana",
   117: "Liga ACB", 119: "Copa del Rey", 118: "Supercopa",
   18: "Liga Nacional", 22: "Super 20", 180: "Supercopa",
   104: "Süper Lig", 45: "Basket League", 52: "Lega A", 143: "Coppa Italia", 2: "LNB", 26: "NBB", 110: "Liga Uruguaya"
@@ -124,7 +124,7 @@ function partidoApi(g) {
   const jugado = estado !== "NS" && estado !== "PST" && estado !== "CANC";
   return {
     id: String(BASE_API + g.id), inicio: new Date(g.date).toISOString(), estado, texto,
-    liga: { id: `api-${g.league.id}`, nombre, pais: g.country.name, flag: g.country.flag || null, logo: g.country.flag ? null : g.league.logo },
+    liga: { id: `api-${g.league.id}`, nombre, pais: g.country.name, flag: /flags\/\w+\.svg$/.test(g.country.flag || "") ? g.country.flag : null, logo: null },
     local: eq(g.teams.home), visitante: eq(g.teams.away), pl: jugado ? num(g.scores.home.total) : null, pv: jugado ? num(g.scores.away.total) : null,
     cuartosLocal: jugado ? ql : [], cuartosVisitante: jugado ? qv : []
   };
