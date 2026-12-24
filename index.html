@@ -3172,6 +3172,14 @@
     .fp-minuto{ font-size:11.5px; }
     .fp-accion-mas, .fp-accion-ft{ width:30px; height:30px; }
     .fp-accion-ft{ font-size:9px; }
+    /* Íconos de actividad en la fila (24/12): pick pendiente de tipster / apuesta propia. */
+    .fp-actividad{ grid-column:2; grid-row:1 / 3; justify-self:end; align-self:center; display:flex; flex-direction:column; gap:3px; z-index:1; pointer-events:none; }
+    .fila-partido.con-actividad .fp-nombre{ padding-right:22px; }
+    .fp-act{ width:17px; height:17px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .fp-act-pick{ background:var(--blue-soft); color:var(--blue); }
+    .fp-act-apuesta{ background:var(--menta-soft); color:var(--menta); }
+    .games-leyenda{ display:flex; flex-wrap:wrap; gap:6px 14px; margin:14px 2px 6px; font-size:11px; color:var(--text-faint); }
+    .games-leyenda > span{ display:inline-flex; align-items:center; gap:5px; }
     /* bloque azul y pastillas, un poco más bajos */
     .controles-compactos{ gap:10px; padding:0 14px 12px; }
     .deporte-btn{ padding:0.45em 0 0.38em; }
@@ -3453,6 +3461,18 @@
     .calfav-noche .calfav-detalle{ padding:12px 14px 30px; gap:10px; }
     .calfav-noche .calfav-detalle-titulo{ font-family:'Inter',sans-serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#6F86A3; margin:0 2px; }
     .calfav-noche .calfav-dia-vacio{ margin:0 2px; font-size:14px; color:#6F86A3; }
+    /* Pulsación larga sobre un escudo (24/12): sin menú de Safari, sin selección ni arrastre. */
+    .calfav-noche [data-lp-fav]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+    .calfav-noche [data-lp-fav] img{ -webkit-touch-callout:none; -webkit-user-drag:none; user-select:none; pointer-events:none; }
+    .calfav-lp-fondo{ position:fixed; inset:0; z-index:90; background:rgba(4,10,18,0.55); display:flex; align-items:flex-end; justify-content:center; animation:calfavLpIn .15s ease-out; }
+    @keyframes calfavLpIn{ from{ opacity:0; } to{ opacity:1; } }
+    .calfav-lp-hoja{ width:100%; max-width:480px; box-sizing:border-box; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); background:#13243A; border-radius:22px 22px 0 0; display:flex; flex-direction:column; gap:10px; color:#fff; }
+    .calfav-lp-equipo{ display:flex; align-items:center; justify-content:center; gap:10px; padding:4px 0 6px; }
+    .calfav-lp-equipo img{ width:34px; height:34px; object-fit:contain; filter:drop-shadow(0 0 1px rgba(255,255,255,0.55)); }
+    .calfav-lp-equipo b{ font-family:var(--font-display); font-size:17px; font-weight:800; }
+    .calfav-lp-hoja button{ width:100%; min-height:48px; border:none; border-radius:14px; font-family:'Inter',sans-serif; font-size:15px; font-weight:700; cursor:pointer; }
+    .calfav-lp-quitar{ background:rgba(255,92,116,0.16); color:var(--red); }
+    .calfav-lp-cancelar{ background:rgba(255,255,255,0.08); color:#fff; }
     .calfav-entrada{ position:relative; display:flex; border-radius:18px; background:#F4EFE3; color:var(--navy); cursor:pointer; overflow:hidden; }
     .calfav-entrada::before, .calfav-entrada::after{ content:''; position:absolute; right:80px; width:18px; height:18px; border-radius:50%; background:#0A1422; }
     .calfav-entrada::before{ top:-9px; } .calfav-entrada::after{ bottom:-9px; }
@@ -13914,6 +13934,55 @@
     function nbaJugPaso(d){ let n=dpDatos._nba; n.jugLinea=Math.max(0.5, n.jugLinea+d); nbaJugRepintar(true); }
     function nbaJugLinea(l){ dpDatos._nba.jugLinea=Number(l); nbaJugRepintar(true); }
 
+    // ---- Actividad en Games (24/12, pedido de Daniel) ----
+    // Dos íconos en la fila del partido: uno si hay un pick de tipster pendiente para ese partido
+    // y otro si el usuario tiene una apuesta propia registrada (activa en Bets o en el historial).
+    // La leyenda va al pie del listado (renderPartidosDia). Los picks se leen de la misma lista
+    // de Picks; si todavía no se abrió esa pestaña, Games pide la lista sola (sin evaluarla) y la
+    // refresca cada 5 minutos como mucho.
+    const ICONO_ACT_PICK=`<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.8 4-5.6 7.2-5.6s6 1.8 7.2 5.6"/></svg>`;
+    const ICONO_ACT_APUESTA=`<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/></svg>`;
+    let gamesPicks=null, gamesPicksPidiendo=false, gamesPicksHora=0, actividadGamesCache=null;
+    // Los picks de NFL/NCAA guardan el id de la API sin el prefijo que usa Games ("americano-").
+    function claveFixtureGames(fid, deporte){
+      let s=String(fid);
+      return (deporte==='americano' && !s.startsWith('americano-')) ? 'americano-'+s : s;
+    }
+    function asegurarPicksParaGames(){
+      try{
+        if(tipsterCargado || gamesPicksPidiendo) return;
+        if(gamesPicks && Date.now()-gamesPicksHora<5*60*1000) return;
+      }catch(e){ return; }
+      gamesPicksPidiendo=true;
+      fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"})
+        .then(r=>r.json())
+        .then(d=>{ gamesPicks=(d.picks||[]).filter(pk=>!TIPSTERS_OCULTOS.includes(pk.tipster)); })
+        .catch(()=>{ gamesPicks=gamesPicks||[]; })
+        .finally(()=>{ gamesPicksHora=Date.now(); gamesPicksPidiendo=false; actividadGamesCache=null; renderPartidosDia(); });
+    }
+    function actividadGames(){
+      if(actividadGamesCache && Date.now()-actividadGamesCache.t<1500) return actividadGamesCache;
+      let picks=new Set(), propias=new Set();
+      try{
+        let lista=tipsterCargado ? tipsterPicks : (gamesPicks||[]);
+        lista.forEach(pk=>{
+          if(pk.resultadoManual) return; // resuelto a mano por el admin: ya no está pendiente
+          (pk.legs && pk.legs.length ? pk.legs : [pk]).forEach(l=>{
+            if(l.fixtureId!=null && l.categoria!=='futuro') picks.add(claveFixtureGames(l.fixtureId, l.deporte||pk.deporte));
+          });
+        });
+      }catch(e){}
+      let sumar=fid=>{ if(fid!=null) propias.add(String(fid)); };
+      (mercados||[]).forEach(m=>sumar(m.fixtureId));
+      (historialApuestas||[]).forEach(h=>{
+        (h.legs||[]).forEach(l=>sumar(l.fixtureId));
+        if(h.pendienteForma) sumar(h.pendienteForma.fixtureId);
+        (h.pendienteFormas||[]).forEach(x=>sumar(x.fixtureId));
+      });
+      actividadGamesCache={t:Date.now(), picks, propias};
+      return actividadGamesCache;
+    }
+
     function filaPartido(f){
       let idx=partidosDia.lista.indexOf(f);
       let estado=f.fixture.status.short;
@@ -13946,9 +14015,15 @@
       // para no tener dos conceptos de estrella distintos, pero con color propio.
       let esFavoritoPorEquipo=!esFavorito && (equiposPreferidos.has(f.teams.home.id) || equiposPreferidos.has(f.teams.away.id));
 
+      // Pick pendiente = hay un pick de tipster para este partido y el partido todavía no terminó.
+      let act=actividadGames(), idFx=String(f.fixture.id);
+      let conPick=!finalizado && act.picks.has(idFx), conApuesta=act.propias.has(idFx);
+      let actHtml=(conPick||conApuesta) ? `<div class="fp-actividad">${conPick?`<span class="fp-act fp-act-pick" title="Pick pendiente de un tipster">${ICONO_ACT_PICK}</span>`:""}${conApuesta?`<span class="fp-act fp-act-apuesta" title="Tenés una apuesta en este partido">${ICONO_ACT_APUESTA}</span>`:""}</div>` : "";
+
       return `
         <div class="fila-wrap">
-          <div class="fila-partido" onclick="abrirDetallePartido('${f.fixture.id}')" style="cursor:pointer;">
+          <div class="fila-partido${actHtml?" con-actividad":""}" onclick="abrirDetallePartido('${f.fixture.id}')" style="cursor:pointer;">
+            ${actHtml}
             <button class="fp-fav-estrella${esFavorito?" activo":(esFavoritoPorEquipo?" activo-equipo":"")}" onclick="event.stopPropagation(); toggleFavoritoPartido('${f.fixture.id}');" aria-label="Marcar como favorito">★</button>
             <button class="fp-fav-zona-padding-izq" onclick="event.stopPropagation(); toggleFavoritoPartido('${f.fixture.id}');" aria-label="Marcar como favorito"></button>
             ${conLineaDetalle?`<button class="fp-fav-zona-inferior" onclick="event.stopPropagation(); toggleFavoritoPartido('${f.fixture.id}');" aria-label="Marcar como favorito"></button>`:""}
@@ -14127,7 +14202,14 @@
       let cont=document.getElementById("partidosDiaContenido");
       if(!cont) return;
 
-      cont.innerHTML=htmlListadoPartidos() || `<p class="partido-liga">No se encontraron partidos.</p>`;
+      asegurarPicksParaGames();
+      actividadGamesCache=null;
+      let html=htmlListadoPartidos();
+      // Leyenda de los íconos de actividad, al pie del listado (solo si hay partidos).
+      if(html && html.includes('fila-partido')){
+        html+=`<p class="games-leyenda"><span><span class="fp-act fp-act-pick">${ICONO_ACT_PICK}</span>Pick pendiente de un tipster</span><span><span class="fp-act fp-act-apuesta">${ICONO_ACT_APUESTA}</span>Tenés una apuesta en este partido</span></p>`;
+      }
+      cont.innerHTML=html || `<p class="partido-liga">No se encontraron partidos.</p>`;
     }
 
     // ---------- SELECTOR DE LIGAS FAVORITAS ----------
@@ -17668,6 +17750,7 @@
     function snapshotIdsPreferidos(){ return [...equiposPreferidos].map(String).sort().join(','); }
 
     function abrirCalendarioFavoritos(){
+      calFavPrepararPulsacionLarga();
       document.getElementById("overlayCalendarioFavoritos").style.display="flex";
       calFav.mesOffset=0;
       calFav.fecha=new Date(); calFav.fecha.setHours(0,0,0,0);
@@ -17675,7 +17758,91 @@
       cargarDatosCalendarioFavoritos();
     }
     function cerrarCalendarioFavoritos(){
+      calFavCerrarMenuQuitar();
       document.getElementById("overlayCalendarioFavoritos").style.display="none";
+    }
+
+    // ---- Quitar un favorito con pulsación larga (24/12, pedido de Daniel) ----
+    // Mantener pulsado el escudo de un equipo (en la fila de arriba o en un día del calendario)
+    // abre "Eliminar de favoritos", sin tener que entrar a su ficha. Va con eventos de puntero
+    // (dedo o mouse) delegados en el overlay; el CSS de .calfav-noche [data-lp-fav] apaga el menú
+    // propio de Safari (copiar/guardar imagen) y la selección de texto. Después de una pulsación
+    // larga se descarta el toque normal que el navegador dispara al soltar.
+    const CALFAV_LP_MS=550;
+    let calFavLp={timer:null, id:null, x:0, y:0, disparo:0};
+    function calFavPrepararPulsacionLarga(){
+      let ov=document.getElementById("overlayCalendarioFavoritos");
+      if(!ov || ov._lpListo) return;
+      ov._lpListo=true;
+      let cancelar=()=>{ if(calFavLp.timer){ clearTimeout(calFavLp.timer); calFavLp.timer=null; } };
+      ov.addEventListener("pointerdown", e=>{
+        if(e.pointerType==='mouse' && e.button!==0) return;
+        let el=e.target.closest && e.target.closest("[data-lp-fav]");
+        cancelar();
+        if(!el) return;
+        calFavLp.id=el.getAttribute("data-lp-fav"); calFavLp.x=e.clientX; calFavLp.y=e.clientY;
+        calFavLp.timer=setTimeout(()=>{
+          calFavLp.timer=null;
+          calFavLp.disparo=Date.now();
+          try{ if(navigator.vibrate) navigator.vibrate(12); }catch(_){}
+          calFavAbrirMenuQuitar(calFavLp.id);
+        }, CALFAV_LP_MS);
+      });
+      ov.addEventListener("pointermove", e=>{
+        if(calFavLp.timer && Math.hypot(e.clientX-calFavLp.x, e.clientY-calFavLp.y)>10) cancelar();
+      });
+      ["pointerup","pointercancel","pointerleave"].forEach(t=>ov.addEventListener(t, cancelar));
+      ov.addEventListener("scroll", cancelar, true);
+      ov.addEventListener("touchend", e=>{ if(Date.now()-calFavLp.disparo<800 && e.cancelable) e.preventDefault(); }, {passive:false});
+      // El toque que llega al soltar una pulsación larga no debe filtrar ni elegir el día.
+      ov.addEventListener("click", e=>{
+        if(Date.now()-calFavLp.disparo<800){ e.preventDefault(); e.stopPropagation(); }
+      }, true);
+      // Menú del sistema (Android, clic derecho): se reemplaza por el nuestro.
+      ov.addEventListener("contextmenu", e=>{
+        let el=e.target.closest && e.target.closest("[data-lp-fav]");
+        if(!el) return;
+        e.preventDefault();
+        if(Date.now()-calFavLp.disparo<800) return; // ya lo abrió la pulsación larga
+        cancelar();
+        calFavLp.disparo=Date.now();
+        calFavAbrirMenuQuitar(el.getAttribute("data-lp-fav"));
+      });
+    }
+    function calFavAbrirMenuQuitar(id){
+      let info=equiposPreferidosInfo[id]||{};
+      let nombre=info.nombre?nombreCortoAny(info.nombre, id):"este equipo";
+      calFavCerrarMenuQuitar();
+      let m=document.createElement("div");
+      m.id="calFavMenuQuitar"; m.className="calfav-lp-fondo";
+      m.innerHTML=`<div class="calfav-lp-hoja" role="dialog" aria-label="Opciones de ${nombre}">
+          <div class="calfav-lp-equipo">${info.escudo?`<img src="${info.escudo}" alt="" draggable="false">`:""}<b></b></div>
+          <button class="calfav-lp-quitar">Eliminar de favoritos</button>
+          <button class="calfav-lp-cancelar">Cancelar</button>
+        </div>`;
+      m.querySelector(".calfav-lp-equipo b").textContent=nombre;
+      m.addEventListener("click", e=>{ if(e.target===m) calFavCerrarMenuQuitar(); });
+      m.querySelector(".calfav-lp-cancelar").onclick=calFavCerrarMenuQuitar;
+      m.querySelector(".calfav-lp-quitar").onclick=()=>calFavQuitarFavorito(id);
+      document.body.appendChild(m);
+    }
+    function calFavCerrarMenuQuitar(){
+      let m=document.getElementById("calFavMenuQuitar");
+      if(m) m.remove();
+    }
+    function calFavQuitarFavorito(id){
+      calFavCerrarMenuQuitar();
+      // Mismo criterio de ids que toggleEquipoPreferido: número en fútbol, texto en el resto.
+      let clave=(esAmericanoId(id)||esBasquetId(id))?id:Number(id);
+      if(!equiposPreferidos.has(clave)) clave=[...equiposPreferidos].find(x=>String(x)===String(id));
+      if(clave===undefined) return;
+      equiposPreferidos.delete(clave);
+      guardarEstado();
+      if(calFav.filtroEquipo!==null && String(calFav.filtroEquipo)===String(id)) calFav.filtroEquipo=null;
+      calFav.partidos=calFav.partidos.filter(p=>String(p.favId)!==String(id));
+      calFav.snapshotPreferidos=snapshotIdsPreferidos();
+      renderCalendarioFavoritos();
+      if(typeof renderPartidosDia==='function') renderPartidosDia(); // Games › Favoritos, debajo
     }
     function calFavCambiarMes(delta){
       let nuevo=calFav.mesOffset+delta;
@@ -17828,25 +17995,17 @@
       return null;
     }
 
-    // Contenido de un día con partido: escudo del favorito + hora (si falta) o resultado (si ya
-    // se jugó, en verde/gris/rojo según ganó/empató/perdió). Si ese día juegan varios favoritos
-    // se muestra el primero y un "+N".
+    // Contenido de un día con partido: escudo del favorito + hora del partido. Si ese día juegan
+    // varios favoritos se muestra el primero y un "+N".
+    // 24/12 (pedido de Daniel): el recuadro del día ya no muestra el resultado, ni con el partido
+    // terminado ni en vivo — queda siempre la hora. El resultado sigue en la entrada de abajo,
+    // al tocar el día. Mantener pulsado el escudo ofrece quitar ese equipo de favoritos.
     function calFavCeldaPartido(entradas, esPasado){
       let unicos=[], vistos=new Set();
       entradas.forEach(e=>{ if(vistos.has(String(e.favId))) return; vistos.add(String(e.favId)); unicos.push(e); });
       let e=unicos[0], f=e.f;
-      let esLocal=String(f.teams.home.id)===String(e.favId);
-      let mi=esLocal?f.goals.home:f.goals.away, ri=esLocal?f.goals.away:f.goals.home;
-      let hayGoles=!(mi===null||mi===undefined||ri===null||ri===undefined);
-      let estado=f.fixture.status.short;
-      let pie;
-      if(estado!=='NS' && hayGoles){
-        let res=mi>ri?"g":(mi<ri?"p":"e");
-        pie=`<span class="calfav-dia-res ${res}">${f.goals.home}-${f.goals.away}</span>`;
-      } else {
-        pie=`<span class="calfav-dia-hora">${new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span>`;
-      }
-      return `<span class="calfav-dia-escudo">${e.escudo?`<img src="${e.escudo}" alt="">`:""}${unicos.length>1?`<b class="calfav-dia-mas">+${unicos.length-1}</b>`:""}</span>${pie}`;
+      let pie=`<span class="calfav-dia-hora">${new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span>`;
+      return `<span class="calfav-dia-escudo" data-lp-fav="${e.favId}">${e.escudo?`<img src="${e.escudo}" alt="" draggable="false">`:""}${unicos.length>1?`<b class="calfav-dia-mas">+${unicos.length-1}</b>`:""}</span>${pie}`;
     }
 
     function renderCalendarioFavoritos(){
@@ -17860,7 +18019,7 @@
           let info=equiposPreferidosInfo[id]||{};
           let activo = calFav.filtroEquipo===null || String(calFav.filtroEquipo)===String(id);
           let nombreAlt=info.nombre?nombreCortoAny(info.nombre, id):"Equipo";
-          return `<button class="calfav-chip${activo?" activo":""}" onclick="calFavElegirEquipo('${id}')" aria-label="${nombreAlt}" title="${nombreAlt}">${info.escudo?`<img src="${info.escudo}" alt="">`:nombreAlt}</button>`;
+          return `<button class="calfav-chip${activo?" activo":""}" data-lp-fav="${id}" onclick="calFavElegirEquipo('${id}')" aria-label="${nombreAlt}" title="${nombreAlt}">${info.escudo?`<img src="${info.escudo}" alt="" draggable="false">`:nombreAlt}</button>`;
         }).join("");
       }
       let tituloMesH=new Date(hoy.getFullYear(), hoy.getMonth()+calFav.mesOffset, 1).toLocaleDateString('es-AR',{month:'long'});
