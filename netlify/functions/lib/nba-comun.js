@@ -99,6 +99,22 @@ function leerEquipo(estadisticas) {
   };
 }
 
+// En vivo, ESPN actualiza el marcador unos segundos antes que los cuartos y las jugadas: el último
+// cuarto y el último punto de la curva se ajustan para que siempre coincidan con el marcador.
+function seguirMarcador(p, curva) {
+  if (p.pl === null || p.pv === null) return;
+  [[p.cuartosLocal, p.pl], [p.cuartosVisitante, p.pv]].forEach(([q, total]) => {
+    if (!q.length) return;
+    const ultimo = total - q.slice(0, -1).reduce((a, b) => a + (b || 0), 0);
+    if (ultimo >= 0) q[q.length - 1] = ultimo;
+  });
+  if (!curva) return;
+  const dif = p.pv - p.pl;
+  curva.puntos[curva.puntos.length - 1][1] = dif;
+  curva.maxLocal = Math.max(curva.maxLocal, -dif);
+  curva.maxVisitante = Math.max(curva.maxVisitante, dif);
+}
+
 function partidoDeFicha(d) {
   const c = d && d.header && d.header.competitions && d.header.competitions[0];
   if (!c) return null;
@@ -115,7 +131,9 @@ function partidoDeFicha(d) {
     const nombres = g.names || g.labels || [];
     jugadores[t.team.id] = (g.athletes || []).filter(a => a.stats && a.stats.length).map(a => leerJugador(a, nombres));
   });
-  return { partido, equipos, jugadores, curva: partido.estado === "NS" ? null : curvaDiferencia(jugadas) };
+  const curva = partido.estado === "NS" ? null : curvaDiferencia(jugadas);
+  if (enJuego(partido.estado)) seguirMarcador(partido, curva);
+  return { partido, equipos, jugadores, curva };
 }
 
 const CONFERENCIAS = { East: "Conferencia Este", West: "Conferencia Oeste" };
