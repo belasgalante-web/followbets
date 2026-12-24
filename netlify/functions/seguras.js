@@ -5,9 +5,10 @@
 // Si la lista de hoy todavía no está completa (la función programada no corrió o se cortó),
 // sigue generándola acá con un presupuesto chico; la app vuelve a pedir si completo:false.
 
-const { connectLambda } = require("@netlify/blobs");
+const { connectLambda, getStore } = require("@netlify/blobs");
 const { generarDia, resolverResultados, leerDia, VERSION } = require("./lib/seguras-generar");
 const { fechaArgentina } = require("./lib/seguras-comun");
+const { leerExtra, resolverExtra } = require("./lib/bankers-extra");
 
 exports.handler = async function (event) {
   connectLambda(event);
@@ -26,33 +27,49 @@ exports.handler = async function (event) {
     if ((!doc || !doc.completo || doc.version !== VERSION) && (fecha === hoy || fecha === manana || params.generar === "1")) {
       doc = await generarDia(fecha, headers, 6500);
     }
-    if (!doc) return responder(200, { fecha, completo: true, items: [], resumen: { ok: 0, ko: 0, total: 0 } });
+    // NBA y jugadores (lib/bankers-extra.js). Si faltan para hoy o mañana se piden a la función de
+    // fondo, como mucho una vez cada 20 minutos; la app los ve en el próximo refresco.
+    let extra = await leerExtra(fecha), armando = false;
+    if ((!extra || !extra.completo) && (fecha === hoy || fecha === manana)) armando = await pedirExtra(event, fecha);
+    if (extra && Date.now() - inicio < 5000) extra = await resolverExtra(extra, headers);
+    if (!doc && !extra) return responder(200, { fecha, completo: true, items: [], resumen: { ok: 0, ko: 0, total: 0 } });
     // Si ya se usó buena parte del tiempo armando la lista, los resultados quedan para el próximo pedido.
-    if (Date.now() - inicio < 5000) doc = await resolverResultados(doc, headers, params.forzar === "1");
+    if (doc && Date.now() - inicio < 5000) doc = await resolverResultados(doc, headers, params.forzar === "1");
 
     // Respuesta compacta: los datos del partido van una sola vez (partidos[pk]) y cada
     // línea lo referencia.
     const items = [];
     const partidos = {};
-    Object.entries(doc.partidos).forEach(([pk, p]) => {
+    [...Object.entries(doc ? doc.partidos : {}), ...Object.entries(extra ? extra.partidos : {})].forEach(([pk, p]) => {
       partidos[pk] = p.info;
       p.candidatos.forEach(c => { const { puntaje, ...resto } = c; items.push({ pk, puntaje, ...resto }); });
     });
     items.sort((a, b) => b.puntaje - a.puntaje || b.t - a.t);
     const ok = items.filter(x => x.resultado && x.resultado.estado === "ok").length;
     const ko = items.filter(x => x.resultado && x.resultado.estado === "ko").length;
-    const resumen = { ok, ko, total: items.length };
-    if (params.solo === "resumen") return responder(200, { fecha, completo: doc.completo, resumen });
-    // Se mandan todas (tope 2000): con menos, los contadores de los filtros no coincidían con el resumen.
-    const limite = Math.min(parseInt(params.limite, 10) || 2000, 2000);
+    const resumen = { ok, ko, total: items.length }, completo = (!doc || doc.completo) && !armando;
+    if (params.solo === "resumen") return responder(200, { fecha, completo, resumen });
+    // Se mandan todas (tope 3000): con menos, los contadores de los filtros no coincidían con el resumen.
+    const limite = Math.min(parseInt(params.limite, 10) || 3000, 3000);
     const enviados = items.slice(0, limite);
     const pksUsados = new Set(enviados.map(x => x.pk));
     Object.keys(partidos).forEach(pk => { if (!pksUsados.has(pk)) delete partidos[pk]; });
-    return responder(200, { fecha, completo: doc.completo, generado: doc.generado, partidos, items: enviados, resumen });
+    return responder(200, { fecha, completo, generado: (doc || extra).generado, partidos, items: enviados, resumen });
   } catch (err) {
     return responder(502, { error: "No se pudo armar Seguras del día.", detalle: err.message });
   }
 };
+
+// true si se está armando ahora. En una versión de prueba llama a su propia función de fondo.
+async function pedirExtra(event, fecha) {
+  const store = getStore("seguras"), clave = `dia-extra-pedido:${fecha}`;
+  const ultimo = await store.get(clave).catch(() => null);
+  if (ultimo && Date.now() - Number(ultimo) < 20 * 60000) return Date.now() - Number(ultimo) < 5 * 60000;
+  await store.set(clave, String(Date.now()));
+  const host = event.headers && event.headers.host;
+  const r = await fetch(`https://${host || "followbets.netlify.app"}/.netlify/functions/bankers-extra-background?fecha=${fecha}`, { method: "POST", signal: AbortSignal.timeout(4000) }).catch(() => null);
+  return !!r;
+}
 
 function responder(statusCode, bodyObj) {
   return { statusCode, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(bodyObj) };

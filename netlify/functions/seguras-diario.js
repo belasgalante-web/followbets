@@ -18,6 +18,8 @@ exports.handler = async function (event) {
   // en curso quedó sin armar (ej. la función no corrió), lo completa también.
   const hoy = fechaArgentina();
   const manana = fechaArgentina(new Date(Date.now() + 86400000));
+  // NBA y jugadores: van en una función de fondo, que tiene más tiempo.
+  await fetch(`${process.env.URL || "https://followbets.netlify.app"}/.netlify/functions/bankers-extra-background?fecha=${manana}`, { method: "POST" }).catch(() => {});
   try {
     const inicio = Date.now();
     const docM = await generarDia(manana, headers, 20000);

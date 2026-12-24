@@ -81,3 +81,10 @@ comportamiento de producción.
   `action=buscar`. Ficha de jugador (`abrirPantallaJugadorNBA`, `action=jugador`): Líneas, Partidos y
   Temporadas. Picks de Tipster con NBA: los evalúa la app (`tipsterEvalNBA` + `nbaFichaAPartido`),
   igual que fútbol y NFL; `picks.js` solo los guarda.
+- Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
+  (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
+  (`dia-extra:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara
+  `seguras-diario.js` a las 17 h o `seguras.js` si al abrir la app falta. Toma la línea más alta que
+  históricamente se cumplió ≥80%; cada línea trae su histórico en `esp`. El de NBA está en Supabase
+  (`nba_banker_hist`, se rearma los lunes; los mínimos de jugador están repetidos ahí).
+  Los Blobs son los mismos en la versión de prueba y en producción.

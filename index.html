@@ -3426,6 +3426,7 @@
     .calfav-noche .calfav-dia.hoy{ background:#fff; }
     .calfav-noche .calfav-dia.hoy .calfav-dia-num{ color:var(--navy); font-weight:800; border:none; width:auto; height:auto; }
     .calfav-dia-hoy{ font-size:8.5px; font-weight:800; letter-spacing:0.08em; color:var(--green); }
+    .calfav-noche .calfav-dia.hoy.con-partido .calfav-dia-num{ color:#3EE0A8; }
     .calfav-noche .calfav-dia.hoy.con-partido .calfav-dia-hoy{ display:none; }
     .calfav-noche .calfav-dia.seleccionado{ box-shadow:0 0 0 2px var(--menta), 0 0 22px rgba(0,212,154,0.4); }
     .calfav-noche .calfav-dia.seleccionado .calfav-dia-num{ background:none; color:#fff; border:none; }
@@ -3445,7 +3446,8 @@
     .calfav-entrada-vs{ font-size:13px; color:#8A7F66; }
     .calfav-entrada-sub{ font-size:10.5px; letter-spacing:0.04em; color:#8A7F66; margin-top:6px; }
     .calfav-entrada-talon{ width:89px; flex:none; border-left:2px dashed #CFC5AE; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
-    .calfav-entrada-talon b{ font-family:var(--font-display); font-size:22px; font-weight:800; }
+    .calfav-entrada-talon b{ font-family:var(--font-display); font-size:22px; font-weight:800; white-space:nowrap; }
+    .calfav-entrada-talon b.largo{ font-size:17px; }
     .calfav-entrada-talon span{ font-size:10px; font-weight:800; letter-spacing:0.1em; color:#8A7F66; }
     .calfav-entrada-res.g{ color:#0E9F6E; } .calfav-entrada-res.p{ color:#E02D4F; } .calfav-entrada-res.vivo{ color:#E02D4F; }
     .calfav-noche .calfav-vacio{ color:#9DB0C7; }
@@ -3845,6 +3847,8 @@
     .seg-est{ margin-left:auto; flex:none; font-weight:700; color:var(--text-dim); }
     .seg-est.vivo{ color:#FF8A9C; } .seg-est.fin{ color:var(--menta-ink); }
     .seg-titulo{ font-size:16.5px; font-weight:800; color:#fff; margin-top:3px; line-height:1.25; }
+    .seg-jug-eq{ width:17px; height:17px; object-fit:contain; vertical-align:-3px; margin-left:6px; }
+    .seg-jug-foto{ width:50px; height:50px; border-radius:50%; object-fit:cover; object-position:top; background:var(--bg-elev3); flex:none; }
     .seg-pron{ font-size:15px; font-weight:800; margin-top:1px; line-height:1.25; }
     .seg-linea{ color:var(--gold); } .seg-mer{ font-size:13.5px; font-weight:600; color:#C5D0DF; }
     .seg-badges{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:5px; }
@@ -13302,16 +13306,25 @@
       let fx=dpDatos.fixture;
       return nbaTablaPosiciones(dpDatos._nba.posiciones, [nbaIdApi(fx.teams.home.id), nbaIdApi(fx.teams.away.id)]);
     }
+    // Qué se juega en cada puesto de la conferencia: 1–6 directo a playoffs; 7–10 al Play-In (7 y 8
+    // tienen dos chances de ganar un partido; 9 y 10 tienen que ganar los dos).
+    const NBA_ZONAS=[
+      {hasta:6, color:"#1E9E5A", texto:"Playoffs directo"},
+      {hasta:8, color:"#2F7BD9", texto:"Play-In: le alcanza con ganar 1 de 2"},
+      {hasta:10, color:"#C77E0A", texto:"Play-In: tiene que ganar 2 de 2"}
+    ];
     function nbaTablaPosiciones(grupos, ids){
       if(!grupos.length) return nbaMensaje("No hay tabla de posiciones disponible.");
       let tiene=g=>g.equipos.some(e=>ids.includes(e.id));
       return grupos.slice().sort((a,b)=>(tiene(b)?1:0)-(tiene(a)?1:0)).map((g,i)=>`<p class="historial-titulo"${i?' style="margin-top:1em;"':""}>${g.nombre}</p>
         <div class="dp-pos-header dp-pos-nba"><span class="dp-pos-num">#</span><span>Equipo</span><span class="dp-pos-col">G</span><span class="dp-pos-col">P</span><span class="dp-pos-col">%</span><span class="dp-pos-col">Últ 10</span><span class="dp-pos-col">Dif</span></div>
         ${g.equipos.map((e,k)=>`<div class="dp-pos-fila dp-pos-nba${ids.includes(e.id)?" dp-pos-destacado":""}" onclick="abrirPantallaEquipo('basquet-${e.id}')">
-          <span class="dp-pos-num">${e.pos||k+1}</span>
+          <span class="dp-pos-num">${(z=>z?`<span class="dp-pos-num-badge" style="background:${z.color};color:#fff;">${e.pos||k+1}</span>`:(e.pos||k+1))(NBA_ZONAS.find(z=>(e.pos||k+1)<=z.hasta))}</span>
           <span class="dp-pos-equipo"><img src="${e.logo}" class="dp-pos-escudo" alt=""><span class="dp-pos-nombre">${e.corto}</span></span>
           <span class="dp-pos-col">${e.g}</span><span class="dp-pos-col">${e.p}</span><span class="dp-pos-col">${e.pct===null?"-":Math.round(e.pct*100)}</span>
-          <span class="dp-pos-col">${e.ult10||"-"}</span><span class="dp-pos-col dp-pos-pts">${e.dif===null?"-":(e.dif>0?"+":"")+e.dif}</span></div>`).join("")}`).join("");
+          <span class="dp-pos-col">${e.ult10||"-"}</span><span class="dp-pos-col dp-pos-pts">${e.dif===null?"-":(e.dif>0?"+":"")+e.dif}</span></div>`).join("")}
+        <div class="dp-pos-leyenda">${NBA_ZONAS.map(z=>`<span class="dp-pos-leyenda-item"><span class="dp-pos-leyenda-dot" style="background:${z.color};"></span>${z.texto}</span>`).join("")}</div>`).join("")
+        +`<p class="dp-pos-nota-anual">En el Play-In, 7º y 8º juegan entre sí y el que gana entra 7º. El que pierde recibe al ganador de 9º–10º por el último lugar.</p>`;
     }
 
     // ---------- Resultados ----------
@@ -15050,7 +15063,7 @@
             <button class="equipo-tab-btn${equipoTabActual==='roster'?" activo":""}" onclick="tocarTabEquipo('roster')">Roster</button>
             <button class="equipo-tab-btn${equipoTabActual==='estadisticas'?" activo":""}" onclick="tocarTabEquipo('estadisticas')">Estadísticas</button>
             ` : `
-            <button class="equipo-tab-btn${equipoTabActual==='plantel'?" activo":""}" onclick="tocarTabEquipo('plantel')">Plantel</button>
+            <button class="equipo-tab-btn${equipoTabActual==='plantel'?" activo":""}" onclick="tocarTabEquipo('plantel')">${e._deporte==='basquet'?'Roster':'Plantel'}</button>
             <button class="equipo-tab-btn${equipoTabActual==='estadisticas'?" activo":""}" onclick="tocarTabEquipo('estadisticas')">Estadísticas</button>
             `}
           </div>
@@ -15621,7 +15634,7 @@
         return {id:f.fixture.id, local, logo:(local?f.teams.away:f.teams.home).logo, fecha:f.fixture.date, liga:null, onclick:`abrirDesdeEquipo('${f.fixture.id}')`}; });
       let jugadores=(equipoDatos.plantel||[]).map(j=>{
         let pp={}; j.partidos.forEach(x=>{ pp['basquet-'+x[0]]={v:NBA_JUG_VALOR[merc.id](x), sup:false, min:x[4]}; });
-        return {id:String(j.id), nombre:j.nombre, porPartido:pp, promedio:(equipoDatos.promedios||{})[j.id]||null, ficha:`abrirPantallaJugadorNBA(${j.id})`};
+        return {id:String(j.id), nombre:j.nombre, porPartido:pp, ficha:`abrirPantallaJugadorNBA(${j.id})`};
       });
       return {partidos, jugadores, conTitular:false};
     }
@@ -15720,7 +15733,6 @@
         </div>
         ${lnBarrasHtml(items, linea, {alto:120})}
         ${x.j.ficha?`<button class="pl-ficha" onclick="${x.j.ficha}">Ver ficha del jugador →</button>`:""}
-        ${x.j.promedio?(c=>`<p class="ln-nota">Temporada regular: ${c(x.j.promedio.pts)} pts · ${c(x.j.promedio.reb)} reb · ${c(x.j.promedio.ast)} ast · ${c(x.j.promedio.t3)} triples · ${c(x.j.promedio.min)} min (${x.j.promedio.pj} partido${x.j.promedio.pj===1?"":"s"})</p>`)(v=>String(v).replace('.',',')):""}
       </div>`;
     }
 
@@ -17389,7 +17401,7 @@
       if(estado!=='NS' && hayGoles){
         let res=mi>ri?"g":(mi<ri?"p":"e");
         let txt=finalizado?({g:"GANÓ",e:"EMPATÓ",p:"PERDIÓ"}[res]):(esPorCuartos(f)?(f._estadoTxt||estado):(f.fixture.status.elapsed?f.fixture.status.elapsed+"'":estado));
-        talon=`<b>${f.goals.home}-${f.goals.away}</b><span class="calfav-entrada-res ${finalizado?res:"vivo"}">${txt}</span>`;
+        talon=`<b${esBasquetId(f.fixture.id)?' class="largo"':""}>${f.goals.home}-${f.goals.away}</b><span class="calfav-entrada-res ${finalizado?res:"vivo"}">${txt}</span>`;
       } else {
         talon=`<b>${new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</b><span>HS</span>`;
       }
@@ -19488,7 +19500,7 @@
     // partido (escudo del rival y valor), para el equipo y para lo que concedió el rival.
     const FUNCION_SEGURAS="/.netlify/functions/seguras";
     let picksVista="mis";
-    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", ocultarBajas:true, hoja:false, menuDia:false, vista:"lista", stats:{}, statsPeriodo:"todo", statsTab:"liga", statsCelda:null, statsEqCond:"L", statsEqMer:"todos", cargando:false, error:false, filtroDep:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
+    let seguras={datos:{}, ayerResumen:null, dia:0, filtroRes:"todas", ocultarBajas:true, hoja:false, menuDia:false, vista:"lista", stats:{}, statsPeriodo:"todo", statsTab:"liga", statsCelda:null, statsEqCond:"L", statsEqMer:"todos", cargando:false, error:false, filtroDep:"todos", filtroTipo:"todos", filtroMer:"todos", mostrar:25, timer:null, reintentos:0};
 
     function picksPintarVistas(){
       let c=document.getElementById("picksVistas");
@@ -19549,7 +19561,8 @@
         else if(seguras.datos[-1]) seguras.ayerDatos=seguras.datos[-1];
         if(!dias.includes(seguras.dia)) seguras.dia=0;
         // Si alguna lista quedó a medio armar, se sigue armando en el servidor: volver a pedir.
-        if(incompleto && seguras.reintentos<8){ seguras.reintentos++; setTimeout(()=>{ seguras.cargando=false; segurasCargar(false); }, 1200); }
+        // Primero rápido (se completa en segundos) y después espaciado (NBA y jugadores tardan minutos).
+        if(incompleto && seguras.reintentos<20){ seguras.reintentos++; setTimeout(()=>{ seguras.cargando=false; segurasCargar(false); }, seguras.reintentos<4?1200:15000); }
         else seguras.reintentos=0;
       }catch(e){ seguras.error=true; }
       seguras.cargando=false;
@@ -19562,18 +19575,26 @@
     function segurasOcultarBajas(v){ seguras.ocultarBajas=v; seguras.mostrar=25; renderSeguras(); }
     function segurasMenuDia(){ seguras.menuDia=!seguras.menuDia; renderSeguras(); }
     function segurasAbrirHoja(v){ seguras.hoja=v; seguras.menuDia=false; renderSeguras(); }
-    function segurasLimpiar(){ seguras.ocultarBajas=true; seguras.filtroRes="todas"; seguras.filtroDep="todos"; seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
+    function segurasLimpiar(){ seguras.ocultarBajas=true; seguras.filtroRes="todas"; seguras.filtroDep="todos"; seguras.filtroTipo="todos"; seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
     function segurasDia(d){ seguras.menuDia=false; seguras.dia=Number(d); seguras.filtroMer="todos"; seguras.mostrar=25; renderSeguras(); }
-    function segurasFiltrar(k,v){ if(k==="res"){ seguras.filtroRes=v; seguras.mostrar=25; renderSeguras(); return; } if(k==="dep"){ seguras.filtroDep=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
+    function segurasFiltrar(k,v){ if(k==="res"){ seguras.filtroRes=v; seguras.mostrar=25; renderSeguras(); return; } if(k==="dep"||k==="tipo"){ seguras[k==="dep"?"filtroDep":"filtroTipo"]=v; seguras.filtroMer="todos"; } else seguras.filtroMer=v; seguras.mostrar=25; renderSeguras(); }
     function segurasVerMas(){ seguras.mostrar+=25; renderSeguras(); }
 
+    // Cada chip junta el mismo dato de equipo y de jugador (y de los tres deportes).
     const SEG_MERCADOS_CHIP=[
-      {k:"Goals",t:"Goles"},{k:"Total Shots",t:"Remates"},{k:"Shots on Goal",t:"Al arco"},{k:"Corner Kicks",t:"Córners"},
-      {k:"Cards",t:"Tarjetas"},{k:"Fouls",t:"Faltas"},{k:"Offsides",t:"Offsides"},
-      {k:"Points",t:"Puntos"},{k:"Passing Yards",t:"Yardas de pase"},{k:"Rushing Yards",t:"Yardas de carrera"}
+      {k:"goles",t:"Goles",m:["Goals","jf_goles"]},{k:"remates",t:"Remates",m:["Total Shots","jf_tiros"]},{k:"arco",t:"Al arco",m:["Shots on Goal","jf_arco"]},
+      {k:"corners",t:"Córners",m:["Corner Kicks"]},{k:"tarjetas",t:"Tarjetas",m:["Cards","jf_amar"]},{k:"faltas",t:"Faltas",m:["Fouls","jf_fcom"]},
+      {k:"frec",t:"Faltas recib.",m:["jf_frec"]},{k:"offsides",t:"Offsides",m:["Offsides"]},{k:"entradas",t:"Entradas",m:["jf_entr"]},{k:"atajadas",t:"Atajadas",m:["jf_ataj"]},
+      {k:"puntos",t:"Puntos",m:["Points","nba_pts"]},{k:"rebotes",t:"Rebotes",m:["nba_reb"]},{k:"asist",t:"Asistencias",m:["nba_ast","jf_asist"]},{k:"triples",t:"Triples",m:["nba_t3"]},
+      {k:"pra",t:"Pts+Reb+Ast",m:["nba_pra"]},{k:"robos",t:"Robos",m:["nba_rob"]},{k:"tapas",t:"Tapas",m:["nba_tap"]},{k:"perdidas",t:"Pérdidas",m:["nba_per"]},
+      {k:"ydpase",t:"Yds pase",m:["Passing Yards","jn_pyds"]},{k:"ydcarrera",t:"Yds carrera",m:["Rushing Yards","jn_ryds"]},{k:"ydrec",t:"Yds recepción",m:["jn_recyds"]},
+      {k:"recep",t:"Recepciones",m:["jn_rec"]},{k:"comp",t:"Pases compl.",m:["jn_comp"]},{k:"acar",t:"Acarreos",m:["jn_acar"]},{k:"td",t:"TD",m:["jn_td"]},{k:"tdpase",t:"TD de pase",m:["jn_ptd"]},
+      {k:"tackles",t:"Tackles",m:["jn_tack"]},{k:"sacks",t:"Sacks",m:["jn_sacks"]}
     ];
-    function segLogo(deporte,id){ return deporte==="nfl"?`https://media.api-sports.io/american-football/teams/${id}.png`:`https://media.api-sports.io/football/teams/${id}.png`; }
-    function segNombre(eq,deporte){ return deporte==="nfl"?nflNombreCorto(eq.nombre):nombreCorto(eq.nombre, eq.id); }
+    const SEG_CHIP_DE={}; SEG_MERCADOS_CHIP.forEach(c=>c.m.forEach(m=>{ SEG_CHIP_DE[m]=c.k; }));
+    const SEG_DEPORTES=[{k:"futbol",t:"Fútbol"},{k:"nfl",t:"NFL"},{k:"nba",t:"NBA"}];
+    function segLogo(deporte,id){ if(deporte==="nba") return nbaEquipo(id).logo; return deporte==="nfl"?`https://media.api-sports.io/american-football/teams/${id}.png`:`https://media.api-sports.io/football/teams/${id}.png`; }
+    function segNombre(eq,deporte){ if(deporte==="nba") return nbaEquipo(eq.id).corto; return deporte==="nfl"?nflNombreCorto(eq.nombre):nombreCorto(eq.nombre, eq.id); }
     function segAnillo(pct, res){
       let r=22, C=2*Math.PI*r, d=C*pct/100;
       let centro=`<b class="seg-anillo-pct">${pct}%</b>`;
@@ -19589,7 +19610,7 @@
     function segEstadoPartido(it){
       let r=it.resultado, ko=new Date(it.partido.kickoff);
       if(r && (r.estado==="ok"||r.estado==="ko")) return `<span class="seg-est fin">FINAL</span>`;
-      if(r && r.estado==="anulado") return `<span class="seg-est">SUSPENDIDO</span>`;
+      if(r && r.estado==="anulado") return `<span class="seg-est">${it.jugador&&(new Date()-ko)>0?(it.partido.deporte==="futbol"?"NO FUE TITULAR":"NO JUGÓ"):"SUSPENDIDO"}</span>`;
       return `<span class="seg-est">${ko.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Argentina/Buenos_Aires'})}</span>`;
     }
     function segTarjetaHtml(it){
@@ -19598,25 +19619,27 @@
       let eqObj=it.equipo==="home"?p.home:it.equipo==="away"?p.away:null;
       let baseObj=it.base==="away"?p.away:p.home, otroObj=it.base==="away"?p.home:p.away;
       let condBase=it.base==="away"?"de visitante":"de local", condOtro=it.base==="away"?"de local":"de visitante";
-      let titulo=eqObj?segNombre(eqObj,dep):"Total";
+      let jug=it.jugador;
+      let titulo=jug?jug.nombre:eqObj?segNombre(eqObj,dep):"Total";
       let r=it.resultado;
       let badge={resp:["Respaldada","resp"],neu:["Neutral","neu"],contra:["A contramano","contra"],sin:["Sin dato del rival","neu"]}[it.etiqueta]||["",""];
       let resHtml="";
       if(r && r.estado==="ok") resHtml=`<span class="seg-res ok">✓ Se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
       else if(r && r.estado==="ko") resHtml=`<span class="seg-res ko">✗ No se cumplió · ${eqObj?"hizo":"fueron"} ${lnFmt(r.valor)}</span>`;
       let filaTit=(txt, frac, riv)=>`<div class="seg-fila-tit${riv?" riv":""}"><span>${txt}</span><b>${frac}</b></div>`;
-      let titPrincipal=eqObj?`${segNombre(baseObj,dep)} ${condBase}`:`Partidos de ${segNombre(baseObj,dep)} ${condBase} (total)`;
+      let titPrincipal=jug?`Sus últimos ${it.t} partidos${dep==="futbol"?" de titular":""}`:eqObj?`${segNombre(baseObj,dep)} ${condBase}`:`Partidos de ${segNombre(baseObj,dep)} ${condBase} (total)`;
       let titRival=eqObj?`${segNombre(otroObj,dep)} ${condOtro} · sus rivales`:`Partidos de ${segNombre(otroObj,dep)} ${condOtro} (total)`;
-      let idAbrir=dep==="nfl"?`americano-${p.id}`:p.id;
+      let idAbrir=dep==="nfl"?`americano-${p.id}`:dep==="nba"?`basquet-${p.id}`:p.id;
       return `<div class="seg-card${r&&r.estado==="ok"?" ok":""}${r&&r.estado==="ko"?" ko":""}">
         <div class="seg-cab" onclick="abrirDetallePartido('${idAbrir}')">
           ${segAnillo(pct, r)}
           <div class="seg-cab-txt">
             <div class="seg-partido"><span>${segNombre(p.home,dep)} – ${segNombre(p.away,dep)}</span>${segEstadoPartido(it)}</div>
-            <div class="seg-titulo">${titulo}</div>
+            <div class="seg-titulo">${titulo}${jug?`<img class="seg-jug-eq" src="${segLogo(dep,eqObj.id)}" alt="${segNombre(eqObj,dep)}">`:""}</div>
             <div class="seg-pron"><span class="seg-linea">+${lnFmt(it.linea)}</span> <span class="seg-mer">${it.mercadoLabel}</span></div>
             ${resHtml?`<div class="seg-badges">${resHtml}</div>`:""}
           </div>
+          ${jug&&jug.foto?`<img class="seg-jug-foto" src="${jug.foto}" alt="" loading="lazy" onerror="this.remove()">`:""}
         </div>
         ${segContextoHtml(it)}
         ${filaTit(titPrincipal, `${it.n}/${it.t}`, false)}
@@ -19656,10 +19679,10 @@
       if(seguras.dia!==1 && hr.ok+hr.ko) resumenTxt+=`<span style="margin-left:auto;">${nombreDia[seguras.dia]} <b style="color:#fff;">${hr.ok} de ${hr.ok+hr.ko}</b> cumplidas${seguras.dia===-1?` · ${Math.round(hr.ok/(hr.ok+hr.ko)*100)}%`:""}</span>`;
 
       let items=hoy.items||[];
-      let hayNfl=items.some(x=>x.partido.deporte==="nfl"), hayF=items.some(x=>x.partido.deporte==="futbol");
-      let porDep=items.filter(x=>seguras.filtroDep==="todos"||x.partido.deporte===seguras.filtroDep);
-      let mercadosPresentes=new Set(porDep.map(x=>x.mercado));
-      let lista=porDep.filter(x=>seguras.filtroMer==="todos"||x.mercado===seguras.filtroMer);
+      let deportes=SEG_DEPORTES.filter(d=>items.some(x=>x.partido.deporte===d.k)), hayJug=items.some(x=>x.jugador);
+      let porDep=items.filter(x=>(seguras.filtroDep==="todos"||x.partido.deporte===seguras.filtroDep)&&(seguras.filtroTipo==="todos"||(seguras.filtroTipo==="jug")===!!x.jugador));
+      let mercadosPresentes=new Set(porDep.map(x=>SEG_CHIP_DE[x.mercado]));
+      let lista=porDep.filter(x=>seguras.filtroMer==="todos"||SEG_CHIP_DE[x.mercado]===seguras.filtroMer);
       // % esperado (histórico de líneas parecidas): ordena la lista y, si está activado,
       // oculta las combinaciones que históricamente se cumplen menos del 75%.
       let stE=seguras.stats.todo&&seguras.stats.todo!=="cargando"?seguras.stats.todo:null;
@@ -19675,7 +19698,7 @@
 
       // Cabecera compacta (diseño D, 20/12/2026): una sola franja con el día, la barra
       // ✓ ✗ ● (tocables para filtrar) y el botón de filtros; abajo, qué se está mostrando.
-      let filtrosActivos=(seguras.filtroRes!=="todas"?1:0)+(seguras.filtroDep!=="todos"?1:0)+(seguras.filtroMer!=="todos"?1:0);
+      let filtrosActivos=(seguras.filtroRes!=="todas"?1:0)+(seguras.filtroDep!=="todos"?1:0)+(seguras.filtroTipo!=="todos"?1:0)+(seguras.filtroMer!=="todos"?1:0);
       let tot=conteo.ok+conteo.ko+conteo.pend||1;
       let numBtn=(k,txt,cls)=>`<button class="seg-num ${cls}${seguras.filtroRes===k?" on":""}" onclick="segurasFiltrar('res','${seguras.filtroRes===k?"todas":k}')">${txt}</button>`;
       let menuDia=seguras.menuDia?`<div class="seg-dia-menu">${dias.map(off=>`<button class="${seguras.dia===off?"on":""}" onclick="segurasDia(${off})">${nombreDia[off]} ${fechaTxt(off)}</button>`).join("")}</div>`:"";
@@ -19692,7 +19715,8 @@
       if(filtrosActivos){
         let partes=[];
         if(seguras.filtroRes!=="todas") partes.push({ok:"Cumplidas",ko:"No cumplidas",pend:"Pendientes"}[seguras.filtroRes]);
-        if(seguras.filtroDep!=="todos") partes.push(seguras.filtroDep==="nfl"?"NFL":"Fútbol");
+        if(seguras.filtroDep!=="todos") partes.push(SEG_DEPORTES.find(d=>d.k===seguras.filtroDep).t);
+        if(seguras.filtroTipo!=="todos") partes.push(seguras.filtroTipo==="jug"?"Jugadores":"Equipos y partido");
         if(seguras.filtroMer!=="todos") partes.push((SEG_MERCADOS_CHIP.find(m=>m.k===seguras.filtroMer)||{t:seguras.filtroMer}).t);
         html+=`<div class="seg-mostrando">Mostrando: <b>${partes.join(" · ")}</b>${txtOcultas} <button onclick="segurasLimpiar()">Limpiar</button></div>`;
       } else if(resumenTxt.split('<span style="margin-left:auto;">')[0] || txtOcultas){
@@ -19707,7 +19731,8 @@
           <div class="ln-hoja-head"><b>Filtros</b><small>Líneas bankers</small><button onclick="segurasLimpiar()">Restablecer</button></div>
           <div class="ln-lbl">DÍA</div><div class="ln-ops">${dias.map(off=>`<button class="ln-op${seguras.dia===off?" activo":""}" onclick="segurasDia(${off})">${nombreDia[off]} ${fechaTxt(off)}</button>`).join("")}</div>
           <div class="ln-lbl">RESULTADO</div><div class="ln-ops">${op("res","todas","Todas",seguras.filtroRes==="todas")}${op("res","pend","Pendientes",seguras.filtroRes==="pend")}${op("res","ok","Cumplidas",seguras.filtroRes==="ok")}${op("res","ko","No cumplidas",seguras.filtroRes==="ko")}</div>
-          ${(hayNfl&&hayF)?`<div class="ln-lbl">DEPORTE</div><div class="ln-ops">${op("dep","todos","Todos",seguras.filtroDep==="todos")}${op("dep","futbol","Fútbol",seguras.filtroDep==="futbol")}${op("dep","nfl","NFL",seguras.filtroDep==="nfl")}</div>`:""}
+          ${deportes.length>1?`<div class="ln-lbl">DEPORTE</div><div class="ln-ops">${op("dep","todos","Todos",seguras.filtroDep==="todos")}${deportes.map(d=>op("dep",d.k,d.t,seguras.filtroDep===d.k)).join("")}</div>`:""}
+          ${hayJug?`<div class="ln-lbl">LÍNEAS DE</div><div class="ln-ops">${op("tipo","todos","Todas",seguras.filtroTipo==="todos")}${op("tipo","eq","Equipos y partido",seguras.filtroTipo==="eq")}${op("tipo","jug","Jugadores",seguras.filtroTipo==="jug")}</div>`:""}
           <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${op("mer","todos","Todos",seguras.filtroMer==="todos")}${SEG_MERCADOS_CHIP.filter(m=>mercadosPresentes.has(m.k)).map(m=>op("mer",m.k,m.t,seguras.filtroMer===m.k)).join("")}</div>
           <button class="ln-hoja-ok" onclick="segurasAbrirHoja(false)">Ver ${lista.length} línea${lista.length===1?"":"s"}</button>
         </div>`:"";
@@ -19755,6 +19780,7 @@
     // Etiquetas de contexto en cada línea (diseño D): liga × mercado y el equipo en su condición.
     function segContextoHtml(it){
       let st=seguras.stats.todo;
+      if(it.esp) return segEsperadoHtml(it, st);
       if(!st||st==="cargando"||it.partido.deporte!=="futbol") return "";
       let chips=[];
       if(it.equipo!=="total"){
@@ -19769,6 +19795,8 @@
     // concede el rival. Si esa combinación tiene pocos casos, se va generalizando.
     const SEG_TIPOS_IDX=["Goals","Total Shots","Shots on Goal","Corner Kicks","Cards","Fouls","Offsides"];
     function segEsperado(it, st){
+      // NBA y jugadores traen su propio histórico (netlify/functions/lib/bankers-extra.js).
+      if(it.esp) return {ok:it.esp.ok, t:it.esp.t, p:Math.round(it.esp.ok/it.esp.t*100), racha:it.n, lado:it.equipo==="home"?0:it.equipo==="away"?1:2};
       if(!st||!st.comb) return null;
       let mi=SEG_TIPOS_IDX.indexOf(it.mercado); if(mi<0) return null;
       let lado=it.equipo==="home"?0:it.equipo==="away"?1:2;
@@ -19787,7 +19815,7 @@
     // no tiene histórico: se muestra.
     const SEG_UMBRAL_ESPERADO=80;
     function segPasaEsperado(it, st){
-      if(it.partido.deporte!=="futbol") return true;
+      if(it.partido.deporte==="nfl" && !it.esp) return true;
       if(it._esp===undefined) it._esp=segEsperado(it, st);
       return !!it._esp && it._esp.p>=SEG_UMBRAL_ESPERADO;
     }

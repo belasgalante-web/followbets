@@ -221,4 +221,4 @@ async function resolverResultados(doc, headers, forzar) {
   return doc;
 }
 
-module.exports = { generarDia, resolverResultados, leerDia, guardarDia, claveDia, VERSION };
+module.exports = { generarDia, resolverResultados, leerDia, guardarDia, claveDia, VERSION, partidosFutbolDelDia, partidosNflDelDia };

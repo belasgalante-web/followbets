@@ -226,5 +226,5 @@ function fechaArgentina(d) {
 
 module.exports = {
   UMBRAL, ULTIMOS, MINIMO_PARTIDOS, MERCADOS_FUTBOL, MERCADOS_NFL, MINIMOS, lineaMinima,
-  candidatosFutbol, candidatosNfl, valorRealFutbol, valorNfl, statFutbol, fechaArgentina, numero
+  candidatosFutbol, candidatosNfl, valorRealFutbol, valorNfl, statFutbol, fechaArgentina, numero, wilson, etiquetaRival
 };
