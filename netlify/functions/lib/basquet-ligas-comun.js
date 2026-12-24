@@ -37,7 +37,7 @@ function temporadaEuro(copa, anio, d) {
   const clubes = {};
   const club = x => {
     const c = x.club || {}, id = idEquipo(copa, c.code);
-    clubes[id] = { nombre: c.name, corto: c.abbreviatedName || c.name, abr: c.tvCode || c.code, logo: (c.images && c.images.crest) || null };
+    clubes[id] = { nombre: c.name, corto: String(c.abbreviatedName || c.name).trim(), abr: c.tvCode || c.code, logo: (c.images && c.images.crest) || null };
     return id;
   };
   const cuartos = x => {
@@ -99,10 +99,10 @@ function tablaEuro(copa, d) {
   (d.teams || []).forEach(t => {
     const g = t.groupName || "";
     if (!grupos.has(g)) grupos.set(g, []);
-    grupos.get(g).push({ id: idEquipo(copa, t.club.code), corto: t.club.abbreviatedName || t.club.name, logo: (t.club.images && t.club.images.crest) || null,
+    grupos.get(g).push({ id: idEquipo(copa, t.club.code), corto: String(t.club.abbreviatedName || t.club.name).trim(), logo: (t.club.images && t.club.images.crest) || null,
       pos: num(t.position), g: num(t.gamesWon), p: num(t.gamesLost), pct: parseFloat(t.winPercentage) / 100 || 0, dif: num(String(t.pointsDifference).replace("+", "")), ult10: t.lastTenRecord || null });
   });
-  return [...grupos].map(([g, equipos]) => ({ nombre: grupos.size > 1 && g ? `${copa.liga.nombre} · ${g.replace(/^Group /i, "Grupo ")}` : copa.liga.nombre, equipos: equipos.sort((a, b) => (a.pos || 99) - (b.pos || 99)) }));
+  return [...grupos].sort(([a], [b]) => a.localeCompare(b)).map(([g, equipos]) => ({ nombre: grupos.size > 1 && g ? `${copa.liga.nombre} · Grupo ${g.replace(/^Group /i, "")}` : copa.liga.nombre, equipos: equipos.sort((a, b) => (a.pos || 99) - (b.pos || 99)) }));
 }
 
 // ---------- API-Basketball ----------
