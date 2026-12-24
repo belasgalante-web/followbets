@@ -4130,6 +4130,13 @@
     .nba-cuartos th, .nba-cuartos td{ padding:3px 0; text-align:center; font-size:13px; font-weight:500; color:var(--text-dim); }
     .nba-cuartos th:first-child{ text-align:left; width:36%; color:var(--text); font-weight:600; }
     .mlb-entradas th:first-child{ width:15%; }
+    .tn-sets th:first-child{ width:34%; } .tn-sets sup, .tn-games sup{ font-size:.62em; font-weight:600; margin-left:1px; line-height:0; }
+    .tn-games{ display:inline-flex; gap:3px; } .tn-games i{ font-style:normal; min-width:15px; text-align:center; color:var(--text-dim); font-weight:600; }
+    .tn-games i.g{ color:var(--text); font-weight:800; } .tn-games i.vivo{ color:#FF7F92; font-weight:800; }
+    .tn-fila{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; } .tn-fila-fecha{ width:92px; }
+    .tn-fila-jug{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-dim); } .tn-fila-jug.gano{ color:var(--text); font-weight:700; }
+    .tn-fila-jug img{ width:16px; height:16px; object-fit:contain; } .tn-fila-jug > span:first-of-type{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tn-sets-txt{ font-size:12px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
     .mlb-entradas th, .mlb-entradas td{ font-size:12.5px; }
     .nba-cuartos .vivo{ color:#FF7F92; font-weight:700; }
     .nba-cuartos .g{ color:var(--text); font-weight:700; }
@@ -5222,6 +5229,7 @@
       rebote:'<circle cx="12" cy="7.5" r="4.5"/><path d="M4 20.5l4-4 3 2.5 5-5"/><polyline points="12.5 14 16 14 16 17.5"/>',
       asistencia:'<circle cx="5.5" cy="16" r="2.7"/><circle cx="18.5" cy="16" r="2.7"/><path d="M7 11.5c2.5-5 7.500-5 10-.5"/><polyline points="13.800 10.500 17.200 11.200 17.900 7.800"/>',
       triple:'<path d="M4 19V11a8 8 0 0 1 16 0v8"/><path d="M10 11.500h3.800l-2.200 2.600a1.900 1.900 0 1 1-1.700 3"/>',
+      tenis:'<circle cx="12" cy="12" r="8.5"/><path d="M4.500 8c4.500 0 7.500-1.500 9-4.300M19.500 16c-4.500 0-7.500 1.500-9 4.300"/>',
       beisbol:'<circle cx="12" cy="12" r="8.5"/><path d="M6.500 5.500c3 3.500 3 9.500 0 13M17.500 5.500c-3 3.500-3 9.500 0 13"/>',
       basquet:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.500v17M3.500 12h17M6 6c3.500 3 3.500 9 0 12M18 6c-3.500 3-3.500 9 0 12"/>',
       igual:'<line x1="6" y1="9.5" x2="18" y2="9.5"/><line x1="6" y1="14.5" x2="18" y2="14.5"/>'
@@ -5237,6 +5245,10 @@
       return c;
     }
     function regItemsRiel(p){
+      if(esTenisId(p.homeId)) return [
+        ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
+        ["GAMES",[{cat:"linea",m:"Points",ic:"tenis",t:"Games"}]]
+      ];
       if(esMlbId(p.homeId)) return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
         ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"beisbol",t:"Carreras"}]]
@@ -5364,7 +5376,7 @@
       if(p._deporte==='basquet' && !esJugador && tipo==='Points'){
         let per=(document.getElementById("selectPeriodo")||{}).value||'partido';
         let parte=per==='partido'?1:(per[0]==='H'?2:4);
-        def=esMlbId(p.homeId)?(per==='partido'?[8.5,4.5]:[4.5,2.5])[alcanceSel==='partido'?0:1]:Math.floor((esNcaaId(p.homeId)?REG_PUNTOS_NCAA:esOtraLigaId(p.homeId)?REG_PUNTOS_FIBA:REG_PUNTOS_NBA)[alcanceSel==='partido'?0:1]/parte)+0.5;
+        def=esTenisId(p.homeId)?(per!=='partido'?[9.5,5.5]:tenisEsCinco(p)?[38.5,19.5]:[21.5,11.5])[alcanceSel==='partido'?0:1]:esMlbId(p.homeId)?(per==='partido'?[8.5,4.5]:[4.5,2.5])[alcanceSel==='partido'?0:1]:Math.floor((esNcaaId(p.homeId)?REG_PUNTOS_NCAA:esOtraLigaId(p.homeId)?REG_PUNTOS_FIBA:REG_PUNTOS_NBA)[alcanceSel==='partido'?0:1]/parte)+0.5;
       }
       input.dataset.def=def;
       if(!input.dataset.tocado) input.value=regFmt(def);
@@ -5436,7 +5448,7 @@
       let per=document.getElementById("selectPeriodo");
       if(per){
         regPonerEtiqueta(per,'Período');
-        let corto={partido:americano?'Total':"90'",'1T':'1T','2T':'2T',H1:'1ªM',H2:'2ªM',Q1:'Q1',Q2:'Q2',Q3:'Q3',Q4:'Q4'}; if(esMlbId(p.homeId)) corto.H1='Primeras 5';
+        let corto={partido:americano?'Total':"90'",'1T':'1T','2T':'2T',H1:'1ªM',H2:'2ªM',Q1:'Q1',Q2:'Q2',Q3:'Q3',Q4:'Q4'}; if(esMlbId(p.homeId)) corto.H1='Primeras 5'; if(esTenisId(p.homeId)) corto.H1='1er set';
         regSelectABotones(per,"reg-seg",o=>corto[o.value]||o.textContent);
         // NBA: la línea sugerida de puntos depende del período (partido ~228, cuarto ~57).
         if(p._deporte==='basquet' && cat==='linea') per.addEventListener("change",()=>{ let a=document.getElementById("selectAlcance"); if(a) regPrepararLinea(p,a.value,wizard.mercadoLinea,false); });
@@ -5456,7 +5468,7 @@
           let mas=regStatsMas(p);
           if(mas.includes(m)){
             regPonerEtiqueta(mer,'Estadística');
-            let c=regSelectABotones(mer,"reg-chips reg-grilla",o=>o.textContent==='Carreras'?'Carreras':REG_ETIQ_STAT[o.value]||o.textContent,o=>mas.includes(o.value));
+            let c=regSelectABotones(mer,"reg-chips reg-grilla",o=>/^(Carreras|Games)$/.test(o.textContent)?o.textContent:REG_ETIQ_STAT[o.value]||o.textContent,o=>mas.includes(o.value));
             mer.addEventListener("change",()=>{ wizard.mercadoLinea=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,document.getElementById("selectAlcance").value,mer.value,false); });
           } else mer.closest('.campo-mini').classList.add('reg-oculto');
         }
@@ -5475,13 +5487,13 @@
         if(mer){
           regPonerEtiqueta(mer,'Estadística');
           if(wizard.mercadoJugador && [...mer.options].some(o=>o.value===wizard.mercadoJugador)) mer.value=wizard.mercadoJugador;
-          regSelectABotones(mer,"reg-chips reg-grilla",o=>o.textContent==='Carreras'?'Carreras':REG_ETIQ_STAT[o.value]||o.textContent);
+          regSelectABotones(mer,"reg-chips reg-grilla",o=>/^(Carreras|Games)$/.test(o.textContent)?o.textContent:REG_ETIQ_STAT[o.value]||o.textContent);
           mer.addEventListener("change",()=>{ wizard.mercadoJugador=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,null,mer.value,true); });
           regPrepararLinea(p,null,mer.value,true);
         }
       } else if(cat==='comparacion'){
         let mer=document.getElementById("selectMercado");
-        if(mer){ regPonerEtiqueta(mer,'Estadística'); regSelectABotones(mer,"reg-chips reg-grilla",o=>o.textContent==='Carreras'?'Carreras':REG_ETIQ_STAT[o.value]||o.textContent); }
+        if(mer){ regPonerEtiqueta(mer,'Estadística'); regSelectABotones(mer,"reg-chips reg-grilla",o=>/^(Carreras|Games)$/.test(o.textContent)?o.textContent:REG_ETIQ_STAT[o.value]||o.textContent); }
       } else if(cat==='ambos_equipos'){
         let mer=document.getElementById("selectMercadoAmbos");
         if(mer){ regPonerEtiqueta(mer,'¿De qué?'); regSelectABotones(mer,"reg-seg"); }
@@ -5491,7 +5503,7 @@
           regPonerEtiqueta(inp,'Hándicap');
           inp.placeholder='—';
           let asi=cat==='handicap_asiatico';
-          regStepper(inp, asi?0.25:0.5, asi?[-1.5,-1,-0.5,0,0.5,1,1.5]:(p._deporte==='basquet' && !esMlbId(p.homeId)?[-9.5,-5.5,-2.5,2.5,5.5,9.5]:[-2.5,-1.5,-0.5,0.5,1.5,2.5]), true);
+          regStepper(inp, asi?0.25:0.5, asi?[-1.5,-1,-0.5,0,0.5,1,1.5]:(esTenisId(p.homeId)?[-4.5,-3.5,-2.5,2.5,3.5,4.5]:p._deporte==='basquet' && !esMlbId(p.homeId)?[-9.5,-5.5,-2.5,2.5,5.5,9.5]:[-2.5,-1.5,-0.5,0.5,1.5,2.5]), true);
         }
       }
     }
@@ -5531,7 +5543,7 @@
           <div class="campo-mini">
             <label for="selectMercado">Mercado</label>
             <select id="selectMercado">
-              ${(esMlbId(p.homeId)?[{tipo:"Points", label:"Carreras"}]:p._deporte==='basquet'?STAT_TYPES_WIZARD_BASQUET:p._deporte==='americano'?STAT_TYPES_WIZARD_AMERICANO:STAT_TYPES_WIZARD).map(st=>`<option value="${st.tipo}" data-label="${st.label}">${st.label}</option>`).join("")}
+              ${(esTenisId(p.homeId)?[{tipo:"Points", label:"Games"}]:esMlbId(p.homeId)?[{tipo:"Points", label:"Carreras"}]:p._deporte==='basquet'?STAT_TYPES_WIZARD_BASQUET:p._deporte==='americano'?STAT_TYPES_WIZARD_AMERICANO:STAT_TYPES_WIZARD).map(st=>`<option value="${st.tipo}" data-label="${st.label}">${st.label}</option>`).join("")}
             </select>
           </div>
           <div class="fila-doble">
@@ -6416,13 +6428,14 @@
     const CATEGORIAS_CON_PERIODO=['linea','resultado','sin_empate'];
     const ORDEN_AMERICANO=['NS','Q1','Q2','HT','Q3','Q4','OT','FT'];
     function tienePeriodo(m){ return !!(m && m.periodo && m.periodo!=='partido'); }
-    function etiqPeriodo(p, per){ return esMlbId(p.homeId) && per==='H1' ? 'primeras 5' : ETIQ_PERIODO[per]; }
-    function sufijoPeriodo(m){ return tienePeriodo(m) ? ' '+(esMlbId(m.fixtureId) && m.periodo==='H1' ? 'primeras 5' : ETIQ_PERIODO[m.periodo]||m.periodo) : ''; }
+    function tenisEsCinco(p){ let f=buscarJuegoBasquet(p.fixtureId)||(dpDatos&&dpDatos.fixture&&dpDatos.fixture.fixture.id===p.fixtureId?dpDatos.fixture:null); return !!(f && f._nba && f._nba.cinco); }
+    function etiqPeriodo(p, per){ return esTenisId(p.homeId) && per==='H1' ? 'del 1er set' : esMlbId(p.homeId) && per==='H1' ? 'primeras 5' : ETIQ_PERIODO[per]; }
+    function sufijoPeriodo(m){ return tienePeriodo(m) ? ' '+(esTenisId(m.fixtureId) && m.periodo==='H1' ? 'del 1er set' : esMlbId(m.fixtureId) && m.periodo==='H1' ? 'primeras 5' : ETIQ_PERIODO[m.periodo]||m.periodo) : ''; }
     function periodoSelectHtml(p){
       if(wizard && wizard.destino==='tipster' && p._deporte!=='basquet') return ''; // los picks de fútbol y NFL no distinguen período
       // NBA: por cuarto o mitad solo hay dato de puntos (los otros mercados son del partido entero).
       if(p._deporte==='basquet' && wizard && wizard.categoria==='linea' && (wizard.mercadoLinea||'Points')!=='Points') return '';
-      let ops=esMlbId(p.homeId)?[['partido','Partido completo'],['H1','Primeras 5 entradas']]:esNcaaId(p.homeId)?PERIODOS_AMERICANO.slice(0,3):esPorCuartos(p)?PERIODOS_AMERICANO:PERIODOS_FUTBOL; // NCAA: dos tiempos, sin cuartos
+      let ops=esTenisId(p.homeId)?[['partido','Partido completo'],['H1','Primer set']]:esMlbId(p.homeId)?[['partido','Partido completo'],['H1','Primeras 5 entradas']]:esNcaaId(p.homeId)?PERIODOS_AMERICANO.slice(0,3):esPorCuartos(p)?PERIODOS_AMERICANO:PERIODOS_FUTBOL; // NCAA: dos tiempos, sin cuartos
       return `<div class="campo-mini">
           <label for="selectPeriodo">Período</label>
           <select id="selectPeriodo">${ops.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>
@@ -6453,7 +6466,9 @@
     }
     // [local, visitante] del período de la selección (null si la API no trae el dato).
     function golesPeriodo(m,p){
-      if(!tienePeriodo(m)) return [p.golesHome, p.golesAway];
+      // Tenis: el marcador son los sets, pero las líneas y el hándicap van por games. Por retiro queda sin dato (la casa anula).
+      if(p.games && p.retiro && !(tienePeriodo(m) && p.set1Cerrado)) return [null,null];
+      if(!tienePeriodo(m)) return p.games || [p.golesHome, p.golesAway];
       let nulo=v=>v===null||v===undefined;
       if(!periodoArrancado(m,p)) return [0,0];
       if(esPorCuartos(p)){
@@ -6877,9 +6892,10 @@
         return {cumple:null, finalizado};
       }
       if(m.categoria==='handicap' || m.categoria==='handicap_asiatico'){
-        if(p.golesHome===null||p.golesHome===undefined||p.golesAway===null||p.golesAway===undefined) return {cumple:null, finalizado};
-        let propio = m.seleccion==='local' ? p.golesHome : p.golesAway;
-        let rival = m.seleccion==='local' ? p.golesAway : p.golesHome;
+        let [mh, ma] = p.games ? golesPeriodo({}, p) : [p.golesHome, p.golesAway];
+        if(mh===null||mh===undefined||ma===null||ma===undefined) return {cumple:null, finalizado};
+        let propio = m.seleccion==='local' ? mh : ma;
+        let rival = m.seleccion==='local' ? ma : mh;
         let ajustado = propio + (m.handicap||0);
         if(ajustado===rival) return {cumple:null, finalizado, anulada:true}; // empate exacto tras aplicar el hándicap
         return {cumple: ajustado>rival, finalizado};
@@ -7211,6 +7227,12 @@
       // NCAA: dos tiempos de 20'. Se acomodan en los lugares de los cuartos (1º y 3º) para que
       // "1ª mitad" y "2ª mitad" se evalúen igual que en NBA.
       // MLB: las primeras 5 entradas van como 1ª mitad y el resto como 2ª.
+      // Tenis: el primer set va como 1ª mitad.
+      if(esTenisId(p.homeId)){
+        let sum=l=>(l||[]).reduce((a,b)=>a+(b||0),0), h=p.cuartosHome, a=p.cuartosAway;
+        p.games=x.estado==='NS'?[null,null]:[sum(h),sum(a)]; p.retiro=!!x.retiro; p.set1Cerrado=!!h && h.length>1;
+        if(h && a){ p.cuartosHome=[h[0],0,sum(h.slice(1)),0]; p.cuartosAway=[a[0],0,sum(a.slice(1)),0]; }
+      }
       if(esMlbId(p.homeId)) ['cuartosHome','cuartosAway'].forEach(k=>{ let q=p[k], sum=l=>l.reduce((a,b)=>a+(b||0),0); if(q) p[k]=[sum(q.slice(0,5)),0,sum(q.slice(5)),0]; });
       if(esNcaaId(p.homeId)) ['cuartosHome','cuartosAway'].forEach(k=>{ let q=p[k]; if(q) p[k]=[q[0]||0,0,q[1]||0,0].concat(q.slice(2)); });
       let equipos=d.equipos||{};
@@ -7967,7 +7989,7 @@
         <button class="deporte-btn${deportesActivos.has('futbol')?" active":""}" onclick="toggleDeporte('futbol')" aria-label="Fútbol" title="Fútbol">${ICONO_SEL_FUTBOL}</button>
         <button class="deporte-btn${deportesActivos.has('americano')?" active":""}" onclick="toggleDeporte('americano')" aria-label="Fútbol Americano" title="Fútbol Americano">${ICONO_SEL_AMERICANO}</button>
         <button class="deporte-btn${deportesActivos.has('basquet')?" active":""}" onclick="toggleDeporte('basquet')" aria-label="Básquet" title="Básquet">${ICONO_SEL_BASQUET}</button>
-        <button class="deporte-btn proximo" aria-label="Tenis (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_TENIS}</button>
+        <button class="deporte-btn${deportesActivos.has('tenis')?" active":""}" onclick="toggleDeporte('tenis')" aria-label="Tenis" title="Tenis">${ICONO_SEL_TENIS}</button>
         <button class="deporte-btn${deportesActivos.has('beisbol')?" active":""}" onclick="toggleDeporte('beisbol')" aria-label="Béisbol" title="Béisbol">${ICONO_SEL_BEISBOL}</button>
       `;
     }
@@ -7977,7 +7999,8 @@
       else deportesActivos.add(deporte);
       if(deporte==='basquet' && deportesActivos.has('basquet')) nbaMarcarPrincipalPrimeraVez();
       if(deporte==='beisbol' && deportesActivos.has('beisbol')) mlbMarcarPrincipalPrimeraVez();
-      if(deporte==='basquet' || deporte==='beisbol') partidosPorDiaBasquet={}; // comparten lista: se pide de nuevo
+      if(deporte==='tenis' && deportesActivos.has('tenis')) tenisMarcarPrincipalPrimeraVez();
+      if(['basquet','beisbol','tenis'].includes(deporte)) partidosPorDiaBasquet={}; // comparten lista: se pide de nuevo
       guardarEstado();
       renderFilaDeportes();
       if(vistaPartidos==='envivo' && deportesActivos.has(deporte)) cargarEnVivo(true);
@@ -7985,7 +8008,7 @@
       // el deporte apagado: se resincroniza con el día elegido en vez de mostrarla tal cual
       if(deporte==='americano' && deportesActivos.has('americano')){
         sincronizarAmericanoConDia();
-      } else if((deporte==='basquet' || deporte==='beisbol') && deportesActivos.has(deporte)){
+      } else if(['basquet','beisbol','tenis'].includes(deporte) && deportesActivos.has(deporte)){
         let pedir=prepararBasquetDia();
         renderPartidosDia();
         if(pedir) cargarPartidosDiaBasquet();
@@ -8399,6 +8422,7 @@
         if(esBasquet){
           let otra=esOtraLigaId(fx.fixture.id); // sin jugadores; y sin historial suficiente salvo Euroliga y EuroCup
           if(otra && (t==='jugadores' || t==='destacados')) return false;
+          if(esTenisId(fx.fixture.id) && (t==='stats' || t==='posiciones')) return false;
           if(t==='stats' && esMlbId(fx.fixture.id)) return false; // hits y errores van en la tabla de entradas
           if(otra && !esEuroId(fx.fixture.id) && (t==='h2h' || t==='lineas' || t==='posiciones')) return false;
           if(t==='resumen' || t==='stats') return !noArrancado;
@@ -8445,7 +8469,7 @@
               <div class="dp-header-centro">
                 ${noArrancado && (esAmericano ? fx.league.id===LIGA_NFL_ID_TEXTO : LIGAS_PREDICTOR_SOPORTADAS.includes(Number(fx.league.id)))
                   ? `<button class="dp-predictor-icono-btn" onclick="event.stopPropagation(); ${esAmericano?'nflAbrirPredictor':'dpAbrirPredictor'}()" aria-label="Predictor de Líneas">${ICONO_PREDICTOR_GRANDE}</button>`
-                  : (noArrancado && esBasquet) ? `<div class="dp-marcador"><span class="ganador">${new Date(fx.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span></div>`
+                  : (noArrancado && esBasquet) ? `<div class="dp-marcador"><span class="ganador">${esTenisId(fx.fixture.id) && fx._nba.sinHora?`<span style="font-size:.6em;">A confirmar</span>`:new Date(fx.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}</span></div>`
                   : `<div class="dp-marcador"><span class="${ganoLocal?"ganador":""}">${noArrancado?"—":golesHome}${hayPenales?`<span class="fp-pen">(${penHome})</span>`:""}</span> - <span class="${ganoVisita?"ganador":""}">${noArrancado?"—":golesAway}${hayPenales?`<span class="fp-pen">(${penAway})</span>`:""}</span></div>`}
                 ${estadoHtml}
               </div>
@@ -8454,7 +8478,7 @@
                 <div class="dp-nombre-eq${ganoVisita?" ganador":""}">${fx.teams.away._rk?`<span class="rk">${fx.teams.away._rk}</span>`:""}${nombreCorto(fx.teams.away.name, fx.teams.away.id)}</div>
               </div>
             </div>
-            <div class="dp-arbitro">${fechaTxt}${jornadaTxt?` · ${jornadaTxt}${dpIdaVueltaTexto||""}`:""}${arbitro?` · ${arbitro}`:""}</div>${mlbAbridoresHtml(fx)}
+            <div class="dp-arbitro">${fechaTxt}${jornadaTxt?` · ${jornadaTxt}${dpIdaVueltaTexto||""}`:""}${arbitro?` · ${arbitro}`:""}</div>${mlbAbridoresHtml(fx)}${tenisInfoHtml(fx)}
 
             <div class="dp-tabs">
               ${tabsDisponibles.includes("resumen")?`<button class="dp-tab-btn${dpTabActual==='resumen'?" activo":""}" onclick="dpIrATab('resumen')">Resumen</button>`:""}
@@ -9763,8 +9787,8 @@
         <div class="ln-hoja-asa"></div>
         <div class="ln-hoja-head"><b>Filtros</b><small>enfrentamientos directos</small><button onclick="dpH2HRestablecer()">Restablecer</button></div>
         <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
-        <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los cruces',!dpH2HFiltroCondicion)}${op('condicion','misma','Misma condición',dpH2HFiltroCondicion)}</div>
-        <div class="ln-hoja-ayuda">Misma condición: solo los cruces con <b>${nombreCortoAny(fx.teams.home.name,fx.teams.home.id)}</b> de local, como hoy</div>
+        ${esTenisId(fx.fixture.id)?"":`<div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los cruces',!dpH2HFiltroCondicion)}${op('condicion','misma','Misma condición',dpH2HFiltroCondicion)}</div>
+        <div class="ln-hoja-ayuda">Misma condición: solo los cruces con <b>${nombreCortoAny(fx.teams.home.name,fx.teams.home.id)}</b> de local, como hoy</div>`}
         ${hayArbitro?`<div class="ln-lbl">ÁRBITRO</div><div class="ln-ops">${op('arbitro','todos','Todos',!dpH2HFiltroArbitro)}${op('arbitro','mismo','Mismo árbitro',dpH2HFiltroArbitro)}</div>
         <div class="ln-hoja-ayuda">Hoy dirige <b>${arbitro}</b></div>`:""}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('partidos','todos','Todos',!dpH2HFiltroUlt5)}${op('partidos','ult5','Últimos 5',dpH2HFiltroUlt5)}</div>
@@ -10077,6 +10101,7 @@
     // la posición que le correspondió en ESE partido (local a la izquierda, visitante a la
     // derecha), igual que en H2H — usa s.esLocal para saber de qué lado va cada uno.
     function lineasFilaPartidoHtml(s, equipoPropio, fnNombreCorto){
+      if(s.f && esTenisId(s.fixtureId)) return tenisFilaHtml(s.f);
       let hayFavor=s.favor!==null && s.favor!==undefined, hayContra=s.contra!==null && s.contra!==undefined;
       let claseFavor="", claseContra="";
       if(hayFavor && hayContra){
@@ -10309,7 +10334,7 @@
     // Filtros por defecto (pedido de Daniel, 19/12): Goles · Total · Todos los partidos · Todas las
     // competiciones · Últimos 10. Se aplican cada vez que se abre un partido y con "Restablecer".
     function dpLnPorDefecto(){ dpLineas2Mercado="Goals"; dpLnContar="total"; dpLnCondicion="todos"; dpLnCompeticion="todas"; dpLnCantidad=10; dpLnLinea=null; }
-    function dpLnRestablecer(){ dpLnPorDefecto(); dpLnRepintar(); }
+    function dpLnRestablecer(){ dpLnPorDefecto(); if(esPartidoBasquet() && esTenisId(dpDatos.fixture.fixture.id) && tenisEsATP(dpDatos.fixture)) dpLnCondicion='misma'; dpLnRepintar(); }
 
     // Línea automática: el .5 más cercano al promedio (para que de entrada se vea partido).
     function lnLineaAuto(valores){
@@ -10456,8 +10481,9 @@
         <div class="ln-hoja-head"><b>Filtros</b><small>valen para los dos equipos</small><button onclick="dpLnRestablecer()">Restablecer</button></div>
         <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
         <div class="ln-lbl">QUÉ CONTAR</div><div class="ln-ops">${op('contar','favor','A favor',dpLnContar==='favor')}${op('contar','contra','En contra',dpLnContar==='contra')}${op('contar','total','Total',dpLnContar==='total')}</div>
-        <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}${op('condicion','misma','Misma condición',dpLnCondicion==='misma')}</div>
-        <div class="ln-hoja-ayuda">${nombreCortoAny(fx.teams.home.name,fx.teams.home.id)}: solo sus partidos de <b>local</b> · ${nombreCortoAny(fx.teams.away.name,fx.teams.away.id)}: solo de <b>visitante</b></div>
+        ${esTenisId(fx.fixture.id)?(tenisEsATP(fx)?`<div class="ln-lbl">FORMATO</div><div class="ln-ops">${op('condicion','misma',`Al mejor de ${fx._nba.cinco?5:3}`,dpLnCondicion==='misma')}${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}</div>
+        <div class="ln-hoja-ayuda">En ATP, los Grand Slam se juegan al mejor de 5 sets: mezclarlos cambia mucho el total de games</div>`:""):`<div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}${op('condicion','misma','Misma condición',dpLnCondicion==='misma')}</div>
+        <div class="ln-hoja-ayuda">${nombreCortoAny(fx.teams.home.name,fx.teams.home.id)}: solo sus partidos de <b>local</b> · ${nombreCortoAny(fx.teams.away.name,fx.teams.away.id)}: solo de <b>visitante</b></div>`}
         ${amer||bas?"":`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('competicion','todas','Todas',dpLnCompeticion==='todas')}${op('competicion','misma',(fx.league&&fx.league.name)||'Misma competición',dpLnCompeticion==='misma')}</div>`}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',dpLnCantidad===5)}${op('cantidad',10,'Últimos 10',dpLnCantidad===10)}${op('cantidad',20,'Últimos 20',dpLnCantidad===20)}</div>
         <button class="ln-hoja-ok" onclick="dpLnAbrirHoja(false)">Ver ${cantidad} partido${cantidad===1?"":"s"}</button>
@@ -12998,17 +13024,24 @@
     // MLB (24/12/2026): béisbol usa la misma lista y la misma ficha que estas ligas, con ids desde
     // 4.000.000.000 y la función "mlb". Solo equipos: carreras, primeras 5 entradas y nombre del abridor.
     const FUNCION_MLB="/.netlify/functions/mlb", LIGA_MLB_ID='basquet-mlb';
-    function esMlbId(id){ return basquetNum(id)>=4e9; }
+    function esMlbId(id){ let n=basquetNum(id); return n>=4e9 && n<6e9; }
+    // Tenis (24/12/2026): ATP y WTA, singles, con ids desde 6.000.000.000 y la función "tenis". Los "equipos"
+    // son los jugadores (la bandera va de escudo), goals son los sets y los games de cada set van en _nba.
+    const FUNCION_TENIS="/.netlify/functions/tenis";
+    function esTenisId(id){ return basquetNum(id)>=6e9; }
+    function deporteDe(f){ return esTenisId(f.fixture.id)?'tenis':esMlbId(f.fixture.id)?'beisbol':f._deporte; }
+    // En tenis un circuito tiene varios torneos el mismo día: cada uno es un bloque de la lista.
+    function claveLiga(f){ return esTenisId(f.fixture.id) ? f.league.id+'|'+f.league.name : f.league.id; }
     function basquetPaisTxt(id){ let e=NCAA_POR_ID.get('basquet-'+basquetNum(id)); return 'Básquet'+(e&&e.pais?` · ${traducirPais(e.pais)}`:''); }
-    function nbaLigaTxt(id){ let n=basquetNum(id); return n>=4e9?'MLB':n>=3.1e9?'EuroCup':n>=3e9?'Euroliga':n>=2e9?basquetPaisTxt(id):n>=1e9?'NCAA Básquet':'NBA'; }
+    function nbaLigaTxt(id){ let n=basquetNum(id); if(n>=6e9){ let e=NCAA_POR_ID.get('basquet-'+n); return e&&e.circuito?`Tenis · ${e.circuito}`:'Tenis'; } return n>=4e9?'MLB':n>=3.1e9?'EuroCup':n>=3e9?'Euroliga':n>=2e9?basquetPaisTxt(id):n>=1e9?'NCAA Básquet':'NBA'; }
 
     function esPartidoBasquet(){ return !!(dpDatos && dpDatos._deporte==='basquet'); }
     function nbaIdApi(id){ return Number(String(id).replace('basquet-','')); }
     // Si el servicio contesta con error se reintenta una vez sola antes de avisar.
     async function nbaPedir(qs, segundoIntento){
       let otra=/liga=otras|copa=|action=clubes/.test(qs) || /(?:id|local)=[2-9]\d{9}/.test(qs);
-      let mlb=/liga=mlb/.test(qs) || /(?:id|local)=[4-9]\d{9}/.test(qs);
-      let resp=await fetchConReintento(`${mlb?FUNCION_MLB:otra?FUNCION_BASQUET_LIGAS:FUNCION_NBA}?${qs}`,{cache:"no-store"});
+      let mlb=/liga=mlb/.test(qs) || /(?:id|local)=[45]\d{9}/.test(qs), tenis=/liga=tenis|action=jugadores/.test(qs) || /(?:id|local)=6\d{9}/.test(qs);
+      let resp=await fetchConReintento(`${tenis?FUNCION_TENIS:mlb?FUNCION_MLB:otra?FUNCION_BASQUET_LIGAS:FUNCION_NBA}?${qs}`,{cache:"no-store"});
       if(resp.status>=500 && !segundoIntento){
         await new Promise(r=>setTimeout(r,800));
         return nbaPedir(qs, true);
@@ -13035,7 +13068,7 @@
     // Rivales de otras divisiones: se conocen a medida que aparecen en una respuesta.
     // Equipos de las otras ligas: nombre y escudo vienen siempre en la respuesta.
     function ncaaRegistrar(idApi, e){
-      if(e && e.nombre && esOtraLigaId(Number(idApi))){ NCAA_POR_ID.set('basquet-'+idApi, {id:'basquet-'+idApi, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:null, logo:e.logo||NCAA_LOGO_GENERICO, pais:e.pais||(NCAA_POR_ID.get('basquet-'+idApi)||{}).pais||null}); return; }
+      if(e && e.nombre && esOtraLigaId(Number(idApi))){ NCAA_POR_ID.set('basquet-'+idApi, {id:'basquet-'+idApi, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:null, logo:e.logo||NCAA_LOGO_GENERICO, pais:e.pais||(NCAA_POR_ID.get('basquet-'+idApi)||{}).pais||null, circuito:e.circuito||(NCAA_POR_ID.get('basquet-'+idApi)||{}).circuito||null}); return; }
       let id='basquet-'+idApi;
       if(e && e.nombre && esNcaaId(id) && !NCAA_POR_ID.has(id)) NCAA_POR_ID.set(id, {id, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:e.conf||null, logo:`https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${idApi-1e9}.png`});
     }
@@ -13051,11 +13084,29 @@
       if(q.length<2) return [];
       let va=e=>e.abr.toLowerCase()===q || (q.length>2 && (nbaSinAcentos(e.nombre).includes(q) || nbaSinAcentos(e.corto).includes(q)));
       let puntaje=e=>nbaSinAcentos(e.corto)===q?0 : nbaSinAcentos(e.nombre).startsWith(q)?1 : 2;
-      let euro=[...NCAA_POR_ID.values()].filter(e=>esOtraLigaId(e.id) && va(e)); // cargados al abrir el buscador
+      let euro=[...NCAA_POR_ID.values()].filter(e=>esOtraLigaId(e.id) && !esTenisId(e.id) && va(e)).concat(tenisBuscar(q)); // cargados al abrir el buscador
       return NBA_EQUIPOS.filter(va).concat(euro, NCAA_EQUIPOS.filter(va).sort((a,b)=>puntaje(a)-puntaje(b)).slice(0,10));
+    }
+    // Jugadores de tenis (con 4 partidos o más desde 2020), de más a menos partidos.
+    let tenisJugadores=[], tenisJugadoresPedidos=false;
+    function tenisCargarJugadores(){
+      if(tenisJugadoresPedidos) return;
+      tenisJugadoresPedidos=true;
+      nbaPedir("action=jugadores&liga=tenis").then(d=>{
+        tenisJugadores=(d.lista||[]).map(([id,nombre,corto,b,pais,wta])=>{
+          ncaaRegistrar(id,{nombre, corto, pais, circuito:wta?'WTA':'ATP', logo:b?`https://a.espncdn.com/i/teamlogos/countries/500/${b}.png`:null});
+          return {id:'basquet-'+id, clave:' '+nbaSinAcentos(nombre).replace(/-/g,' ')};
+        });
+      }).catch(()=>{ tenisJugadoresPedidos=false; });
+    }
+    function tenisBuscar(q){
+      if(q.length<3) return [];
+      let partes=q.replace(/-/g,' ').split(/\s+/).filter(Boolean);
+      return tenisJugadores.filter(j=>partes.every(x=>j.clave.includes(' '+x))).slice(0,10).map(j=>NCAA_POR_ID.get(j.id));
     }
     let basquetClubesPedidos=false;
     function basquetCargarClubes(){
+      tenisCargarJugadores();
       if(basquetClubesPedidos) return;
       basquetClubesPedidos=true;
       nbaPedir("action=clubes").then(d=>ncaaRegistrarTodos(d.equipos)).catch(()=>{ basquetClubesPedidos=false; });
@@ -13110,7 +13161,8 @@
         return {id, abr:e.abr, corto:/Trail Blazers$/.test(e.nombre)?"Trail Blazers":e.nombre.split(" ").slice(-1)[0],
           logo:`https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${e.abr.toLowerCase()}.png`};
       };
-      let f=normalizarPartidoNBA({id:String(h.id), liga:h.liga||null, inicio:new Date(h.inicio).toISOString(), estado:h.pl===undefined?'NS':'FT', texto:null, local:eq(h.local), visitante:eq(h.visitante), pl:h.pl===undefined?null:h.pl, pv:h.pv===undefined?null:h.pv});
+      let f=normalizarPartidoNBA({id:String(h.id), liga:h.liga||null, inicio:new Date(h.inicio).toISOString(), estado:h.pl===undefined?'NS':'FT', texto:null, local:eq(h.local), visitante:eq(h.visitante), pl:h.pl===undefined?null:h.pl, pv:h.pv===undefined?null:h.pv,
+        ...(esTenisId(Number(h.id))?{cuartosLocal:h.sl||[], cuartosVisitante:h.sv||[], tb:h.tb||[], cinco:!!h.cinco, ronda:h.ronda, retiro:!!h.corto, sinHora:!!h.sinHora}:{})});
       f._est=h.est||{}; f._periodos=h.periodos; f._corto=!!h.corto;
       if(h.liga) return f;
       if(esNcaaId(Number(h.id))){ if(h.tipo===3) f.league=ncaaConNombre(/^(NCAA )?Men's Basketball Championship/.test(h.nota||"")?'March Madness':'Postemporada'); }
@@ -13141,15 +13193,18 @@
     }
     const NCAA_MARCA='<i data-ncaa-boton></i>';
 
-    function basquetOBeisbol(){ return deportesActivos.has('basquet') || deportesActivos.has('beisbol'); }
+    function basquetOBeisbol(){ return ['basquet','beisbol','tenis'].some(d=>deportesActivos.has(d)); }
     // Solo los partidos del deporte que está prendido.
-    function basquetVisibles(l){ return l.filter(f=>deportesActivos.has(esMlbId(f.fixture.id)?'beisbol':'basquet')); }
+    function basquetVisibles(l){ return l.filter(f=>deportesActivos.has(deporteDe(f))); }
     async function nbaPedirDia(fecha){
-      let bas=deportesActivos.has('basquet'), nada={partidos:[]}; // la misma lista lleva básquet y béisbol
-      let [m, d, u, o]=await Promise.all([deportesActivos.has('beisbol')?(bas?nbaPedir(`action=dia&liga=mlb&fecha=${fecha}`).catch(()=>null):nbaPedir(`action=dia&liga=mlb&fecha=${fecha}`)):nada]
-        .concat(bas?[nbaPedir(`action=dia&fecha=${fecha}`), nbaPedir(`action=dia&liga=ncaa&fecha=${fecha}`).catch(()=>null), nbaPedir(`action=dia&liga=otras&fecha=${fecha}`).catch(()=>null)]:[nada,nada,nada]));
-      ncaaFallo=!u || !o || !m; // lo que no llegó se reintenta en el próximo ciclo; el resto se ve igual
-      return (d.partidos||[]).concat((u&&u.partidos)||[], (o&&o.partidos)||[], (m&&m.partidos)||[]).map(normalizarPartidoNBA).filter(f=>!NBA_EXCLUIDOS.includes(f.fixture.status.short));
+      // La misma lista lleva básquet, béisbol y tenis: se piden solo los prendidos. Si falla uno, los demás se
+      // ven igual; NBA (o el único prendido) sí avisa.
+      let bas=deportesActivos.has('basquet'), otros=['mlb','tenis'].filter(l=>deportesActivos.has(l==='mlb'?'beisbol':l));
+      let pedir=l=>nbaPedir(`action=dia${l?`&liga=${l}`:""}&fecha=${fecha}`), suave=l=>pedir(l).catch(()=>null);
+      let partes=await Promise.all((bas?[pedir(""), suave("ncaa"), suave("otras")]:[]).concat(otros.map(bas||otros.length>1?suave:pedir)));
+      if(partes.length && partes.every(x=>!x)) throw new Error("sin datos");
+      ncaaFallo=partes.some(x=>!x); // lo que no llegó se reintenta en el próximo ciclo
+      return partes.flatMap(x=>(x&&x.partidos)||[]).map(normalizarPartidoNBA).filter(f=>!NBA_EXCLUIDOS.includes(f.fixture.status.short));
     }
     function basquetNecesitaRefresco(){
       if(!partidosDiaBasquet.cargado || ncaaFallo) return true;
@@ -13203,6 +13258,14 @@
       if(ligasFavoritas.size) ligasFavoritas.add(LIGA_MLB_ID);
     }
 
+    function tenisMarcarPrincipalPrimeraVez(){
+      try{
+        if(localStorage.getItem('rt_tenis_estreno')) return;
+        localStorage.setItem('rt_tenis_estreno','1');
+      }catch(e){ return; }
+      if(ligasFavoritas.size){ ligasFavoritas.add('basquet-atp'); ligasFavoritas.add('basquet-wta'); }
+    }
+
     // Quien ya tenía NBA entre sus ligas principales estrena NCAA marcada (se puede sacar después).
     function ncaaMarcarPrincipalPrimeraVez(){
       try{
@@ -13234,7 +13297,7 @@
       let datos={
         _deporte:'basquet', fixture:juego, events:[], statistics:[], players:[],
         _nba:{ficha:null, fichaFallo:false, previa:null, previaCargando:false, previaFallo:false, posiciones:null, posCargando:false, posFallo:false,
-          h2hMercado:'Points', lineasMercado:'Points', lineasEquipo:'home',
+          h2hMercado:esTenisId(idCompleto)?'games':'Points', lineasMercado:esTenisId(idCompleto)?'games':'Points', lineasEquipo:'home',
           jugEquipo:'home', jugId:{home:null, away:null}, jugMercado:'pts', jugLinea:null,
           statsVista:'equipos', statsEquipo:'home', statsOrden:'pts'}
       };
@@ -13249,6 +13312,7 @@
         return;
       }
       dpDatos=datos;
+      if(esTenisId(idCompleto) && tenisEsATP(datos.fixture)) dpLnCondicion='misma'; // de entrada, partidos del mismo formato
       dpTabActual=datos.fixture.fixture.status.short==='NS' ? "h2h" : "resumen";
       if(nbaCacheable(datos)){ dpCache[idCompleto]=datos; guardarCacheDp(); }
       renderDetallePartido();
@@ -13401,11 +13465,50 @@
       return `<table class="nba-cuartos mlb-entradas"><thead><tr><th></th>${Array.from({length:q},(_,i)=>`<th${vivo&&i+1===actual?' class="vivo"':""}>${i+1}</th>`).join("")}<th>C</th><th>H</th><th>E</th></tr></thead><tbody>${fila(fx.teams.home,a,b,x.pl,x.hl,x.el)}${fila(fx.teams.away,b,a,x.pv,x.hv,x.ev)}</tbody></table>
         <p class="ln-nota" style="margin-top:12px;">C: carreras · H: hits · E: errores${!vivo && actual<9?` · Partido de ${actual} entradas`:""}</p>`;
     }
+    // ---------- Tenis ----------
+    function tenisEsATP(f){ return f.league.id==='basquet-atp'; }
+    // Games de cada set de un jugador, con el tie-break chiquito: "7⁵ 6 6".
+    function tenisCeldas(x, lado){
+      let a=lado==='home'?x.cuartosLocal:x.cuartosVisitante, b=lado==='home'?x.cuartosVisitante:x.cuartosLocal;
+      return (a||[]).map((g,i)=>{ let t=(x.tb||[]).find(z=>z[0]===i); return {g, gano:g>b[i], tb:t && g<b[i]?t[lado==='home'?1:2]:null}; });
+    }
+    function tenisGamesHtml(f, lado){
+      let vivo=!dpEsFinalizado(f.fixture.status.short), c=tenisCeldas(f._nba, lado);
+      return `<span class="tn-games">${c.map((z,i)=>`<i class="${vivo&&i===c.length-1?"vivo":z.gano?"g":""}">${z.g}${z.tb!==null?`<sup>${z.tb}</sup>`:""}</i>`).join("")}</span>`;
+    }
+    // "6-3 6-7(5) 6-2" desde el lado de un jugador.
+    function tenisSetsTxt(f, jugadorId){
+      let local=f.teams.home.id===jugadorId, a=tenisCeldas(f._nba, local?'home':'away'), b=tenisCeldas(f._nba, local?'away':'home');
+      return a.map((z,i)=>{ let tb=z.tb!==null?z.tb:b[i].tb; return `${z.g}-${b[i].g}${tb!==null?`(${tb})`:""}`; }).join(" ")+(f._nba.retiro?" ret.":"");
+    }
+    function tenisInfoHtml(fx){
+      let x=esTenisId(fx.fixture.id) && fx._nba;
+      if(!x) return "";
+      let gano=x.retiro?` · ${x.pl>x.pv?fx.teams.home.name:fx.teams.away.name} ganó por retiro`:"";
+      return `<div class="dp-arbitro" style="margin-top:2px;">${x.ronda?x.ronda+" · ":""}Al mejor de ${x.cinco?5:3} sets${gano}</div>`;
+    }
+    function tenisSetsHtml(fx, vivo){
+      let x=fx._nba, h=tenisCeldas(x,'home'), v=tenisCeldas(x,'away'), q=Math.max(x.cinco?5:3, h.length);
+      if(!h.length) return nbaMensaje("Todavía no hay sets para mostrar.");
+      let suma=c=>c.reduce((a,z)=>a+z.g,0);
+      let fila=(t,c,sets)=>`<tr><th>${t.name}</th>${Array.from({length:q},(_,i)=>c[i]?`<td class="${vivo&&i===c.length-1?"vivo":c[i].gano?"g":""}">${c[i].g}${c[i].tb!==null?`<sup>${c[i].tb}</sup>`:""}</td>`:`<td>–</td>`).join("")}<td class="t">${sets===null?"–":sets}</td><td>${suma(c)}</td></tr>`;
+      return `<table class="nba-cuartos tn-sets"><thead><tr><th></th>${Array.from({length:q},(_,i)=>`<th${vivo&&i===h.length-1?' class="vivo"':""}>${i+1}</th>`).join("")}<th>Sets</th><th>Games</th></tr></thead><tbody>${fila(fx.teams.home,h,x.pl)}${fila(fx.teams.away,v,x.pv)}</tbody></table>
+        <p class="ln-nota" style="margin-top:12px;">Total del partido: ${suma(h)+suma(v)} games${(x.tb||[]).length?" · El número chico son los puntos del tie-break de quien lo perdió":""}</p>`;
+    }
+    // Fila de un partido ya jugado (H2H, Líneas, Estadísticas): los dos jugadores con sus games por set.
+    function tenisFilaHtml(f, onclick){
+      let d=new Date(f.fixture.date), fecha=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+      let linea=(t,lado,gano)=>`<div class="tn-fila-jug${gano?" gano":""}">${t.logo?`<img src="${t.logo}" alt="">`:""}<span>${t.name}</span>${tenisGamesHtml(f,lado)}</div>`;
+      return `<div class="h2h-fila-tabla" onclick="${onclick||`abrirDetallePartido('${f.fixture.id}', true)`}">
+        <div class="h2h-fila-fecha tn-fila-fecha"><div class="h2h-fila-fecha-txt">${fecha}</div><div class="h2h-fila-comp-txt">${f.league.name.replace(/ · (ATP|WTA)$/,"")}</div><div class="h2h-fila-comp-txt">${f._nba.ronda||""}${f._nba.retiro?" · ret.":""}</div></div>
+        <div class="tn-fila">${linea(f.teams.home,'home',f.goals.home>f.goals.away)}${linea(f.teams.away,'away',f.goals.away>f.goals.home)}</div></div>`;
+    }
     function nbaRenderResumen(){
       let fx=dpDatos.fixture, x=fx._nba, eq=nbaEquiposFicha();
       let vivo=!dpEsFinalizado(fx.fixture.status.short);
       let html=nbaCurvaHtml(dpDatos._nba.ficha.curva, fx);
       if(esMlbId(fx.fixture.id)) return mlbEntradasHtml(fx, vivo);
+      if(esTenisId(fx.fixture.id)) return tenisSetsHtml(fx, vivo);
       let reg=esNcaaId(fx.fixture.id)?2:4;
       let q=Math.max(reg, x.cuartosLocal.length, x.cuartosVisitante.length), actual=Math.max(x.cuartosLocal.length, x.cuartosVisitante.length);
       let cab=Array.from({length:q},(_,i)=>`<th${vivo&&i+1===actual?' class="vivo"':""}>${i<reg?(reg===2?`${i+1}T`:i+1):(i===reg?"OT":(i-reg+1)+"OT")}</th>`).join("");
@@ -13528,15 +13631,15 @@
     // ---------- Resultados ----------
     function nbaRenderResultados(){
       let fx=dpDatos.fixture, {home, away}=dpDatos._nba.previa;
-      if(dpResFiltroLV){
+      if(dpResFiltroLV && !esTenisId(fx.fixture.id)){
         home=home.filter(f=>f.teams.home.id===fx.teams.home.id);
         away=away.filter(f=>f.teams.away.id===fx.teams.away.id);
       }
       let filas=Math.max(home.length, away.length), nc=t=>nombreCortoAny(t.name,t.id);
       let col=(l,id)=>`<div class="dp-resultados-col">${Array.from({length:filas}).map((_,i)=>dpFilaResultadoMini(l[i], id)).join("")}</div>`;
-      return `<div class="dp-resultados-filtros">
+      return `${esTenisId(fx.fixture.id)?"":`<div class="dp-resultados-filtros">
           <button class="check-pill${dpResFiltroLV?" active":""}" onclick="dpToggleFiltroLV()" style="flex:none;padding-left:14px;padding-right:14px;"><span class="check-circulo"></span>Misma condición</button>
-        </div>
+        </div>`}
         <div class="dp-resultados-split-header"><span>${nc(fx.teams.home)}</span><span>${nc(fx.teams.away)}</span></div>
         <div class="dp-resultados-split">${col(home,fx.teams.home.id)}${col(away,fx.teams.away.id)}</div>
         ${filas?"":`<p class="partido-liga" style="padding:0.5em 0;">Sin datos disponibles con estos filtros.</p>`}`;
@@ -13549,10 +13652,13 @@
     ];
     const MLB_STAT_MERCADOS=[{tipo:"Points", label:"Carreras"}, {tipo:"c5", label:"Primeras 5 entradas"}, {tipo:"c1", label:"Primera entrada"}];
     // La ficha abierta (de partido o de equipo) dice de qué deporte son los mercados.
-    function nbaMercadosDe(id){ return esMlbId(id)?MLB_STAT_MERCADOS:NBA_STAT_MERCADOS; }
+    const TENIS_STAT_MERCADOS=[{tipo:"games", label:"Games"}, {tipo:"s1", label:"Games del 1er set"}, {tipo:"Points", label:"Sets"}];
+    function nbaMercadosDe(id){ return esTenisId(id)?TENIS_STAT_MERCADOS:esMlbId(id)?MLB_STAT_MERCADOS:NBA_STAT_MERCADOS; }
     // Los partidos de MLB de menos de 9 entradas (lluvia; dobles jornadas de 2020 y 2021) no cuentan para las líneas.
     const nbaCompleto=f=>!f._corto;
     const MLB_NOTA=`<p class="ln-nota">No cuentan los partidos de menos de 9 entradas. Historial 2020–2026: Retrosheet (www.retrosheet.org), que cedió los datos sin cargo y conserva sus derechos.</p>`;
+    const TENIS_NOTA=`<p class="ln-nota">No cuentan los partidos terminados por retiro. Historial desde 2020, ATP y WTA, con clasificación.</p>`;
+    function notaDeporte(id){ return esMlbId(id)?MLB_NOTA:esTenisId(id)?TENIS_NOTA:""; }
     function nbaValorMercado(f, equipoId, mercado){
       if(mercado==='Points') return f.teams.home.id===equipoId ? f.goals.home : f.goals.away;
       let e=f._est[nbaIdApi(equipoId)];
@@ -13583,18 +13689,19 @@
     function nbaRenderLineas(){
       let n=dpDatos._nba, fx=dpDatos.fixture, lado=n.lineasEquipo;
       let propio=lado==='home'?fx.teams.home:fx.teams.away, misma=dpLnCondicion==='misma';
-      let nFiltros=(dpLnContar!=='total'?1:0)+(misma?1:0)+(dpLnCantidad!==10?1:0);
-      let base=n.previa[lado].filter(nbaCompleto).filter(f=>!misma || (lado==='home'?f.teams.home.id:f.teams.away.id)===propio.id);
+      let nFiltros=(dpLnContar!=='total'?1:0)+(misma && !esTenisId(fx.fixture.id)?1:0)+(dpLnCantidad!==10?1:0);
+      let tenis=esTenisId(fx.fixture.id), atp=tenis && tenisEsATP(fx), cinco=tenis && !!fx._nba.cinco;
+      let base=n.previa[lado].filter(nbaCompleto).filter(f=>!misma || (tenis?!!f._nba.cinco===cinco:lado==='home'?f.teams.home.id:f.teams.away.id)===propio.id);
       let mercados=nbaMercadosConDatos(base);
       if(!mercados.some(m=>m.tipo===n.lineasMercado)) n.lineasMercado=mercados[0].tipo;
       let mercado=mercados.find(m=>m.tipo===n.lineasMercado);
       let escudo=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="nbaLineasEquipo('${l}')"><img src="${t.logo}" alt=""></button>`;
       let html=`<div class="ln-top"><div class="ln-eq-switch" role="group" aria-label="Cambiar de equipo">${escudo('home',fx.teams.home)}${escudo('away',fx.teams.away)}</div>
           <button class="ln-mercado-btn" onclick="dpLnAbrirHoja(true)"><span>${mercado.label}</span>${NBA_CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button></div>
-        <div class="ln-resumen-txt"><b>${propio.name}</b> · ${({favor:"A favor", contra:"En contra", total:"Total del partido"})[dpLnContar]} · <span${misma?' style="color:var(--menta-ink);font-weight:700;"':""}>${misma?(lado==='home'?"Solo de local":"Solo de visitante"):"Todos los partidos"}</span> · Últimos ${dpLnCantidad}</div>`;
+        <div class="ln-resumen-txt"><b>${propio.name}</b> · ${({favor:"A favor", contra:"En contra", total:"Total del partido"})[dpLnContar]} · <span${misma?' style="color:var(--menta-ink);font-weight:700;"':""}>${misma?(tenis?`Al mejor de ${cinco?5:3} sets`:lado==='home'?"Solo de local":"Solo de visitante"):"Todos los partidos"}</span> · Últimos ${dpLnCantidad}</div>`;
       let serie=base.map(f=>{
         let esLocal=f.teams.home.id===propio.id, rival=esLocal?f.teams.away:f.teams.home;
-        return {fecha:f.fixture.date, fixtureId:f.fixture.id, rival, liga:f.league.name, esLocal, favor:nbaValorMercado(f,propio.id,mercado.tipo), contra:nbaValorMercado(f,rival.id,mercado.tipo)};
+        return {fecha:f.fixture.date, fixtureId:f.fixture.id, f, rival, liga:f.league.name, esLocal, favor:nbaValorMercado(f,propio.id,mercado.tipo), contra:nbaValorMercado(f,rival.id,mercado.tipo)};
       }).filter(x=>x.favor!==null && x.contra!==null).slice(0,dpLnCantidad).reverse();
       setTimeout(()=>lnPintarHoja(dpLnHojaHtml(mercados, serie.length)),0);
       if(!serie.length) return html+nbaMensaje("No hay datos con estos filtros.");
@@ -13606,7 +13713,7 @@
         ${nbaEscalera("Todas las líneas", valores, dpLnLinea, 'dpLnElegirLinea')}
         <p class="ln-nota">Más viejo a la izquierda · último partido a la derecha · tocá una barra para abrir el partido</p>
         <p class="partidos-lista-titulo-eq" style="margin-top:16px;">Partidos considerados</p>
-        <div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, propio, nombreCortoAny)).join("")}</div>${esMlbId(propio.id)?MLB_NOTA:""}`;
+        <div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, propio, nombreCortoAny)).join("")}</div>${notaDeporte(propio.id)}`;
     }
     function nbaLineasEquipo(l){ dpDatos._nba.lineasEquipo=l; nbaRepintar(); }
 
@@ -13630,20 +13737,25 @@
         let totales=serie.map(x=>x.local+x.visitante);
         if(dpH2HLinea===null) dpH2HLinea=lnLineaAuto(totales);
         let items=serie.map(x=>{ let d=new Date(x.f.fixture.date); return {valor:x.local+x.visitante, partes:[{v:x.local,color:"var(--gold)"},{v:x.visitante,color:"var(--blue)"}],
-          logo:x.f.teams.home.logo, fecha:String(d.getMonth()+1).padStart(2,'0')+"/"+String(d.getFullYear()).slice(2), onclick:`abrirDetallePartido('${x.f.fixture.id}', true)`}; });
+          logo:(esTenisId(H.id) && x.f.goals.away>x.f.goals.home?x.f.teams.away:x.f.teams.home).logo, fecha:String(d.getMonth()+1).padStart(2,'0')+"/"+String(d.getFullYear()).slice(2), onclick:`abrirDetallePartido('${x.f.fixture.id}', true)`}; });
         let prom=(nom,vals,col)=>`<div><div class="ln-lbl">${nom.toUpperCase()}</div><b${col?` style="color:${col};"`:""}>${dpPromedio(vals).toFixed(1)}</b></div>`;
         return html+`<div class="ln-card">${nbaCabeceraLinea(dpH2HLinea, totales.filter(v=>v>dpH2HLinea).length, totales.length, 'dpH2HPaso', 'cruces por encima')}
             ${lnBarrasHtml(items, dpH2HLinea, {alto:150})}
-            <div class="ln-leyenda"><span><i style="background:var(--gold);"></i>${H.name}</span><span><i style="background:var(--blue);"></i>${V.name}</span><span>Escudo = quién fue local</span></div>
+            <div class="ln-leyenda"><span><i style="background:var(--gold);"></i>${H.name}</span><span><i style="background:var(--blue);"></i>${V.name}</span><span>${esTenisId(H.id)?"Bandera = quién ganó":"Escudo = quién fue local"}</span></div>
             <div class="ln-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">${prom(H.name,serie.map(x=>x.local),"var(--gold)")}${prom(V.name,serie.map(x=>x.visitante),"var(--blue)")}${prom("Total",totales)}</div></div>
-          ${nbaEscalera("Todas las líneas (total)", totales, dpH2HLinea, 'dpH2HElegirLinea')}${esMlbId(H.id)?MLB_NOTA:""}`;
+          ${nbaEscalera("Todas las líneas (total)", totales, dpH2HLinea, 'dpH2HElegirLinea')}${notaDeporte(H.id)}`;
       }
 
       let univ=esNcaaId(H.id), muchos=univ?75:esOtraLigaId(H.id)?80:110;
       let rec=dpH2HRecord(partidos, fx);
       html+=`<div class="h2h-rec"><img src="${H.logo}" alt=""><div class="h2h-rec-barra">${rec.vLocal?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} V</div>`:""}${rec.vVisitante?`<div class="vis" style="flex:${rec.vVisitante};">${rec.vVisitante} V</div>`:""}</div><img src="${V.logo}" alt=""></div>`;
       let crono=partidos.slice().reverse(), IC=t=>`<span style="font-family:var(--font-display);font-size:10.5px;font-weight:800;">${t}</span>`;
-      html+=`<div class="ln-card h2h-kpis">${(esMlbId(H.id)?[
+      html+=`<div class="ln-card h2h-kpis">${(esTenisId(H.id)?[
+        h2hKpiFilaHtml(crono, IC("1º"), "El que ganó el primer set ganó el partido", f=>{ let x=f._nba; return x.cuartosLocal.length?(x.cuartosLocal[0]>x.cuartosVisitante[0])===(f.goals.home>f.goals.away):null; }),
+        h2hKpiFilaHtml(crono, IC("0"), "El ganador no cedió sets", f=>f._nba.retiro?null:Math.min(f.goals.home,f.goals.away)===0),
+        h2hKpiFilaHtml(crono, IC("TB"), "Hubo tie-break", f=>f._nba.cuartosLocal.some((g,i)=>g+f._nba.cuartosVisitante[i]===13)),
+        h2hKpiFilaHtml(crono, IC("+"), "Llegó al set decisivo", f=>f._nba.cuartosLocal.length===(f._nba.cinco?5:3))
+      ]:esMlbId(H.id)?[
         h2hKpiFilaHtml(crono, IC("1"), "Se definió por una carrera", f=>Math.abs(f.goals.home-f.goals.away)===1),
         h2hKpiFilaHtml(crono, IC("4"), "Los dos anotan 4 o más", f=>f.goals.home>=4 && f.goals.away>=4),
         h2hKpiFilaHtml(crono, IC("L"), "Ganó el que jugaba de local", f=>f.goals.home>f.goals.away),
@@ -13655,7 +13767,7 @@
         h2hKpiFilaHtml(crono, IC("OT"), "Hubo tiempo extra", f=>f._periodos?f._periodos>(univ?2:4):null)
       ]).join("")}</div>
       <p class="partidos-lista-titulo-eq" style="margin-top:16px;">Enfrentamientos</p>
-      <div class="h2h-tabla-partidos">${partidos.map(f=>h2hFilaPartidoHtml(f, (ff,id)=>nbaValorMercado(ff,id,'Points'), nombreCortoAny)).join("")}</div>`;
+      <div class="h2h-tabla-partidos">${partidos.map(f=>esTenisId(H.id)?tenisFilaHtml(f):h2hFilaPartidoHtml(f, (ff,id)=>nbaValorMercado(ff,id,'Points'), nombreCortoAny)).join("")}</div>`;
       return html;
     }
 
@@ -13700,6 +13812,8 @@
       let horaTxt=noArrancado
         ? new Date(f.fixture.date).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})
         : (finalizado?"":(estado==='HT'?"ET":(f._estadoTxt||(f.fixture.status.elapsed||0)+"'")));
+      let tenis=esTenisId(f.fixture.id);
+      if(tenis && noArrancado && f._nba.sinHora) horaTxt="A conf.";
       let arbitro=f.fixture.referee ? (ARBITROS_NOMBRE_RESUELTO[f.fixture.referee] || f.fixture.referee.split(',')[0].trim()) : null;
       // Fútbol americano: sin la línea de abajo (la del árbitro en fútbol, que acá siempre
       // queda vacía) — así la card mide lo mismo antes, durante y después del partido, y entran
@@ -13739,14 +13853,14 @@
             ${noArrancado
               ? `<div class="fp-hora-ns">${horaTxt}</div>`
               : `<div class="fp-minuto${finalizado?" fp-ft":""}">${horaTxt}</div>
-                 <div class="fp-marcador fp-fila1${ganoLocal?" equipo-ganador":""}">${hayPenales?`<span class="fp-pen">(${penHome})</span>`:""}${mostrarMarcador?golesHome:""}</div>
-                 <div class="fp-marcador fp-fila2${ganoVisitante?" equipo-ganador":""}">${hayPenales?`<span class="fp-pen">(${penAway})</span>`:""}${mostrarMarcador?golesAway:""}</div>`
+                 <div class="fp-marcador fp-fila1${ganoLocal?" equipo-ganador":""}">${hayPenales?`<span class="fp-pen">(${penHome})</span>`:""}${tenis?tenisGamesHtml(f,'home'):mostrarMarcador?golesHome:""}</div>
+                 <div class="fp-marcador fp-fila2${ganoVisitante?" equipo-ganador":""}">${hayPenales?`<span class="fp-pen">(${penAway})</span>`:""}${tenis?tenisGamesHtml(f,'away'):mostrarMarcador?golesAway:""}</div>`
             }
             ${conLineaDetalle?`<div class="fp-detalle">${arbitro?ICONO_SILBATO+arbitro:""}</div>`:""}
           </div>
           ${!finalizado
             ? `<div class="fp-conector"></div><button class="fp-accion fp-accion-mas" onclick="elegirPartidoDesdeExplorador('${f.fixture.id}')" aria-label="Agregar apuesta">${ICONO_MAS}</button>`
-            : `<div class="fp-conector"></div><div class="fp-accion fp-accion-ft">${esPenales?"PEN":"FT"}</div>`
+            : `<div class="fp-conector"></div><div class="fp-accion fp-accion-ft">${esPenales?"PEN":tenis&&f._nba.retiro?"RET":"FT"}</div>`
           }
         </div>`;
     }
@@ -13757,15 +13871,15 @@
     function barraLiga(g){
       // Tocar la barra abre la ficha de la liga (solo fútbol; sin ícono extra, a pedido).
       let idLiga = g.id || g.ligaId; // por liga (agruparPorLiga) o por horario (bloqueHorario)
-      let clickLiga = (g.deporte!=='americano' && g.deporte!=='basquet' && g.deporte!=='beisbol' && idLiga && !esNombreAmistoso(g.nombre)) ? ` onclick="abrirFichaLiga(${idLiga})" style="cursor:pointer;"` : "";
+      let clickLiga = (g.deporte!=='americano' && g.deporte!=='basquet' && g.deporte!=='beisbol' && g.deporte!=='tenis' && idLiga && !esNombreAmistoso(g.nombre)) ? ` onclick="abrirFichaLiga(${idLiga})" style="cursor:pointer;"` : "";
       return `<div class="liga-barra"${clickLiga}>${g.flag?`<img src="${g.flag}" class="liga-bandera" alt="">`:(g.logo?`<img src="${g.logo}" class="liga-bandera" alt="">`:`<span class="liga-bandera-icono">${iconoLigaSinBandera(g.nombre)}</span>`)}<span class="liga-barra-texto"><span class="liga-barra-nombre">${g.nombre}</span>${g.pais && g.pais!=='World'?`<span class="liga-barra-pais">${traducirPais(g.pais)}</span>`:""}</span><span class="liga-barra-deporte">${iconoDeporte(g.deporte)}</span></div>`;
     }
 
     function agruparPorLiga(lista){
       let mapa=new Map();
       lista.forEach(f=>{
-        if(!mapa.has(f.league.id)) mapa.set(f.league.id, {id:f.league.id, nombre:f.league.name, pais:f.league.country, flag:f.league.flag, logo:f.league.logo, deporte:esMlbId(f.fixture.id)?'beisbol':f._deporte, partidos:[]});
-        mapa.get(f.league.id).partidos.push(f);
+        if(!mapa.has(claveLiga(f))) mapa.set(claveLiga(f), {id:f.league.id, nombre:f.league.name, pais:f.league.country, flag:f.league.flag, logo:f.league.logo, deporte:deporteDe(f), partidos:[]});
+        mapa.get(claveLiga(f)).partidos.push(f);
       });
       let grupos=Array.from(mapa.values());
       grupos.forEach(g=>g.partidos.sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date)));
@@ -13785,15 +13899,15 @@
         let ta=new Date(a.fixture.date).getTime();
         let tb=new Date(b.fixture.date).getTime();
         if(ta!==tb) return ta-tb;
-        return String(a.league.id).localeCompare(String(b.league.id), undefined, {numeric:true});
+        return String(claveLiga(a)).localeCompare(String(claveLiga(b)), undefined, {numeric:true});
       });
       let grupos=[];
       ordenada.forEach(f=>{
         let ultimo=grupos[grupos.length-1];
-        if(ultimo && ultimo.ligaId===f.league.id){
+        if(ultimo && ultimo.clave===claveLiga(f)){
           ultimo.partidos.push(f);
         } else {
-          grupos.push({ligaId:f.league.id, nombre:f.league.name, pais:f.league.country, flag:f.league.flag, logo:f.league.logo, deporte:esMlbId(f.fixture.id)?'beisbol':f._deporte, partidos:[f]});
+          grupos.push({clave:claveLiga(f), ligaId:f.league.id, nombre:f.league.name, pais:f.league.country, flag:f.league.flag, logo:f.league.logo, deporte:deporteDe(f), partidos:[f]});
         }
       });
       return grupos.map(g=>`
@@ -15147,9 +15261,9 @@
     }
     // Igual que nflCalcularSerieMercado: un partido por fila, de más viejo a más nuevo.
     function nbaSerieMercado(equipoId, partidos, mercado, lado){
-      return partidos.filter(nbaCompleto).filter(f=>lado==='todos' || (f.teams.home.id===equipoId)===(lado==='local')).map(f=>{
+      return partidos.filter(nbaCompleto).filter(f=>lado==='todos' || (esTenisId(equipoId)?!f._nba.cinco:f.teams.home.id===equipoId)===(lado==='local')).map(f=>{ // tenis: local = al mejor de 3, visitante = de 5
         let esLocal=f.teams.home.id===equipoId, rival=esLocal?f.teams.away:f.teams.home;
-        return {fecha:f.fixture.date, fixtureId:f.fixture.id, rival, liga:f.league.name, esLocal, favor:nbaValorMercado(f,equipoId,mercado), contra:nbaValorMercado(f,rival.id,mercado)};
+        return {fecha:f.fixture.date, fixtureId:f.fixture.id, f, rival, liga:f.league.name, esLocal, favor:nbaValorMercado(f,equipoId,mercado), contra:nbaValorMercado(f,rival.id,mercado)};
       }).filter(x=>x.favor!==null && x.contra!==null).sort((a,b)=>new Date(a.fecha)-new Date(b.fecha));
     }
 
@@ -15273,7 +15387,7 @@
           </div>
           <div class="equipo-tabs">
             <button class="equipo-tab-btn${equipoTabActual==='fixture'?" activo":""}" onclick="tocarTabEquipo('fixture')">Fixture</button>
-            ${esOtraLigaId(e.id) && !esEuroId(e.id)?"":`<button class="equipo-tab-btn${equipoTabActual==='posiciones'?" activo":""}" onclick="tocarTabEquipo('posiciones')">Posiciones</button>`}
+            ${esTenisId(e.id) || (esOtraLigaId(e.id) && !esEuroId(e.id))?"":`<button class="equipo-tab-btn${equipoTabActual==='posiciones'?" activo":""}" onclick="tocarTabEquipo('posiciones')">Posiciones</button>`}
             ${e._deporte==='americano' ? `
             <button class="equipo-tab-btn${equipoTabActual==='roster'?" activo":""}" onclick="tocarTabEquipo('roster')">Roster</button>
             <button class="equipo-tab-btn${equipoTabActual==='estadisticas'?" activo":""}" onclick="tocarTabEquipo('estadisticas')">Estadísticas</button>
@@ -15361,8 +15475,8 @@
       let horaTxt=fecha.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
       return `
         <div class="fila-partido-eq" onclick="abrirDesdeEquipo('${f.fixture.id}')">
-          <div class="fp-fecha"><b>${fechaTxt}</b>${horaTxt}</div>
-          <div class="fp-lv ${esLocal?"lv-l":"lv-v"}">${esLocal?"L":"V"}</div>
+          <div class="fp-fecha"><b>${fechaTxt}</b>${esTenisId(f.fixture.id) && f._nba.sinHora?"a conf.":horaTxt}</div>
+          ${esTenisId(f.fixture.id)?"":`<div class="fp-lv ${esLocal?"lv-l":"lv-v"}">${esLocal?"L":"V"}</div>`}
           <div class="fp-rival">
             ${rival.logo?`<img class="fp-rival-escudo" src="${rival.logo}" alt="">`:""}
             <div class="fp-rival-info">
@@ -15414,12 +15528,13 @@
       return `
         <div class="fila-partido-eq" onclick="abrirDesdeEquipo('${f.fixture.id}')">
           <div class="fp-fecha"><b>${fechaTxt}</b></div>
-          <div class="fp-lv ${esLocal?"lv-l":"lv-v"}">${esLocal?"L":"V"}</div>
+          ${esTenisId(f.fixture.id)?"":`<div class="fp-lv ${esLocal?"lv-l":"lv-v"}">${esLocal?"L":"V"}</div>`}
           <div class="fp-rival">
             ${rival.logo?`<img class="fp-rival-escudo" src="${rival.logo}" alt="">`:""}
             <div class="fp-rival-info">
               <div class="fp-rival-nombre">${nombreCorto(rival.name, rival.id)}</div>
-              <div class="fp-comp">${f.league.name}</div>
+              ${esTenisId(f.fixture.id)?`<div class="tn-sets-txt">${tenisSetsTxt(f, esLocal?f.teams.home.id:f.teams.away.id)}</div>`:""}
+              <div class="fp-comp">${f.league.name}${esTenisId(f.fixture.id) && f._nba.ronda?` · ${f._nba.ronda}`:""}</div>
             </div>
           </div>
           <div class="fp-resultado">${miGoles}-${rivalGoles}</div>
@@ -16112,10 +16227,10 @@
       let mercadosDisp=nba ? catalogo.filter(m=>nbaSerieMercado(equipoActual.id, base, m.tipo, eqLnLado).length)
                      : amer ? nflMercadosConDatos(equipoActual.id, base, stats, eqLnLado)
                             : mercadosConDatosGenerico(equipoActual.id, base, stats, eqLnLado, STAT_TYPES_EQUIPO);
-      if(mercadosDisp.length && !mercadosDisp.some(m=>m.tipo===eqLnMercado)) eqLnMercado=(mercadosDisp.find(m=>m.tipo===(sinComps?"Points":"Goals"))||mercadosDisp[0]).tipo;
+      if(mercadosDisp.length && !mercadosDisp.some(m=>m.tipo===eqLnMercado)) eqLnMercado=(mercadosDisp.find(m=>m.tipo===(esTenisId(equipoActual.id)?"games":sinComps?"Points":"Goals"))||mercadosDisp[0]).tipo;
       let mercadoLabel=(catalogo.find(m=>m.tipo===eqLnMercado)||{label:eqLnMercado||"Mercado"}).label;
       let txtContar={favor:"A favor", contra:"En contra", total:"Total del partido"}[eqLnContar];
-      let txtLado={todos:"Todos los partidos", local:"Solo de local", visitante:"Solo de visitante"}[eqLnLado];
+      let txtLado=(esTenisId(equipoActual.id)?{todos:"Todos los partidos", local:"Al mejor de 3 sets", visitante:"Al mejor de 5 sets"}:{todos:"Todos los partidos", local:"Solo de local", visitante:"Solo de visitante"})[eqLnLado];
       let comp=comps.find(c=>c.id===eqLnCompeticion);
       let nFiltros=(eqLnContar!=='total'?1:0)+(eqLnLado!=='todos'?1:0)+(eqLnCantidad!==10?1:0)+(eqLnCompeticion!=='todas'?1:0);
       let CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
@@ -16168,7 +16283,7 @@
       <p class="ln-nota">Más viejo a la izquierda · último partido a la derecha · tocá una barra para abrir el partido</p>`;
       html+=`<p class="partidos-lista-titulo-eq" style="margin-top:16px;">Partidos considerados</p>`;
       html+=`<div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, equipoPropio, nc)).join("")}</div>`;
-      if(esMlbId(equipoActual.id)) html+=MLB_NOTA;
+      html+=notaDeporte(equipoActual.id);
       cont.innerHTML=html;
     }
 
@@ -16185,7 +16300,7 @@
         <div class="ln-hoja-head"><b>Filtros</b><small></small><button onclick="eqLnRestablecer()">Restablecer</button></div>
         <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
         <div class="ln-lbl">QUÉ CONTAR</div><div class="ln-ops">${op('contar','favor','A favor',eqLnContar==='favor')}${op('contar','contra','En contra',eqLnContar==='contra')}${op('contar','total','Total',eqLnContar==='total')}</div>
-        <div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('lado','todos','Todos',eqLnLado==='todos')}${op('lado','local','Local',eqLnLado==='local')}${op('lado','visitante','Visitante',eqLnLado==='visitante')}</div>
+        ${esTenisId(equipoActual.id)?((equipoDatos.pasados||[]).some(tenisEsATP)?`<div class="ln-lbl">FORMATO</div><div class="ln-ops">${op('lado','todos','Todos',eqLnLado==='todos')}${op('lado','local','Mejor de 3',eqLnLado==='local')}${op('lado','visitante','Mejor de 5',eqLnLado==='visitante')}</div>`:""):`<div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('lado','todos','Todos',eqLnLado==='todos')}${op('lado','local','Local',eqLnLado==='local')}${op('lado','visitante','Visitante',eqLnLado==='visitante')}</div>`}
         ${compHtml}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',eqLnCantidad===5)}${op('cantidad',10,'Últimos 10',eqLnCantidad===10)}${op('cantidad',20,'Últimos 20',eqLnCantidad===20)}</div>
         <button class="ln-hoja-ok" onclick="eqLnAbrirHoja(false)">Ver ${cantidad} partido${cantidad===1?"":"s"}</button>
@@ -17193,7 +17308,7 @@
       {id:'futbol', nombre:'Fútbol', icono:ICONO_DEPORTE_FUTBOL, activo:true},
       {id:'americano', nombre:'Fútbol Americano', icono:ICONO_DEPORTE_AMERICANO, activo:true},
       {id:'basquet', nombre:'Básquet', icono:ICONO_DEPORTE_BASQUET, activo:true},
-      {id:'tenis', nombre:'Tenis', icono:ICONO_DEPORTE_TENIS, activo:false},
+      {id:'tenis', nombre:'Tenis', icono:ICONO_DEPORTE_TENIS, activo:true},
       {id:'beisbol', nombre:'Béisbol', icono:ICONO_DEPORTE_BEISBOL, activo:true}
     ];
     let ligasDeporteActivo='futbol';
@@ -17252,7 +17367,8 @@
           ...BASQUET_SELECTOR.map(([pais,cod,l])=>({pais, flag:cod?`https://media.api-sports.io/flags/${cod}.svg`:null, competiciones:l.map(([k,nombre])=>({id:'basquet-'+k, nombre}))}))]}];
       }
       if(deporteId==='beisbol') return [{region:'Béisbol', paises:[{pais:'Estados Unidos', flag:'https://media.api-sports.io/flags/us.svg', competiciones:[{id:LIGA_MLB_ID, nombre:'MLB'}]}]}];
-      return []; // deportes todavía sin datos (tenis)
+      if(deporteId==='tenis') return [{region:'Tenis', paises:[{pais:'Circuitos', flag:null, competiciones:[{id:'basquet-atp', nombre:'ATP'}, {id:'basquet-wta', nombre:'WTA'}]}]}];
+      return [];
     }
 
     async function abrirSelectorLigas(){
@@ -17850,6 +17966,7 @@
         if(mm) resta=Math.min(15, Number(mm[1])+Number(mm[2])/60);
         return ((q-1)*15 + (15-resta))/60;
       }
+      if(esTenisId(p.homeId)) return null; // sin reloj: no se proyecta
       if(p._deporte==='basquet'){ // cuartos de 12'; el texto trae el reloj ("3º 5:21", "4º 38.2", "Fin 1º")
         if(p.status==='HT') return 0.5;
         if(p.status==='OT') return 0.98;
@@ -18051,8 +18168,9 @@
       }
       if(m.categoria==='handicap' || m.categoria==='handicap_asiatico'){
         if(p.golesHome===null || p.golesHome===undefined) return "";
-        let propio=m.seleccion==='local'?p.golesHome:p.golesAway;
-        let rival=m.seleccion==='local'?p.golesAway:p.golesHome;
+        let [mh, ma]=p.games||[p.golesHome, p.golesAway];
+        let propio=m.seleccion==='local'?mh:ma;
+        let rival=m.seleccion==='local'?ma:mh;
         let ajustado=propio+(m.handicap||0);
         if(ajustado>rival) return "Cubre";
         if(ajustado===rival) return "Push";
@@ -18151,8 +18269,9 @@
       let frase;
       if(esHandicap && p.golesHome!==null && p.golesHome!==undefined){
         let ladoNombre = m.seleccion==='local'?p.homeName:p.awayName;
-        let propio=m.seleccion==='local'?p.golesHome:p.golesAway;
-        let rival=m.seleccion==='local'?p.golesAway:p.golesHome;
+        let [mh, ma]=p.games||[p.golesHome, p.golesAway];
+        let propio=m.seleccion==='local'?mh:ma;
+        let rival=m.seleccion==='local'?ma:mh;
         let signo=m.handicap>0?"+":"";
         let ajustado=propio+(m.handicap||0);
         let diferenciaReal=propio-rival;

@@ -108,6 +108,12 @@ comportamiento de producción.
   jugadores, salvo el nombre del abridor. `mlb-guardar.js`
   (cada hora) suma los terminados al blob `mlb/nuevos`, abra alguien la app o no, y se pone al día solo si estuvo
   parado; avance en `mlb?action=estado`. Posiciones se calcula con historial + guardados.
+- Tenis (24/12/2026): `tenis.js` + `lib/tenis-comun.js`, ATP y WTA, singles, con clasificación. Viaja como una liga más
+  de básquet (ids desde 6.000.000.000, `esTenisId`, botón `tenis`); los "equipos" son los jugadores, el escudo es la
+  bandera, `goals` son los sets y los games de cada set van en `_nba.cuartosLocal/cuartosVisitante` con `tb`. Todo
+  sale de ESPN: NO trae aces, breaks ni dobles faltas. Historial desde 2020 en blobs `tenis` (`a:{año}`, un blob
+  entero por año); `tenis-guardar.js` (cada hora) carga el año que falte o suma lo terminado; avance en
+  `tenis?action=estado`. Apuestas: Ganador va por sets; games y hándicap usan `p.games`; por retiro quedan sin dato.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara
