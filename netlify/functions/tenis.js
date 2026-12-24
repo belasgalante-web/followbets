@@ -42,7 +42,7 @@ exports.handler = async function (event) {
       const antes = new Date(p.antes || "");
       if (!valido(p.local) || !valido(p.visitante) || isNaN(antes)) return error(400, "Faltan los parámetros 'local', 'visitante' y/o 'antes'.");
       const h = await historial(), L = Number(p.local), V = Number(p.visitante), a = antes.toISOString();
-      const local = h.ultimos(L, a, CUANTOS), visitante = h.ultimos(V, a, CUANTOS), h2h = h.ultimos(L, a, 15, V);
+      const local = h.ultimos(L, a, CUANTOS), visitante = h.ultimos(V, a, CUANTOS), h2h = h.ultimos(L, a, 40, V);
       return ok(unificar(T.conNombres({ local: local.map(T.paraHistorial), visitante: visitante.map(T.paraHistorial), h2h: h2h.map(T.paraHistorial), plantel_local: [], plantel_visitante: [] }, [...local, ...visitante, ...h2h]), h, [L, V]), 600);
     }
     if (p.action === "equipo") {

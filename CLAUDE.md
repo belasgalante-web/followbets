@@ -114,6 +114,8 @@ comportamiento de producción.
   sale de ESPN: NO trae aces, breaks ni dobles faltas. Historial desde 2020 en blobs `tenis` (`a:{año}`, un blob
   entero por año); `tenis-guardar.js` (cada hora) carga el año que falte o suma lo terminado; avance en
   `tenis?action=estado`. Apuestas: Ganador va por sets; games y hándicap usan `p.games`; por retiro quedan sin dato.
+  Filtros propios (`tenisFil`, uno por solapa): formato Todos/3/5 sets en H2H y Líneas (solo ATP) y Grand Slams/Todos
+  también en Resultados (`tenisEsGS`, por nombre del torneo, sin clasificación).
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara

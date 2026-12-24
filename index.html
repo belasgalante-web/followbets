@@ -9768,7 +9768,7 @@
       dpH2HLinea=null;
       dpH2HRepintar();
     }
-    function dpH2HRestablecer(){ dpH2HFiltroCondicion=false; dpH2HFiltroArbitro=false; dpH2HFiltroUlt5=false; dpH2HLinea=null; dpH2HRepintar(); }
+    function dpH2HRestablecer(){ dpH2HFiltroCondicion=false; dpH2HFiltroArbitro=false; dpH2HFiltroUlt5=false; dpH2HLinea=null; tenisFilRestablecer('h2h'); dpH2HRepintar(); }
     function h2hPintarHoja(html){
       let raiz=document.getElementById("lnHojaRaiz");
       if(!raiz){ raiz=document.createElement("div"); raiz.id="lnHojaRaiz"; document.body.appendChild(raiz); }
@@ -9787,7 +9787,7 @@
         <div class="ln-hoja-asa"></div>
         <div class="ln-hoja-head"><b>Filtros</b><small>enfrentamientos directos</small><button onclick="dpH2HRestablecer()">Restablecer</button></div>
         <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
-        ${esTenisId(fx.fixture.id)?"":`<div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los cruces',!dpH2HFiltroCondicion)}${op('condicion','misma','Misma condición',dpH2HFiltroCondicion)}</div>
+        ${esTenisId(fx.fixture.id)?tenisFilHojaHtml('h2h'):`<div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los cruces',!dpH2HFiltroCondicion)}${op('condicion','misma','Misma condición',dpH2HFiltroCondicion)}</div>
         <div class="ln-hoja-ayuda">Misma condición: solo los cruces con <b>${nombreCortoAny(fx.teams.home.name,fx.teams.home.id)}</b> de local, como hoy</div>`}
         ${hayArbitro?`<div class="ln-lbl">ÁRBITRO</div><div class="ln-ops">${op('arbitro','todos','Todos',!dpH2HFiltroArbitro)}${op('arbitro','mismo','Mismo árbitro',dpH2HFiltroArbitro)}</div>
         <div class="ln-hoja-ayuda">Hoy dirige <b>${arbitro}</b></div>`:""}
@@ -10334,7 +10334,7 @@
     // Filtros por defecto (pedido de Daniel, 19/12): Goles · Total · Todos los partidos · Todas las
     // competiciones · Últimos 10. Se aplican cada vez que se abre un partido y con "Restablecer".
     function dpLnPorDefecto(){ dpLineas2Mercado="Goals"; dpLnContar="total"; dpLnCondicion="todos"; dpLnCompeticion="todas"; dpLnCantidad=10; dpLnLinea=null; }
-    function dpLnRestablecer(){ dpLnPorDefecto(); if(esPartidoBasquet() && esTenisId(dpDatos.fixture.fixture.id) && tenisEsATP(dpDatos.fixture)) dpLnCondicion='misma'; dpLnRepintar(); }
+    function dpLnRestablecer(){ dpLnPorDefecto(); tenisFilRestablecer('ln'); dpLnRepintar(); }
 
     // Línea automática: el .5 más cercano al promedio (para que de entrada se vea partido).
     function lnLineaAuto(valores){
@@ -10481,8 +10481,7 @@
         <div class="ln-hoja-head"><b>Filtros</b><small>valen para los dos equipos</small><button onclick="dpLnRestablecer()">Restablecer</button></div>
         <div class="ln-lbl">MERCADO</div><div class="ln-ops ln-ops-grid">${mercados}</div>
         <div class="ln-lbl">QUÉ CONTAR</div><div class="ln-ops">${op('contar','favor','A favor',dpLnContar==='favor')}${op('contar','contra','En contra',dpLnContar==='contra')}${op('contar','total','Total',dpLnContar==='total')}</div>
-        ${esTenisId(fx.fixture.id)?(tenisEsATP(fx)?`<div class="ln-lbl">FORMATO</div><div class="ln-ops">${op('condicion','misma',`Al mejor de ${fx._nba.cinco?5:3}`,dpLnCondicion==='misma')}${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}</div>
-        <div class="ln-hoja-ayuda">En ATP, los Grand Slam se juegan al mejor de 5 sets: mezclarlos cambia mucho el total de games</div>`:""):`<div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}${op('condicion','misma','Misma condición',dpLnCondicion==='misma')}</div>
+        ${esTenisId(fx.fixture.id)?tenisFilHojaHtml('ln'):`<div class="ln-lbl">CONDICIÓN</div><div class="ln-ops">${op('condicion','todos','Todos los partidos',dpLnCondicion==='todos')}${op('condicion','misma','Misma condición',dpLnCondicion==='misma')}</div>
         <div class="ln-hoja-ayuda">${nombreCortoAny(fx.teams.home.name,fx.teams.home.id)}: solo sus partidos de <b>local</b> · ${nombreCortoAny(fx.teams.away.name,fx.teams.away.id)}: solo de <b>visitante</b></div>`}
         ${amer||bas?"":`<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('competicion','todas','Todas',dpLnCompeticion==='todas')}${op('competicion','misma',(fx.league&&fx.league.name)||'Misma competición',dpLnCompeticion==='misma')}</div>`}
         <div class="ln-lbl">PARTIDOS</div><div class="ln-ops">${op('cantidad',5,'Últimos 5',dpLnCantidad===5)}${op('cantidad',10,'Últimos 10',dpLnCantidad===10)}${op('cantidad',20,'Últimos 20',dpLnCantidad===20)}</div>
@@ -13291,6 +13290,7 @@
       let token=++nbaTokenApertura;
       if(dpCache[idCompleto]){
         dpDatos=dpCache[idCompleto]; dpTabActual="resumen";
+        ['h2h','ln','res'].forEach(tenisFilRestablecer);
         return renderDetallePartido();
       }
       let juego=buscarJuegoBasquet(idCompleto);
@@ -13312,7 +13312,7 @@
         return;
       }
       dpDatos=datos;
-      if(esTenisId(idCompleto) && tenisEsATP(datos.fixture)) dpLnCondicion='misma'; // de entrada, partidos del mismo formato
+      ['h2h','ln','res'].forEach(tenisFilRestablecer);
       dpTabActual=datos.fixture.fixture.status.short==='NS' ? "h2h" : "resumen";
       if(nbaCacheable(datos)){ dpCache[idCompleto]=datos; guardarCacheDp(); }
       renderDetallePartido();
@@ -13467,6 +13467,30 @@
     }
     // ---------- Tenis ----------
     function tenisEsATP(f){ return f.league.id==='basquet-atp'; }
+    // Grand Slam = cuadro principal (la clasificación no cuenta). En ATP coincide con los partidos a 5 sets.
+    function tenisEsGS(f){ return /^(Australian Open|Roland Garros|French Open|Wimbledon|US Open) · /.test(f.league.name||"") && f._nba.ronda!=="Clasificación"; }
+    // Filtros propios del tenis, uno por solapa. fmt: todos | 3 | 5 (solo ATP; WTA juega siempre a 3).
+    let tenisFil={h2h:{fmt:'todos',gs:false}, ln:{fmt:'todos',gs:false}, res:{fmt:'todos',gs:false}};
+    // Líneas abre con el formato del partido de hoy; H2H y Resultados, con todo.
+    function tenisFmtInicial(solapa){ let fx=dpDatos.fixture; return solapa==='ln' && tenisEsATP(fx) ? (fx._nba.cinco?'5':'3') : 'todos'; }
+    function tenisFilRestablecer(solapa){ if(dpDatos && dpDatos.fixture && esTenisId(dpDatos.fixture.fixture.id)) tenisFil[solapa]={fmt:tenisFmtInicial(solapa), gs:false}; }
+    function tenisFiltrar(solapa, lista){ let t=tenisFil[solapa]; return lista.filter(f=>(t.fmt==='todos' || (f._nba.cinco?'5':'3')===t.fmt) && (!t.gs || tenisEsGS(f))); }
+    function tenisFilActivos(solapa){ let t=tenisFil[solapa]; return (t.fmt!==tenisFmtInicial(solapa)?1:0)+(t.gs?1:0); }
+    function tenisFilTxt(solapa){ let t=tenisFil[solapa], l=[]; if(t.fmt!=='todos') l.push(`Al mejor de ${t.fmt} sets`); if(t.gs) l.push("Grand Slams"); return l.join(" · "); }
+    function tenisFilSet(solapa, clave, valor){
+      let t=tenisFil[solapa];
+      if(clave==='fmt') t.fmt=valor; else t.gs=valor==='si';
+      // En ATP no hay Grand Slams a 3 sets: el último que se toca manda y el otro vuelve a Todos.
+      if(tenisEsATP(dpDatos.fixture) && t.gs && t.fmt==='3'){ if(clave==='gs') t.fmt='todos'; else t.gs=false; }
+      if(solapa==='h2h'){ dpH2HLinea=null; dpH2HRepintar(); } else if(solapa==='ln'){ dpLnLinea=null; dpLnRepintar(); }
+      else document.getElementById("dpPanelDinamico").innerHTML=renderPanelResultadosActual();
+    }
+    function tenisFilHojaHtml(solapa){
+      let t=tenisFil[solapa], op=(c,v,txt,on)=>`<button class="ln-op${on?" activo":""}" onclick="tenisFilSet('${solapa}','${c}','${v}')">${txt}</button>`;
+      return `${tenisEsATP(dpDatos.fixture)?`<div class="ln-lbl">FORMATO</div><div class="ln-ops">${op('fmt','todos','Todos',t.fmt==='todos')}${op('fmt','3','3 sets',t.fmt==='3')}${op('fmt','5','5 sets',t.fmt==='5')}</div>`:""}
+        <div class="ln-lbl">TORNEOS</div><div class="ln-ops">${op('gs','no','Todos',!t.gs)}${op('gs','si','Grand Slams',t.gs)}</div>
+        <div class="ln-hoja-ayuda">${tenisEsATP(dpDatos.fixture)?"En ATP, solo los Grand Slams se juegan al mejor de 5 sets":"En WTA, todos los torneos se juegan al mejor de 3 sets"}</div>`;
+    }
     // Games de cada set de un jugador, con el tie-break chiquito: "7⁵ 6 6".
     function tenisCeldas(x, lado){
       let a=lado==='home'?x.cuartosLocal:x.cuartosVisitante, b=lado==='home'?x.cuartosVisitante:x.cuartosLocal;
@@ -13631,14 +13655,15 @@
     // ---------- Resultados ----------
     function nbaRenderResultados(){
       let fx=dpDatos.fixture, {home, away}=dpDatos._nba.previa;
-      if(esTenisId(fx.fixture.id)){ home=home.slice(0,45); away=away.slice(0,45); } // llegan 130 para que el filtro a 5 sets tenga de dónde elegir
+      if(esTenisId(fx.fixture.id)){ home=tenisFiltrar('res',home).slice(0,45); away=tenisFiltrar('res',away).slice(0,45); } // llegan 130 para que el filtro a 5 sets tenga de dónde elegir
       if(dpResFiltroLV && !esTenisId(fx.fixture.id)){
         home=home.filter(f=>f.teams.home.id===fx.teams.home.id);
         away=away.filter(f=>f.teams.away.id===fx.teams.away.id);
       }
       let filas=Math.max(home.length, away.length), nc=t=>nombreCortoAny(t.name,t.id);
       let col=(l,id)=>`<div class="dp-resultados-col">${Array.from({length:filas}).map((_,i)=>dpFilaResultadoMini(l[i], id)).join("")}</div>`;
-      return `${esTenisId(fx.fixture.id)?"":`<div class="dp-resultados-filtros">
+      let pill=(on,v,t)=>`<button class="check-pill${on?" active":""}" onclick="tenisFilSet('res','gs','${v}')" style="flex:none;padding-left:14px;padding-right:14px;"><span class="check-circulo"></span>${t}</button>`;
+      return `${esTenisId(fx.fixture.id)?`<div class="dp-resultados-filtros">${pill(!tenisFil.res.gs,'no','Todos')}${pill(tenisFil.res.gs,'si','Grand Slams')}</div>`:`<div class="dp-resultados-filtros">
           <button class="check-pill${dpResFiltroLV?" active":""}" onclick="dpToggleFiltroLV()" style="flex:none;padding-left:14px;padding-right:14px;"><span class="check-circulo"></span>Misma condición</button>
         </div>`}
         <div class="dp-resultados-split-header"><span>${nc(fx.teams.home)}</span><span>${nc(fx.teams.away)}</span></div>
@@ -13690,16 +13715,17 @@
     function nbaRenderLineas(){
       let n=dpDatos._nba, fx=dpDatos.fixture, lado=n.lineasEquipo;
       let propio=lado==='home'?fx.teams.home:fx.teams.away, misma=dpLnCondicion==='misma';
-      let nFiltros=(dpLnContar!=='total'?1:0)+(misma && !esTenisId(fx.fixture.id)?1:0)+(dpLnCantidad!==10?1:0);
-      let tenis=esTenisId(fx.fixture.id), atp=tenis && tenisEsATP(fx), cinco=tenis && !!fx._nba.cinco;
-      let base=n.previa[lado].filter(nbaCompleto).filter(f=>!misma || (tenis?(!!f._nba.cinco===cinco?propio.id:null):lado==='home'?f.teams.home.id:f.teams.away.id)===propio.id);
+      let nFiltros=(dpLnContar!=='total'?1:0)+(misma?1:0)+(esTenisId(fx.fixture.id)?tenisFilActivos('ln'):0)+(dpLnCantidad!==10?1:0);
+      let tenis=esTenisId(fx.fixture.id), tFil=tenis?tenisFilTxt('ln'):"";
+      let base=n.previa[lado].filter(nbaCompleto).filter(f=>!misma || (lado==='home'?f.teams.home.id:f.teams.away.id)===propio.id);
+      if(tenis) base=tenisFiltrar('ln', base);
       let mercados=nbaMercadosConDatos(base);
       if(!mercados.some(m=>m.tipo===n.lineasMercado)) n.lineasMercado=mercados[0].tipo;
       let mercado=mercados.find(m=>m.tipo===n.lineasMercado);
       let escudo=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="nbaLineasEquipo('${l}')"><img src="${t.logo}" alt=""></button>`;
       let html=`<div class="ln-top"><div class="ln-eq-switch" role="group" aria-label="Cambiar de equipo">${escudo('home',fx.teams.home)}${escudo('away',fx.teams.away)}</div>
           <button class="ln-mercado-btn" onclick="dpLnAbrirHoja(true)"><span>${mercado.label}</span>${NBA_CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button></div>
-        <div class="ln-resumen-txt"><b>${propio.name}</b> · ${({favor:"A favor", contra:"En contra", total:"Total del partido"})[dpLnContar]} · <span${misma?' style="color:var(--menta-ink);font-weight:700;"':""}>${misma?(tenis?`Al mejor de ${cinco?5:3} sets`:lado==='home'?"Solo de local":"Solo de visitante"):"Todos los partidos"}</span> · Últimos ${dpLnCantidad}</div>`;
+        <div class="ln-resumen-txt"><b>${propio.name}</b> · ${({favor:"A favor", contra:"En contra", total:"Total del partido"})[dpLnContar]} · <span${misma||tFil?' style="color:var(--menta-ink);font-weight:700;"':""}>${tFil?tFil:misma?(lado==='home'?"Solo de local":"Solo de visitante"):"Todos los partidos"}</span> · Últimos ${dpLnCantidad}</div>`;
       let serie=base.map(f=>{
         let esLocal=f.teams.home.id===propio.id, rival=esLocal?f.teams.away:f.teams.home;
         return {fecha:f.fixture.date, fixtureId:f.fixture.id, f, rival, liga:f.league.name, esLocal, favor:nbaValorMercado(f,propio.id,mercado.tipo), contra:nbaValorMercado(f,rival.id,mercado.tipo)};
@@ -13720,15 +13746,19 @@
 
     function nbaRenderH2H(){
       let n=dpDatos._nba, fx=dpDatos.fixture, H=fx.teams.home, V=fx.teams.away;
-      let partidos=n.previa.h2h.filter(f=>!dpH2HFiltroCondicion || f.teams.home.id===H.id).slice(0, dpH2HFiltroUlt5?5:undefined);
+      let tenis=esTenisId(H.id), tFil=tenis?tenisFilTxt('h2h'):"";
+      let partidos=n.previa.h2h.filter(f=>!dpH2HFiltroCondicion || f.teams.home.id===H.id);
+      if(tenis) partidos=tenisFiltrar('h2h', partidos);
+      partidos=partidos.slice(0, dpH2HFiltroUlt5?5:tenis?15:undefined);
       let mercados=nbaMercadosConDatos(partidos);
       if(!mercados.some(m=>m.tipo===n.h2hMercado)) n.h2hMercado=mercados[0].tipo;
       let mercado=mercados.find(m=>m.tipo===n.h2hMercado);
-      let nFiltros=(dpH2HFiltroCondicion?1:0)+(dpH2HFiltroUlt5?1:0);
+      let nFiltros=(dpH2HFiltroCondicion?1:0)+(dpH2HFiltroUlt5?1:0)+(tenis?tenisFilActivos('h2h'):0);
       let vista=dpH2HVista==="cruce"?"cruce":"mercado";
       let seg=(v,t)=>`<button class="${vista===v?"on":""}" onclick="dpH2HCambiarVista('${v}')">${t}</button>`;
       let html=`<div class="h2h-vistas-fila"><div class="h2h-vistas">${seg("mercado","Por mercado")}${seg("cruce","El cruce")}</div></div>`;
-      if(vista==="mercado") html+=`<div class="ln-top"><button class="ln-mercado-btn" onclick="dpH2HAbrirHoja(true)"><span>${mercado.label}</span>${NBA_CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button></div>`;
+      if(vista==="mercado" || tenis) html+=`<div class="ln-top"><button class="ln-mercado-btn" onclick="dpH2HAbrirHoja(true)"><span>${vista==="mercado"?mercado.label:"Filtros"}</span>${NBA_CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button></div>`;
+      if(tenis) html+=`<div class="ln-resumen-txt">${tFil?`<span style="color:var(--menta-ink);font-weight:700;">${tFil}</span>`:"Todos los cruces"}${dpH2HFiltroUlt5?" · Últimos 5":""}</div>`;
       setTimeout(()=>h2hPintarHoja(dpH2HHojaHtml(mercados, partidos.length, false)),0);
       if(!partidos.length) return html+nbaMensaje("No hay enfrentamientos directos con estos filtros.");
 
