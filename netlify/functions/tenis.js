@@ -59,7 +59,7 @@ exports.handler = async function (event) {
     if (p.action === "rivales") {
       if (!valido(p.id)) return error(400, "Falta el parámetro 'id'.");
       const h = await historial(), id = Number(p.id), todos = h.ultimos(id, null, 5000);
-      return ok(unificar(T.conNombres({ partidos: todos.map(T.paraHistorial) }, todos), h, [id]), 1800);
+      return ok(unificar(T.conNombres({ partidos: todos.map(x => { const { est, ...r } = T.paraHistorial(x); return r; }) }, todos), h, [id]), 1800);
     }
     if (p.action === "jugadores") return ok({ lista: (await historial()).lista(4) }, 21600);
     if (p.action === "estado") { const h = await historial(); return ok({ hasta: memoria.hasta, partidos: h.total, jugadores: h.jugadores, porAnio: Object.fromEntries(Object.entries(memoria.anios).map(([a, g]) => [a, g ? g.partidos.length : 0])) }, 60); }
