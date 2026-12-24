@@ -14296,7 +14296,7 @@
       if(!lista.length) return html || `<p class="partido-liga">No se encontraron partidos.</p>`;
 
       let listaConFiltroTiempo=aplicarFiltroTiempo(lista);
-      if(!listaConFiltroTiempo.length) return html+`<p class="partido-liga">No hay partidos que coincidan con ese filtro.</p>`;
+      if(!listaConFiltroTiempo.length && vistaPartidos!=='picks') return html+`<p class="partido-liga">No hay partidos que coincidan con ese filtro.</p>`;
 
       let base;
       if(vistaPartidos==='favoritos'){
@@ -14310,8 +14310,9 @@
       } else if(vistaPartidos==='picks'){
         // 24/12 (pedido de Daniel): solo los partidos del día con un pick pendiente de un tipster
         // (mismo criterio que el ícono azul de la fila: hay pick y el partido no terminó).
+        // No aplica ligas principales ni países ocultos: siempre se ven todos los picks (pedido de Daniel).
         let act=actividadGames();
-        base=listaConFiltroTiempo.filter(f=>!['FT','AET','PEN'].includes(f.fixture.status.short) && act.picks.has(String(f.fixture.id)));
+        base=aplicarFinalizados(lista).filter(f=>!['FT','AET','PEN'].includes(f.fixture.status.short) && act.picks.has(String(f.fixture.id)));
         if(!base.length){
           let esperando=false; try{ esperando=!tipsterCargado && gamesPicks===null; }catch(e){}
           if(esperando) return html+`<p class="partido-liga">Buscando picks de los tipsters…</p>`;
