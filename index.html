@@ -19868,6 +19868,12 @@
       let filaTit=(txt, frac, riv)=>`<div class="seg-fila-tit${riv?" riv":""}"><span>${txt}</span><b>${frac}</b></div>`;
       let titPrincipal=jug?`Sus últimos ${it.t} partidos${dep==="futbol"?" de titular":""}`:eqObj?`${segNombre(baseObj,dep)} ${condBase}`:`Partidos de ${segNombre(baseObj,dep)} ${condBase} (total)`;
       let titRival=eqObj?`${segNombre(otroObj,dep)} ${condOtro} · sus rivales`:`Partidos de ${segNombre(otroObj,dep)} ${condOtro} (total)`;
+      // Jugadores de NFL (24/12): lo que la defensa rival le permitió al jugador del mismo rol en sus últimos 10.
+      if(jug && it.rival && it.rival.rol){
+        let rivObj=it.equipo==="home"?p.away:p.home;
+        let etqTxt={resp:"Respaldada",neu:"Neutral",contra:"A contramano"}[it.etiqueta];
+        titRival=`Defensa de ${segNombre(rivObj,dep)} vs. ${it.rival.rol}${etqTxt?` · ${etqTxt}`:""}`;
+      }
       let idAbrir=dep==="nfl"?`americano-${p.id}`:dep==="nba"||dep==="ncaa"?`basquet-${p.id}`:p.id;
       return `<div class="seg-card${r&&r.estado==="ok"?" ok":""}${r&&r.estado==="ko"?" ko":""}">
         <div class="seg-cab" onclick="abrirDetallePartido('${idAbrir}')">
