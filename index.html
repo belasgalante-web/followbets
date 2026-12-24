@@ -19283,6 +19283,10 @@
     // ==================== TIPSTER ====================
 
     let tipsterPicks=[];
+    // Tipsters ocultos (24/12, pedido de Daniel): sus picks quedan guardados pero la app no los
+    // muestra en ningún lado (lista, chips, Picks ni Ranking). Casa Calcio: no tiene Telegram y no
+    // se cargan sus picks a mano.
+    const TIPSTERS_OCULTOS=["tg-casa-calcio"];
     // Fotos de perfil de los tipsters (22/12): las guarda telegram-bot.js (action=avatar-set) y
     // se sirven desde ahí. tipsterFotos = {tipsterId: versión} de los que tienen foto.
     const FUNCION_TG_BOT="/.netlify/functions/telegram-bot";
@@ -19304,7 +19308,7 @@
         let pAv=fetch(`${FUNCION_TG_BOT}?action=avatares&_=${Date.now()}`,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
         let resp=await fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"});
         let data=await resp.json();
-        tipsterPicks=data.picks||[];
+        tipsterPicks=(data.picks||[]).filter(pk=>!TIPSTERS_OCULTOS.includes(pk.tipster));
         let av=await pAv;
         tipsterFotos=(av&&av.avatares)||{};
       }catch(e){
