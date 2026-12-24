@@ -5913,7 +5913,7 @@
       if(!el) return;
       if(comboEnArmado && comboEnArmado.length){
         let n=comboEnArmado.length;
-        document.getElementById("avisoComboTexto").textContent=`🎫 Combinada en armado: ${n} selección${n>1?"es":""} · elegí otro partido (o una apuesta a futuro) para sumar más`;
+        document.getElementById("avisoComboTexto").textContent=`🎫 Combinada en armado: ${n} ${n>1?"selecciones":"selección"} · elegí otro partido (o una apuesta a futuro) para sumar más`;
         el.style.display="flex";
       } else {
         el.style.display="none";
@@ -5955,6 +5955,9 @@
       let casaVal=document.getElementById("inputCasaCombo").value.trim();
       let comboId="combo_"+Date.now();
       comboEnArmado.forEach(l=>{ l.comboId=comboId; mercados.push(l); });
+      // Los datos del partido ya se pidieron al sumar cada selección: se aplican ahora para que una
+      // combinada cargada en vivo no arranque en 0 hasta la próxima actualización.
+      new Set(comboEnArmado.map(l=>l.fixtureId)).forEach(aplicarStatsAMercados);
       combinadas.push({
         id:comboId,
         cuota: cuotaVal?parseDecimal(cuotaVal):null,
@@ -6142,7 +6145,7 @@
       }
       if(wizard.paso==="futuro_siguiente"){
         html+=`
-          <h2>Combinada · ${comboEnArmado.length} selección${comboEnArmado.length>1?"es":""}</h2>
+          <h2>Combinada · ${comboEnArmado.length} ${comboEnArmado.length>1?"selecciones":"selección"}</h2>
           <div class="form-compacta">${comboEnArmado.map(l=>`<div class="pick-linea"><span>${nombreLegEnArmado(l)}</span></div>`).join("")}</div>
           <p class="partido-liga">¿Qué sigue?</p>
           <button class="resultado-equipo" onclick="continuarComboOtroPartido()">Sumar un partido</button>
@@ -6162,7 +6165,7 @@
           ${hayLegsTipster?`<div class="pick-combo-armado">
             <p class="partido-liga" style="margin:0 0 0.4em;">Selecciones agregadas (${tipsterLegsEnArmado.length})</p>
             ${tipsterLegsEnArmado.map((l,i)=>`<div class="pick-combo-leg"><span>${l.homeName} vs ${l.awayName} — ${l.label}</span><button class="pick-combo-quitar" onclick="quitarLegTipster(${i})">✕</button></div>`).join("")}
-            <button class="modal-confirmar" style="width:100%;margin-top:0.5em;" onclick="finalizarPickTipster()">Finalizar pick con ${tipsterLegsEnArmado.length} selección${tipsterLegsEnArmado.length>1?"es":""} →</button>
+            <button class="modal-confirmar" style="width:100%;margin-top:0.5em;" onclick="finalizarPickTipster()">Finalizar pick con ${tipsterLegsEnArmado.length} ${tipsterLegsEnArmado.length>1?"selecciones":"selección"} →</button>
           </div>
           <p class="partido-liga" style="margin:0.8em 0 0.4em;">Agregar otra selección:</p>`:""}
           <label for="inputEquipoWizard">Nombre del equipo</label>
@@ -6208,7 +6211,7 @@
         `;
       } else if(wizard.paso==="elegir_siguiente"){
         html+=`
-          <h2>Combinada · ${comboEnArmado.length} selección${comboEnArmado.length>1?"es":""}</h2>
+          <h2>Combinada · ${comboEnArmado.length} ${comboEnArmado.length>1?"selecciones":"selección"}</h2>
           <p class="partido-liga">¿La próxima selección es del mismo partido, o de otro?</p>
           <button class="resultado-equipo" onclick="continuarComboMismoPartido()">Mismo partido</button>
           <button class="resultado-equipo" onclick="continuarComboOtroPartido()">Otro partido</button>
@@ -6247,7 +6250,7 @@
         `;
       } else if(wizard.paso==="finalizar_tipster"){
         html+=`
-          <h2>Pick · ${tipsterLegsEnArmado.length} selección${tipsterLegsEnArmado.length>1?"es":""}</h2>
+          <h2>Pick · ${tipsterLegsEnArmado.length} ${tipsterLegsEnArmado.length>1?"selecciones":"selección"}</h2>
           <div class="form-compacta">
             ${tipsterLegsEnArmado.map(l=>`<div class="pick-linea"><span>${l.homeName} vs ${l.awayName} — ${l.label}${(!l.categoria||l.categoria==='linea'||l.categoria==='jugador')?` · ${l.direccion==='mas'?'Más de':'Menos de'} ${l.meta}`:""}</span></div>`).join("")}
             <div class="fila-doble">
@@ -20277,7 +20280,7 @@
           html+=`<div class="pick-combo-armado">
             <p class="partido-liga" style="margin:0 0 0.4em;">Selecciones agregadas (${nuevoPick.legs.length})</p>
             ${nuevoPick.legs.map((l,i)=>`<div class="pick-combo-leg"><span>${nombreCortoAny(l.homeName,l.homeId)} vs ${nombreCortoAny(l.awayName,l.awayId)} — ${textoPronosticoLeg(l)}</span><button class="pick-combo-quitar" onclick="quitarLegNuevoPick(${i})">✕</button></div>`).join("")}
-            <button class="modal-confirmar" style="width:100%;margin-top:0.5em;" onclick="irAPasoNuevoPick('detalle')">Continuar con ${nuevoPick.legs.length} selección${nuevoPick.legs.length>1?"es":""} →</button>
+            <button class="modal-confirmar" style="width:100%;margin-top:0.5em;" onclick="irAPasoNuevoPick('detalle')">Continuar con ${nuevoPick.legs.length} ${nuevoPick.legs.length>1?"selecciones":"selección"} →</button>
           </div>
           <p class="partido-liga" style="margin:0.8em 0 0.4em;">Agregar otra selección:</p>`;
         }
@@ -20348,7 +20351,7 @@
         html+=`<div class="modal-botones"><button class="modal-cancelar" onclick="irAPasoNuevoPick('partido')">← Volver</button><button class="modal-confirmar" onclick="agregarLegNuevoPick()">+ Agregar esta selección</button></div>`;
       } else if(nuevoPick.paso==='detalle'){
         html+=`<div class="pick-combo-armado" style="margin-bottom:0.8em;">
-          <p class="partido-liga" style="margin:0 0 0.4em;">${nuevoPick.legs.length} selección${nuevoPick.legs.length>1?"es":""}</p>
+          <p class="partido-liga" style="margin:0 0 0.4em;">${nuevoPick.legs.length} ${nuevoPick.legs.length>1?"selecciones":"selección"}</p>
           ${nuevoPick.legs.map((l,i)=>`<div class="pick-combo-leg"><span>${nombreCortoAny(l.homeName,l.homeId)} vs ${nombreCortoAny(l.awayName,l.awayId)} — ${textoPronosticoLeg(l)}</span><button class="pick-combo-quitar" onclick="quitarLegNuevoPick(${i}); irAPasoNuevoPick('${nuevoPick.legs.length>1?'detalle':'buscar'}')">✕</button></div>`).join("")}
         </div>
         <button class="modal-cancelar" style="width:100%;margin-bottom:0.8em;" onclick="irAPasoNuevoPick('buscar')">+ Agregar otra selección</button>
