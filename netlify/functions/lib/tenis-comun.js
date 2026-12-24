@@ -1,0 +1,137 @@
+// Tenis (ATP y WTA, singles): traducción de ESPN, historial propio (blobs "tenis") y consultas, con la
+// misma forma que usan las demás ligas del frontend. Sin red: se puede probar solo.
+//
+// Los "equipos" son los jugadores. Ids: 6.000.000.000 + id de ESPN (jugadores y partidos).
+// pl/pv = sets ganados; cuartosLocal/cuartosVisitante = games de cada set; tb = tie-breaks [set, local, visitante].
+// Blobs: anio:{AAAA} = {torneos:{id:nombre}, partidos:[filas]} · jugadores = {id:[nombre, corto, bandera, país, 1 si es WTA]}
+//        · carga = {hasta:AAAA-MM-DD}
+const BASE = 6000000000, DESDE = "2020-01-01";
+const RONDAS = { "Round 1": "1ª ronda", "Round 2": "2ª ronda", "Round 3": "3ª ronda", "Round 4": "4ª ronda", "Quarterfinal": "Cuartos de final", "Semifinal": "Semifinal", "Final": "Final",
+  "Qualifying 1st Round": "Clasificación", "Qualifying 2nd Round": "Clasificación", "Qualifying Final": "Clasificación", "Round Robin": "Fase de grupos" };
+const traducirRonda = r => !r ? null : RONDAS[r] || (/qualif/i.test(r) ? "Clasificación" : /robin|group/i.test(r) ? "Fase de grupos" : /third|bronze/i.test(r) ? "Tercer puesto" : r);
+const nombreTorneo = n => String(n || "").replace(/\s+(presented|powered)?\s*by\s.+$/i, "").trim();
+const num = v => (v === null || v === undefined || v === "" || isNaN(Number(v))) ? 0 : Number(v);
+const banderaUrl = b => b ? `https://a.espncdn.com/i/teamlogos/countries/500/${b}.png` : null;
+const jugador = (id, j) => ({ id: BASE + Number(id), nombre: j[0], corto: j[1], abr: "", logo: banderaUrl(j[2]), pais: j[3] || null, color: null });
+const liga = (torneo, wta) => ({ id: wta ? "wta" : "atp", nombre: `${torneo} · ${wta ? "WTA" : "ATP"}`, pais: "", flag: null });
+
+// Un torneo de ESPN → sus partidos de singles con los dos jugadores definidos.
+function deEvento(e) {
+  const out = [], torneo = nombreTorneo(e.name);
+  (e.groupings || []).filter(g => /singles/.test(g.grouping.slug)).forEach(g => {
+    const wta = /^womens/.test(g.grouping.slug);
+    (g.competitions || []).forEach(c => {
+      const lado = (h, i) => c.competitors.find(x => x.homeAway === h) || c.competitors[i];
+      if (!c.competitors || c.competitors.length !== 2) return;
+      const l = lado("home", 1), v = lado("away", 0);
+      if (l === v || [l, v].some(x => !(Number(x.id) > 0) || !x.athlete || /^(TBD|Bye)$/i.test(x.athlete.displayName || "TBD"))) return;
+      const dato = x => { const f = x.athlete.flag || {}, m = /\/(\w+)\.png/.exec(f.href || ""); return [x.athlete.displayName, x.athlete.shortName || x.athlete.displayName, m ? m[1] : null, f.alt || null, wta ? 1 : 0]; };
+      const t = (c.status && c.status.type) || {}, crudo = c.round && c.round.displayName, ronda = traducirRonda(crudo);
+      const cinco = !wta && !!e.major && ronda !== "Clasificación";
+      let sl = (l.linescores || []).map(s => num(s.value)), sv = (v.linescores || []).map(s => num(s.value));
+      const tb = []; (l.linescores || []).forEach((s, i) => { const o = (v.linescores || [])[i]; if (s.tiebreak !== undefined && o && o.tiebreak !== undefined) tb.push([i, num(s.tiebreak), num(o.tiebreak)]); });
+      let estado = "NS", texto = null, retiro = false, pl = null, pv = null;
+      const ganados = x => (x.linescores || []).filter(s => s.winner).length;
+      if (/WALKOVER|CANCEL|ABANDON/.test(t.name)) [estado, texto] = ["CANC", "No se jugó"];
+      else if (/POSTPONED/.test(t.name)) [estado, texto] = ["PST", "Postergado"];
+      else if (t.state === "post" && t.completed) {
+        estado = "FT"; retiro = /RETIRED|DEFAULT|FORFEIT/.test(t.name); pl = ganados(l); pv = ganados(v);
+        // Por retiro gana quien siguió: se le completan los sets que hacen falta para ganar.
+        if (retiro && (l.winner || v.winner)) { const hacen = cinco ? 3 : 2; if (l.winner) pl = hacen; else pv = hacen; }
+      } else if (t.state === "in") {
+        const n = Math.max(1, sl.length, num(c.status.period));
+        estado = n > 1 ? "Q3" : "Q1"; texto = /SUSPEND|DELAY/.test(t.name) ? "Suspendido" : `Set ${n}`; pl = ganados(l); pv = ganados(v);
+      }
+      if (estado === "NS" || estado === "CANC" || estado === "PST") { sl = []; sv = []; }
+      out.push({
+        id: String(BASE + Number(c.id)), inicio: new Date(c.date).toISOString(), sinHora: estado === "NS" && c.timeValid === false, estado, texto, liga: liga(torneo, wta), ronda, retiro, cinco, wta,
+        local: jugador(l.id, dato(l)), visitante: jugador(v.id, dato(v)), pl, pv, cuartosLocal: sl, cuartosVisitante: sv, tb,
+        _e: e.id, _t: torneo, _j: { [l.id]: dato(l), [v.id]: dato(v) }
+      });
+    });
+  });
+  return out;
+}
+const publico = x => { const { _e, _t, _j, ...r } = x; return r; };
+const enJuego = e => e === "Q1" || e === "Q3";
+
+// ---------- Historial ----------
+// Fila: [id, minutos desde 1970, torneo, ronda, local, visitante, games local, games visitante (base 36), tie-breaks "set.l.v,…", marcas]
+// Marcas: 1 retiro · 2 a cinco sets · 4 WTA · 8 ganó el visitante
+const aFila = x => [Number(x.id) - BASE, Math.round(Date.parse(x.inicio) / 60000), x._e, x.ronda, x.local.id - BASE, x.visitante.id - BASE,
+  ...[x.cuartosLocal, x.cuartosVisitante].map(l => l.map(n => n.toString(36)).join("")), x.tb.map(t => t.join(".")).join(","), (x.retiro ? 1 : 0) | (x.cinco ? 2 : 0) | (x.wta ? 4 : 0) | (x.pv > x.pl ? 8 : 0)];
+
+// Suma al historial lo que terminó. d: {leer(clave), guardar(clave, valor), rango(desde, hasta) → torneos de ESPN}.
+// Al principio avanza de a un mes; al día, repasa desde dos días antes (cada torneo llega siempre entero).
+async function avanzar(d, hoy, sumarDias, meses) {
+  const carga = await d.leer("carga") || { hasta: null }, jug = await d.leer("jugadores") || {}, anios = {}, antesJ = JSON.stringify(jug).length;
+  let sumados = 0;
+  for (let i = 0; i < (meses || 1); i++) {
+    const desde = carga.hasta ? sumarDias(carga.hasta, -2) : DESDE, fin = sumarDias(desde, 32), hasta = fin < hoy ? fin : hoy;
+    for (const e of await d.rango(desde, hasta)) {
+      const l = deEvento(e).filter(x => x.estado === "FT" && x.cuartosLocal.length && x.cuartosLocal.length === x.cuartosVisitante.length && x.pl !== x.pv);
+      if (!l.length) continue;
+      const a = String(e.id).split("-")[1];
+      if (a < DESDE.slice(0, 4)) continue;
+      const g = anios[a] || (anios[a] = await d.leer(`anio:${a}`) || { torneos: {}, partidos: [] }), m = g._m || (g._m = new Map(g.partidos.map(f => [f[0], f])));
+      l.forEach(x => { const f = aFila(x); if (!m.has(f[0])) sumados++; m.set(f[0], f); g.torneos[x._e] = x._t; Object.assign(jug, x._j); });
+    }
+    carga.hasta = hasta;
+    if (hasta === hoy) break;
+  }
+  for (const [a, g] of Object.entries(anios)) await d.guardar(`anio:${a}`, { torneos: g.torneos, partidos: [...g._m.values()].sort((x, y) => x[1] - y[1]) });
+  if (JSON.stringify(jug).length !== antesJ) await d.guardar("jugadores", jug);
+  await d.guardar("carga", carga);
+  return { hasta: carga.hasta, sumados, jugadores: Object.keys(jug).length };
+}
+
+// Arma las consultas sobre los años leídos. ESPN tiene jugadores repetidos con dos ids (cambia un guion o
+// un acento): se unen por nombre, y un mismo partido cargado dos veces queda una sola vez.
+function historial(anios, jug) {
+  const llave = j => String(j[0]).normalize("NFD").replace(/[^a-zA-Z ]/g, c => c === "-" ? " " : "").toLowerCase().trim() + (j[4] ? "|w" : "|m");
+  const n = {}, porNombre = {}, unir = {}, torneos = {}, porJug = new Map(), porId = new Map(), vistos = new Set();
+  anios.forEach(g => { Object.assign(torneos, g.torneos); g.partidos.forEach(f => { n[f[4]] = (n[f[4]] || 0) + 1; n[f[5]] = (n[f[5]] || 0) + 1; }); });
+  Object.keys(jug).forEach(id => { const k = llave(jug[id]); if (!porNombre[k] || (n[id] || 0) > (n[porNombre[k]] || 0)) porNombre[k] = id; });
+  Object.keys(jug).forEach(id => { const c = porNombre[llave(jug[id])]; if (c !== id) unir[id] = Number(c); });
+  const canon = id => unir[id] || Number(id);
+  let total = 0;
+  anios.flatMap(g => g.partidos).sort((a, b) => b[1] - a[1]).forEach(f0 => {
+    const f = f0.slice(); f[4] = canon(f[4]); f[5] = canon(f[5]);
+    const k = `${f[2]}|${f[4] < f[5] ? [f[4], f[5], f[6], f[7]] : [f[5], f[4], f[7], f[6]]}`;
+    porId.set(f[0], f);
+    if (vistos.has(k) || f[4] === f[5]) return;
+    vistos.add(k); total++;
+    [f[4], f[5]].forEach(j => { if (!porJug.has(j)) porJug.set(j, []); porJug.get(j).push(f); });
+  });
+  const dePartido = f => {
+    const games = s => [...s].map(c => parseInt(c, 36)), sl = games(f[6]), sv = games(f[7]), retiro = !!(f[9] & 1), cinco = !!(f[9] & 2), wta = !!(f[9] & 4), hacen = cinco ? 3 : 2;
+    let pl = sl.filter((g, i) => g > sv[i]).length, pv = sv.filter((g, i) => g > sl[i]).length;
+    if (retiro) { const ult = sl.length - 1, cerrado = Math.max(sl[ult], sv[ult]) >= 6 && Math.abs(sl[ult] - sv[ult]) >= 2; if (!cerrado) { if (sl[ult] > sv[ult]) pl--; else if (sv[ult] > sl[ult]) pv--; } if (f[9] & 8) pv = hacen; else pl = hacen; }
+    const quien = id => jugador(id, jug[id] || ["Jugador", "Jugador", null, null]);
+    return { id: String(BASE + f[0]), inicio: new Date(f[1] * 60000).toISOString(), estado: "FT", texto: null, liga: liga(torneos[f[2]] || "Torneo", wta), ronda: f[3], retiro, cinco, wta,
+      local: quien(f[4]), visitante: quien(f[5]), pl, pv, cuartosLocal: sl, cuartosVisitante: sv, tb: f[8] ? f[8].split(",").map(t => t.split(".").map(Number)) : [] };
+  };
+  return {
+    total, jugadores: Object.keys(n).length, canon: id => BASE + canon(Number(id) - BASE),
+    porId: id => { const f = porId.get(Number(id) - BASE); return f ? dePartido(f) : null; },
+    // Del más nuevo al más viejo. rival: solo los cruces.
+    ultimos: (id, antes, cuantos, rival) => {
+      const corte = antes ? Date.parse(antes) / 60000 : Infinity, r = rival ? canon(rival - BASE) : null, out = [];
+      for (const f of porJug.get(canon(id - BASE)) || []) { if (f[1] >= corte || (r && f[4] !== r && f[5] !== r)) continue; out.push(dePartido(f)); if (out.length >= cuantos) break; }
+      return out;
+    },
+    // Para el buscador: [id, nombre, corto, bandera, país], de más a menos partidos.
+    lista: minimo => [...porJug.entries()].filter(([, l]) => l.length >= minimo).sort((a, b) => b[1].length - a[1].length).filter(([id]) => jug[id]).map(([id]) => [BASE + id, ...jug[id].slice(0, 4), jug[id][4]])
+  };
+}
+// Lo que usan H2H, Líneas y Resultados. est: games del partido y del primer set. corto: terminó por retiro.
+function paraHistorial(x) {
+  const r = { id: Number(x.id), inicio: x.inicio, tipo: null, liga: x.liga, local: x.local.id, visitante: x.visitante.id, ronda: x.ronda, sinHora: x.sinHora };
+  if (x.estado !== "FT") return r;
+  const suma = l => l.reduce((a, b) => a + b, 0), est = {};
+  [[x.local.id, x.cuartosLocal], [x.visitante.id, x.cuartosVisitante]].forEach(([id, s]) => { est[id] = { games: suma(s), s1: s[0] }; });
+  return { ...r, pl: x.pl, pv: x.pv, periodos: x.cuartosLocal.length, corto: x.retiro, cinco: x.cinco, sl: x.cuartosLocal, sv: x.cuartosVisitante, tb: x.tb, est };
+}
+const conNombres = (r, partidos) => { const equipos = {}; partidos.forEach(p => [p.local, p.visitante].forEach(e => { equipos[e.id] = e; })); return { ...r, equipos }; };
+
+module.exports = { BASE, DESDE, deEvento, publico, enJuego, aFila, avanzar, historial, paraHistorial, conNombres };

@@ -26,6 +26,9 @@
 [functions."mlb-guardar"]
   schedule = "@hourly"
 
+[functions."tenis-guardar"]
+  schedule = "@hourly"
+
 [functions."seguras-diario"]
   schedule = "0 20 * * *"
 
