@@ -24,7 +24,7 @@ exports.handler = async function (event) {
     connectLambda(event);
     if (p.action === "dia") {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p.fecha || "")) return error(400, "Falta el parámetro 'fecha' (AAAA-MM-DD).");
-      const partidos = (await partidosEspn(p.fecha, sumarDias(p.fecha, 1))).filter(x => diaArgentina(x.inicio) === p.fecha).sort((a, b) => a.inicio.localeCompare(b.inicio));
+      const partidos = [...await ejemplos(event, p.fecha), ...await partidosEspn(p.fecha, sumarDias(p.fecha, 1))].filter(x => diaArgentina(x.inicio) === p.fecha).sort((a, b) => a.inicio.localeCompare(b.inicio));
       const activo = partidos.some(x => T.enJuego(x.estado) || (x.estado === "NS" && Date.parse(x.inicio) < Date.now() + 10 * 60000));
       return ok({ partidos }, activo ? 20 : p.fecha >= hoyArgentina() ? 300 : 3600);
     }
@@ -32,7 +32,7 @@ exports.handler = async function (event) {
       if (!valido(p.id)) return error(400, "Falta el parámetro 'id'.");
       const hoy = hoyArgentina(), buscar = async (a, b) => (await partidosEspn(a, b)).find(x => x.id === p.id);
       // Primero los de estos días (en vivo), después el historial y por último los que vienen.
-      const x = await buscar(sumarDias(hoy, -1), sumarDias(hoy, 1)) || (await historial()).porId(p.id) || await buscar(hoy, sumarDias(hoy, 21));
+      const x = /^69999990/.test(p.id) ? (await Promise.all([hoy, sumarDias(hoy, 1)].map(f => ejemplos(event, f)))).flat().find(e => e.id === p.id) : await buscar(sumarDias(hoy, -1), sumarDias(hoy, 1)) || (await historial()).porId(p.id) || await buscar(hoy, sumarDias(hoy, 21));
       if (!x) return error(404, "No se encontró ese partido.");
       const horas = (Date.now() - Date.parse(x.inicio)) / 3600000;
       return ok({ partido: x, equipos: {}, jugadores: {}, curva: null }, x.estado === "FT" ? (horas > 24 ? 86400 : 300) : x.estado === "NS" && horas < 0 ? 120 : 20);
@@ -94,3 +94,17 @@ function error(statusCode, mensaje) {
   return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify({ error: mensaje }) };
 }
 exports.interno = { rango };
+
+// TEMPORAL: cruces inventados, solo en la versión de prueba, para ver las pantallas mientras no haya cuadros
+// sorteados. Se borra antes de publicar.
+async function ejemplos(event, fecha) {
+  const host = (event.headers || {}).host || "", hoy = hoyArgentina();
+  if (!/^deploy-preview-/.test(host) || (fecha !== hoy && fecha !== sumarDias(hoy, 1))) return [];
+  const l = (await historial()).lista(4), j = n => { const x = l.find(y => y[1] === n); return x && { id: x[0], nombre: x[1], corto: x[2], abr: "", logo: x[3] ? `https://a.espncdn.com/i/teamlogos/countries/500/${x[3]}.png` : null, pais: x[4], color: null }; };
+  const p = (n, a, b, wta, o) => ({ id: `699999900${n}`, inicio: `${fecha}T23:00:00.000Z`, sinHora: false, estado: "NS", texto: null, liga: { id: wta ? "wta" : "atp", nombre: `EJEMPLO, no es real · ${wta ? "WTA" : "ATP"}`, pais: "", flag: null },
+    ronda: "Final", retiro: false, cinco: false, wta, local: j(a), visitante: j(b), pl: null, pv: null, cuartosLocal: [], cuartosVisitante: [], tb: [], ...o });
+  const r = fecha === hoy
+    ? [p(1, "Francisco Cerundolo", "Tomas Martin Etcheverry", false, { inicio: `${fecha}T15:00:00.000Z`, estado: "Q3", texto: "Set 3", pl: 1, pv: 1, cuartosLocal: [6, 6, 3], cuartosVisitante: [4, 7, 2], tb: [[1, 5, 7]] })]
+    : [p(2, "Carlos Alcaraz", "Jannik Sinner", false, { cinco: true }), p(3, "Novak Djokovic", "Alexander Zverev", false, {}), p(4, "Aryna Sabalenka", "Iga Swiatek", true, {})];
+  return r.filter(x => x.local && x.visitante);
+}

@@ -15534,7 +15534,7 @@
             <div class="fp-rival-info">
               <div class="fp-rival-nombre">${nombreCorto(rival.name, rival.id)}</div>
               ${esTenisId(f.fixture.id)?`<div class="tn-sets-txt">${tenisSetsTxt(f, esLocal?f.teams.home.id:f.teams.away.id)}</div>`:""}
-              <div class="fp-comp">${f.league.name}${esTenisId(f.fixture.id) && f._nba.ronda?` · ${f._nba.ronda}`:""}</div>
+              <div class="fp-comp">${esTenisId(f.fixture.id)?f.league.name.replace(/ · (ATP|WTA)$/,"")+(f._nba.ronda?` · ${f._nba.ronda}`:""):f.league.name}</div>
             </div>
           </div>
           <div class="fp-resultado">${miGoles}-${rivalGoles}</div>
