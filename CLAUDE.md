@@ -62,6 +62,9 @@ comportamiento de producción.
   zips. Antes de cada push: `node --check` sobre cada archivo backend tocado y sobre el
   `<script>` inline de `index.html` (extraído a un archivo temporal). Cada push = un deploy =
   créditos de Netlify: agrupar los cambios en tandas y pushear una vez por tanda.
+- Textos de aclaración en la app (notas, avisos tipo "solo publicamos…", explicaciones de cómo
+  se ordena algo): SIEMPRE al pie de la pantalla o de la lista, debajo del último elemento, en
+  letra chica. Nunca arriba (regla de Daniel, 23/12/2026).
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Cuando se agrega, borra o cambia un diagnóstico, actualizar el inventario de este archivo
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
