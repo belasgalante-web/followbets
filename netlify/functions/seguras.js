@@ -36,10 +36,22 @@ exports.handler = async function (event) {
     if (params.solo === "jugadores") {
       const h = {};
       for (const d of ["futbol", "nfl"]) {
-        const b = await getStore("seguras").get(`bt:jug:${d}`, { type: "json" }).catch(() => null);
+        const b = await getStore("seguras").get(d === "nfl" ? `bt:jug:nfl:v${VERSION_EXTRA}` : `bt:jug:${d}`, { type: "json" }).catch(() => null);
         h[d] = Object.entries((b && b.h) || {}).filter(([, [ok, t]]) => t >= 100 && ok / t >= 0.7).map(([k, [ok, t]]) => `${k} ${Math.round(ok / t * 100)}% (${t})`);
       }
       return responder(200, { resumen: extra && extra.resumen, partidos: extra && Object.entries(extra.partidos).map(([k, p]) => `${k} ${p.info.liga.nombre} ${p.candidatos.length}`), h });
+    }
+    // Diagnóstico NFL contra la defensa rival: % cumplido por mercado y racha, en total y según la
+    // etiqueta del rival (resp = la defensa la permite, neu, contra, sin = pocos partidos del rival).
+    if (params.solo === "nfl-rival") {
+      const b = await getStore("seguras").get(`bt:jug:nfl:v${VERSION_EXTRA}`, { type: "json" }).catch(() => null), h = (b && b.h) || {}, out = {};
+      const pct = a => a ? `${Math.round(a[0] / a[1] * 100)}% (${a[1]})` : "-";
+      Object.keys(h).filter(k => k.split("|").length === 2).sort().forEach(k => {
+        out[k] = { todos: pct(h[k]), resp: pct(h[`${k}|resp`]), neu: pct(h[`${k}|neu`]), contra: pct(h[`${k}|contra`]), sin: pct(h[`${k}|sin`]) };
+      });
+      const lineas = extra ? Object.values(extra.partidos).filter(p => p.info.deporte === "nfl").flatMap(p => p.candidatos.map(c =>
+        `${c.jugador.nombre} +${c.linea} ${c.mercadoLabel} ${c.n}/10 · ${c.rival ? `${c.rival.rol} ${c.rival.n}/${c.rival.t}` : "sin rival"} · ${c.etiqueta} · ${Math.round(c.esp.ok / c.esp.t * 100)}% (${c.esp.t})${c.esp.conRival ? " con rival" : ""}`)) : [];
+      return responder(200, { version: VERSION_EXTRA, generado: b && b.generado, resumen: extra && extra.resumen, mercados: out, lineas });
     }
     if (!doc && !extra) return responder(200, { fecha, completo: true, items: [], resumen: { ok: 0, ko: 0, total: 0 } });
     // Si ya se usó buena parte del tiempo armando la lista, los resultados quedan para el próximo pedido.

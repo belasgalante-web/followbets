@@ -107,3 +107,8 @@ comportamiento de producción.
   históricamente se cumplió ≥80%; cada línea trae su histórico en `esp`. El de NBA está en Supabase
   (`nba_banker_hist`, se rearma los lunes; los mínimos de jugador están repetidos ahí).
   Los Blobs son los mismos en la versión de prueba y en producción.
+  Jugadores de NFL (24/12/2026, versión 4): cada línea se contrasta con la defensa rival (últimos 10 partidos
+  del rival, lo que le permitió al jugador del mismo rol del otro equipo; el rol es el puesto habitual del
+  jugador en su equipo en pases completos, acarreos, recepciones, toques, tackles o sacks). Da la segunda fila
+  de fichas, la etiqueta y el % esperado por `mercado|racha|etiqueta` (si no llega a 100 casos, sin etiqueta).
+  Histórico en `bt:jug:nfl:v{VERSION}`. Medición: `seguras?solo=nfl-rival&fecha=`.

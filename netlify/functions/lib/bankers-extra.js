@@ -18,7 +18,8 @@
 //
 // Store "seguras": dia-extra:v{VERSION}:{fecha} (la lista; con la versión en la clave, una versión de
 // prueba no pisa la lista de producción) · jug:futbol:{liga} y jug:nfl (planilla corta de
-// cada jugador, se le suman solo los partidos nuevos) · bt:jug:futbol y bt:jug:nfl (histórico).
+// cada jugador, se le suman solo los partidos nuevos) · bt:jug:futbol y bt:jug:nfl:v{VERSION} (histórico; el de NFL lleva
+// la versión porque desde la 4 también cuenta la etiqueta del rival y la versión de prueba comparte Blobs).
 // El histórico de NBA está en Supabase (tabla nba_banker_hist, se rearma los lunes).
 
 const { getStore } = require("@netlify/blobs");
@@ -28,7 +29,7 @@ const { partidosFutbolDelDia, partidosNflDelDia } = require("./seguras-generar")
 const { wilson, etiquetaRival } = require("./seguras-comun");
 const { LIGAS, ligaDe, partidoDeFicha, partidoDeLista, diaArgentina, sumarDias } = require("./nba-comun");
 
-const VERSION = 3; // subirla rearma los días ya guardados
+const VERSION = 4; // subirla rearma los días ya guardados (4: jugadores de NFL contra la defensa rival)
 const SUPABASE = "https://ruavohbwvrcxhqpdalmw.supabase.co";
 const SUPABASE_PUBLICABLE = "sb_publishable_zVqglmwbE7dA-eYQIICNkA_ADXyjJGf";
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
@@ -101,7 +102,7 @@ function elegirLinea(valores, minimo, esperado) {
     const linea = orden[r - 1] - 0.5;
     if (linea < minimo) return null; // las siguientes son todavía más bajas
     const superadas = valores.filter(v => v > linea).length;
-    const h = esperado(superadas);
+    const h = esperado(superadas, linea);
     if (h && h[1] >= MINIMO_CASOS && h[0] / h[1] >= UMBRAL_ESPERADO) return { linea, n: superadas, t: 10, esp: { ok: h[0], t: h[1] } };
   }
   return null;
@@ -212,6 +213,126 @@ function candidatosDePlanilla(filas, nombres, mercados, info, foto, esperado, el
     mercados.map((m, k) => candidatoJugador(lado, { id, nombre: nombres[id], foto: foto(id) }, m, lista.map(f => ({ v: f[5 + k], r: f[3] })), (...x) => esperado(m.k, ...x), elegir)).filter(Boolean)));
 }
 
+// ---------- NFL: contra la defensa rival (24/12/2026, pedido de Daniel) ----------
+// Para cada jugador se mira qué le permitió la defensa rival, en sus últimos 10 partidos, al
+// jugador del MISMO ROL del otro equipo (no al total: en carrera y recepción el total mezcla
+// varios jugadores). El rol sale del puesto que ocupa el jugador dentro de su equipo en su
+// métrica de volumen (pases completos, acarreos, recepciones, toques, tackles, sacks): la mediana
+// de sus últimos 10 partidos. Eso da una segunda fila de fichas, la etiqueta (Respaldada /
+// Neutral / A contramano, igual que en los bankers de equipo) y el % esperado: los casos
+// parecidos se cuentan también por esa etiqueta, y si no llegan a 100 se usa el % sin rival.
+// Todo sale de la planilla jug:nfl (filas con equipo y rival de cada partido): no gasta pedidos.
+const GRUPOS_NFL = {
+  pase: { orden: [1, 0], rol: r => r === 1 ? "QB rival" : `pasador ${r} rival` },
+  carrera: { orden: [4, 3], rol: r => r === 1 ? "corredor principal rival" : `corredor ${r} rival` },
+  recepcion: { orden: [6, 5], rol: r => `receptor ${r} rival` },
+  toques: { orden: [10, 7], rol: r => r === 1 ? "el rival con más toques" : `el rival ${r}º en toques` },
+  tackles: { orden: [8], rol: r => `el rival ${r}º en tackles` },
+  sacks: { orden: [9, 8], rol: r => `el rival ${r}º en sacks` }
+};
+const GRUPO_DE_MERCADO_NFL = ["pase", "pase", "pase", "carrera", "carrera", "recepcion", "recepcion", "toques", "tackles", "sacks"];
+const RANGO_MAX = 5, RIVAL_MIN_PARTIDOS = 6, RANGO_SIN = 99;
+// Valor de la métrica de orden k de una fila (10 = toques: acarreos + recepciones).
+const metrica = (f, k) => k === 10 ? f[5 + 4] + f[5 + 6] : f[5 + k];
+
+function indiceRivalNfl(filas) {
+  const porEquipoPartido = new Map(), partidosEquipo = new Map();
+  filas.forEach((f, i) => {
+    const c = `${f[0]}|${f[2]}`;
+    let l = porEquipoPartido.get(c);
+    if (!l) {
+      porEquipoPartido.set(c, l = []);
+      const lista = partidosEquipo.get(f[2]) || (partidosEquipo.set(f[2], []), partidosEquipo.get(f[2]));
+      lista.push({ g: f[0], ts: f[1], rival: f[3] });
+    }
+    l.push(i);
+  });
+  partidosEquipo.forEach(l => l.sort((a, b) => a.ts - b.ts));
+  const posicion = new Map(); // `${equipo}|${partido}` -> lugar en la lista de partidos del equipo
+  partidosEquipo.forEach((l, eq) => l.forEach((x, k) => posicion.set(`${eq}|${x.g}`, k)));
+  // Puesto de cada fila dentro de su equipo en ese partido, por grupo, y filas ordenadas.
+  const rango = filas.map(() => ({})), ordenadas = new Map();
+  porEquipoPartido.forEach((idx, c) => Object.entries(GRUPOS_NFL).forEach(([gr, def]) => {
+    const orden = idx.filter(i => metrica(filas[i], def.orden[0]) > 0).sort((a, b) => {
+      for (const k of def.orden) { const d = metrica(filas[b], k) - metrica(filas[a], k); if (d) return d; }
+      return 0;
+    });
+    orden.forEach((i, k) => { rango[i][gr] = k + 1; });
+    ordenadas.set(`${c}|${gr}`, orden);
+  }));
+  return { filas, partidosEquipo, posicion, rango, ordenadas, cache: new Map(), lugar: new Map(filas.map((f, i) => [f, i])) };
+}
+// Puesto habitual del jugador (mediana de sus últimos partidos), de 1 a RANGO_MAX.
+function rangoHabitual(ix, idxFilas, grupo) {
+  const r = idxFilas.map(i => ix.rango[i][grupo] || RANGO_SIN).sort((a, b) => a - b);
+  return Math.min(r[Math.floor((r.length - 1) / 2)], RANGO_MAX);
+}
+// Últimos 10 partidos de la defensa `defensa` antes del lugar `hasta` de su lista: lo que hizo el
+// jugador con puesto `rango` del equipo que tuvo enfrente, en el mercado k.
+function serieDefensa(ix, defensa, hasta, k, rango) {
+  const c = `${defensa}|${hasta}|${k}|${rango}`;
+  if (ix.cache.has(c)) return ix.cache.get(c);
+  const lista = ix.partidosEquipo.get(defensa) || [], grupo = GRUPO_DE_MERCADO_NFL[k];
+  const serie = lista.slice(Math.max(0, hasta - 10), hasta).map(x => {
+    const orden = ix.ordenadas.get(`${x.g}|${x.rival}|${grupo}`) || [], i = orden[rango - 1];
+    return { v: i === undefined ? 0 : ix.filas[i][5 + k], r: x.rival };
+  });
+  ix.cache.set(c, serie);
+  return serie;
+}
+function etiquetaContra(serie, linea) {
+  if (serie.length < RIVAL_MIN_PARTIDOS) return { n: 0, t: 0, etq: "sin" };
+  const n = serie.filter(x => x.v > linea).length;
+  return { n, t: serie.length, etq: etiquetaRival(n, serie.length) };
+}
+// Histórico con rival: suma `${mercado}|${racha}` (como antes) y `${mercado}|${racha}|${etiqueta}`.
+function historicoNfl(ix, sumar) {
+  const porJugador = new Map();
+  ix.filas.forEach((f, i) => { const l = porJugador.get(f[4]); if (l) l.push(i); else porJugador.set(f[4], [i]); });
+  porJugador.forEach(lista => {
+    for (let i = 10; i < lista.length; i++) {
+      const f = ix.filas[lista[i]], previas = lista.slice(i - 10, i), hasta = ix.posicion.get(`${f[3]}|${f[0]}`);
+      const rangos = {};
+      MERCADOS.nfl.forEach((m, k) => {
+        const orden = previas.map(j => ix.filas[j][5 + k]).sort((a, b) => b - a);
+        [8, 9, 10].forEach(r => {
+          const linea = orden[r - 1] - 0.5;
+          if (linea < m.min) return;
+          const ok = f[5 + k] > linea ? 1 : 0, gr = GRUPO_DE_MERCADO_NFL[k];
+          sumar(`${m.k}|${r}`, ok);
+          if (hasta === undefined) return;
+          const rg = rangos[gr] || (rangos[gr] = rangoHabitual(ix, previas, gr));
+          sumar(`${m.k}|${r}|${etiquetaContra(serieDefensa(ix, f[3], hasta, k, rg), linea).etq}`, ok);
+        });
+      });
+    }
+  });
+}
+function candidatosNflJugadores(ix, nombres, info, foto, h) {
+  const antes = Math.floor(new Date(info.kickoff).getTime() / 1000), out = [];
+  ["home", "away"].forEach(lado => {
+    const rivalId = info[lado === "home" ? "away" : "home"].id, hasta = (ix.partidosEquipo.get(rivalId) || []).filter(x => x.ts < antes).length;
+    seriesDelEquipo(ix.filas, info[lado].id, antes).forEach(([id, lista]) => {
+      const idxFilas = lista.map(f => ix.lugar.get(f));
+      MERCADOS.nfl.forEach((m, k) => {
+        const gr = GRUPO_DE_MERCADO_NFL[k], rg = rangoHabitual(ix, idxFilas, gr), riv = serieDefensa(ix, rivalId, hasta, k, rg);
+        const serie = lista.map(f => ({ v: f[5 + k], r: f[3] }));
+        const e = elegirLinea(serie.map(x => x.v), m.min, (r, linea) => {
+          const conRival = h[`${m.k}|${r}|${etiquetaContra(riv, linea).etq}`];
+          return conRival && conRival[1] >= MINIMO_CASOS ? conRival : h[`${m.k}|${r}`] || null;
+        });
+        if (!e) return;
+        const c = etiquetaContra(riv, e.linea), conRival = h[`${m.k}|${e.n}|${c.etq}`];
+        out.push({ equipo: lado, base: lado, jugador: { id, nombre: nombres[id], foto: foto(id) }, mercado: m.k, mercadoLabel: m.label, linea: e.linea, n: e.n, t: e.t,
+          esp: { ...e.esp, conRival: !!(conRival && conRival[1] >= MINIMO_CASOS) }, serie,
+          rival: c.t ? { n: c.n, t: c.t, serie: riv, rol: GRUPOS_NFL[gr].rol(rg) } : null, etiqueta: c.etq,
+          puntaje: redondear(wilson(e.n, e.t) + { resp: 0.06, neu: 0, contra: -0.06, sin: -0.03 }[c.etq]), resultado: null });
+      });
+    });
+  });
+  return out;
+}
+
 // ---------- NBA ----------
 async function ncaaDelDia(fecha) {
   const dias = await Promise.all([sumarDias(fecha, -1), fecha].map(async f => {
@@ -280,13 +401,13 @@ async function generarExtra(fecha, headers, presupuestoMs) {
     const { doc, completa } = await actualizarPlanilla("jug:nfl", async () => (await Promise.all(TEMPORADAS_OBJETIVO.map(t =>
       getStore("nfl-historico").get(claveNflIndiceTemporada(t), { type: "json" }).catch(() => null)))).flatMap(l => l || [])
       .filter(x => ETAPAS_OBJETIVO.includes(x.stage)).map(x => ({ id: x.gameId, clave: claveNflPartido(x.gameId) })), getStore("nfl-historico"), filasNfl, vencio);
-    const { h, sumar } = acumulador();
-    historico(doc.filas, MERCADOS.nfl, (k, r, ok) => sumar(`${k}|${r}`, ok));
-    await seguras.setJSON("bt:jug:nfl", { generado: new Date().toISOString(), h });
+    const { h, sumar } = acumulador(), ix = indiceRivalNfl(doc.filas);
+    historicoNfl(ix, sumar);
+    await seguras.setJSON(`bt:jug:nfl:v${VERSION}`, { generado: new Date().toISOString(), h });
     resumen.nfl = { partidosLeidos: doc.hechos.length, completa };
     if (completa) (await partidosNflDelDia(fecha, headers)).forEach(g => {
       const info = { deporte: "nfl", id: g.game.id, kickoff: new Date(g.game.date.timestamp * 1000).toISOString(), liga: { id: 1, nombre: "NFL", logo: g.league.logo }, home: equipo(g.teams.home), away: equipo(g.teams.away) };
-      partidos[`n-${g.game.id}`] = { info, candidatos: candidatosDePlanilla(doc.filas, doc.nombres, MERCADOS.nfl, info, id => `https://media.api-sports.io/american-football/players/${id}.png`, (k, r) => h[`${k}|${r}`]) };
+      partidos[`n-${g.game.id}`] = { info, candidatos: candidatosNflJugadores(ix, doc.nombres, info, id => `https://media.api-sports.io/american-football/players/${id}.png`, h) };
     });
   } catch (e) { resumen.errorNfl = e.message; }
 
@@ -378,4 +499,4 @@ async function resolverExtra(doc, headers) {
   return doc;
 }
 
-module.exports = { VERSION, generarExtra, resolverExtra, leerExtra, elegirLinea, candidatosNba, candidatosDePlanilla, filasFutbol, filasNfl, historico, acumulador, MERCADOS };
+module.exports = { VERSION, generarExtra, resolverExtra, leerExtra, elegirLinea, candidatosNba, candidatosDePlanilla, filasFutbol, filasNfl, historico, acumulador, MERCADOS, indiceRivalNfl, historicoNfl, candidatosNflJugadores };
