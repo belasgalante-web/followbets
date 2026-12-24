@@ -94,7 +94,9 @@ comportamiento de producción.
   `nba.js`. Euroliga y EuroCup salen de su API oficial (sin clave ni tope; ids desde 3.000.000.000). Las
   demás (FIBA, España, Argentina, Turquía, Grecia, Italia, Francia, Brasil, Uruguay) de API-Basketball con el
   plan GRATIS: 100 pedidos por día y solo ayer/hoy/mañana (ids desde 2.000.000.000). Nunca agregar pedidos
-  sin pasar por `pedirApi`, que lleva la cuenta (`?action=estado`). Sin jugadores, por decisión de Daniel.
+  sin pasar por `pedirApi`, que lleva la cuenta (`?action=estado`).
+  Historial y clubes del buscador se arman con lo que va apareciendo desde el 23/12/2026. En sus estadísticas
+  los tiros de campo vienen sin los triples: `estadisticasApi` los suma. Sin jugadores, por decisión de Daniel.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara

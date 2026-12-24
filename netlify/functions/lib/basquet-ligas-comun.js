@@ -135,7 +135,8 @@ function estadisticasApi(r) {
     if (!t.field_goals || !(t.field_goals.attempts > 0)) return;
     // La API manda los libres convertidos e intentados al revés.
     const l = [num(t.freethrows_goals.total) || 0, num(t.freethrows_goals.attempts) || 0].sort((a, b) => a - b);
-    out[BASE_API + t.team.id] = { tc: t.field_goals.total, tci: t.field_goals.attempts, t3: t.threepoint_goals.total, t3i: t.threepoint_goals.attempts, tl: l[0], tli: l[1],
+    // Y en "field_goals" solo cuenta los dobles: acá, como en NBA, los tiros de campo incluyen los triples.
+    out[BASE_API + t.team.id] = { tc: t.field_goals.total + t.threepoint_goals.total, tci: t.field_goals.attempts + t.threepoint_goals.attempts, t3: t.threepoint_goals.total, t3i: t.threepoint_goals.attempts, tl: l[0], tli: l[1],
       reb: num(t.rebounds.total), ro: num(t.rebounds.offence), ast: num(t.assists), rob: num(t.steals), tap: num(t.blocks), per: num(t.turnovers), faltas: num(t.personal_fouls), pintura: null, contra: null };
   });
   return out;

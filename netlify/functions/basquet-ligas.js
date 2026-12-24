@@ -11,7 +11,7 @@
 //   ?action=estado     pedidos de API-Basketball usados hoy
 //
 // Store "basquet-ligas": euro:{E|U}{año} · dia:{fecha} · j:{id} (partido terminado) · eq:{id} (últimos
-// 40 de cada equipo) · clubes (los vistos en las demás ligas) · st:{id} (estadísticas) · cuota:{día UTC}.
+// 40 de cada equipo) · clubes (los vistos en las demás ligas) · st2:{id} (estadísticas) · cuota:{día UTC}.
 
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { hoyArgentina, sumarDias, diaArgentina } = require("./lib/nba-comun");
@@ -190,13 +190,13 @@ async function fichaApi(id) {
   if (!partido) return null;
   if (partido.estado === "NS" || partido.estado === "PST" || partido.estado === "CANC") return { partido, equipos: {} };
   // Estadísticas: al terminar se piden una vez y quedan; en vivo, como mucho cada 10 minutos.
-  const g = await leer(`st:${id}`), fin = partido.estado === "FT";
+  const g = await leer(`st2:${id}`), fin = partido.estado === "FT";
   if (g && (g.fin ? Object.keys(g.equipos).length || Date.now() - g.ts < 3 * HORA : !fin && Date.now() - g.ts < 10 * MIN)) return { partido, equipos: g.equipos };
   try {
     const r = await pedirApi(`/games/statistics/teams?id=${Number(id) - C.BASE_API}`, TOPE_DIARIO - RESERVA_FICHAS);
     if (!r) return { partido, equipos: (g && g.equipos) || {} };
     const equipos = C.estadisticasApi(r);
-    await guardar(`st:${id}`, { ts: Date.now(), fin, equipos });
+    await guardar(`st2:${id}`, { ts: Date.now(), fin, equipos });
     return { partido, equipos };
   } catch (e) { return { partido, equipos: (g && g.equipos) || {} }; }
 }
