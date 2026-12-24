@@ -4129,6 +4129,8 @@
     .nba-cuartos{ width:100%; border-collapse:collapse; margin-top:8px; font-variant-numeric:tabular-nums; }
     .nba-cuartos th, .nba-cuartos td{ padding:3px 0; text-align:center; font-size:13px; font-weight:500; color:var(--text-dim); }
     .nba-cuartos th:first-child{ text-align:left; width:36%; color:var(--text); font-weight:600; }
+    .mlb-entradas th:first-child{ width:15%; }
+    .mlb-entradas th, .mlb-entradas td{ font-size:12.5px; }
     .nba-cuartos .vivo{ color:#FF7F92; font-weight:700; }
     .nba-cuartos .g{ color:var(--text); font-weight:700; }
     .nba-cuartos .t{ color:var(--text); font-weight:800; font-size:15px; }
@@ -4907,7 +4909,7 @@
         renderDiasTira();
         if(!partidosDia.cargado && !partidosDia.cargando) cargarPartidosDia();
         if(deportesActivos.has('americano') && !partidosDiaAmericano.cargado && !partidosDiaAmericano.cargando) cargarPartidosDiaAmericano();
-        if(deportesActivos.has('basquet') && !partidosDiaBasquet.cargado && !partidosDiaBasquet.cargando) cargarPartidosDiaBasquet();
+        if(basquetOBeisbol() && !partidosDiaBasquet.cargado && !partidosDiaBasquet.cargando) cargarPartidosDiaBasquet();
         ajustarIntervaloPartidos();
       } else if(intervaloPartidosDia){
         clearInterval(intervaloPartidosDia);
@@ -5234,6 +5236,10 @@
       return c;
     }
     function regItemsRiel(p){
+      if(esMlbId(p.homeId)) return [
+        ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
+        ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"puntos",t:"Carreras"}]]
+      ];
       if(p._deporte==='basquet') return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
         ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"basquet",t:"Puntos"},{cat:"linea",m:"nba_reb",ic:"rebote",t:"Rebotes"},{cat:"linea",m:"nba_ast",ic:"asistencia",t:"Asistencias"},{cat:"linea",m:"nba_t3",ic:"triple",t:"Triples"},{cat:"linea",m:"mas",ic:"mas",t:"Más"}]],
@@ -5357,7 +5363,7 @@
       if(p._deporte==='basquet' && !esJugador && tipo==='Points'){
         let per=(document.getElementById("selectPeriodo")||{}).value||'partido';
         let parte=per==='partido'?1:(per[0]==='H'?2:4);
-        def=Math.floor((esNcaaId(p.homeId)?REG_PUNTOS_NCAA:esOtraLigaId(p.homeId)?REG_PUNTOS_FIBA:REG_PUNTOS_NBA)[alcanceSel==='partido'?0:1]/parte)+0.5;
+        def=esMlbId(p.homeId)?(per==='partido'?[8.5,4.5]:[4.5,2.5])[alcanceSel==='partido'?0:1]:Math.floor((esNcaaId(p.homeId)?REG_PUNTOS_NCAA:esOtraLigaId(p.homeId)?REG_PUNTOS_FIBA:REG_PUNTOS_NBA)[alcanceSel==='partido'?0:1]/parte)+0.5;
       }
       input.dataset.def=def;
       if(!input.dataset.tocado) input.value=regFmt(def);
@@ -5484,7 +5490,7 @@
           regPonerEtiqueta(inp,'Hándicap');
           inp.placeholder='—';
           let asi=cat==='handicap_asiatico';
-          regStepper(inp, asi?0.25:0.5, asi?[-1.5,-1,-0.5,0,0.5,1,1.5]:(p._deporte==='basquet'?[-9.5,-5.5,-2.5,2.5,5.5,9.5]:[-2.5,-1.5,-0.5,0.5,1.5,2.5]), true);
+          regStepper(inp, asi?0.25:0.5, asi?[-1.5,-1,-0.5,0,0.5,1,1.5]:(p._deporte==='basquet' && !esMlbId(p.homeId)?[-9.5,-5.5,-2.5,2.5,5.5,9.5]:[-2.5,-1.5,-0.5,0.5,1.5,2.5]), true);
         }
       }
     }
@@ -5524,7 +5530,7 @@
           <div class="campo-mini">
             <label for="selectMercado">Mercado</label>
             <select id="selectMercado">
-              ${(p._deporte==='basquet'?STAT_TYPES_WIZARD_BASQUET:p._deporte==='americano'?STAT_TYPES_WIZARD_AMERICANO:STAT_TYPES_WIZARD).map(st=>`<option value="${st.tipo}" data-label="${st.label}">${st.label}</option>`).join("")}
+              ${(esMlbId(p.homeId)?[{tipo:"Points", label:"Carreras"}]:p._deporte==='basquet'?STAT_TYPES_WIZARD_BASQUET:p._deporte==='americano'?STAT_TYPES_WIZARD_AMERICANO:STAT_TYPES_WIZARD).map(st=>`<option value="${st.tipo}" data-label="${st.label}">${st.label}</option>`).join("")}
             </select>
           </div>
           <div class="fila-doble">
@@ -5819,7 +5825,7 @@
         let periodoSel=(document.getElementById("selectPeriodo")||{}).value||'partido';
         if(periodoSel!=='partido' && esPorCuartos(p) && tipo!=='Points'){ err.textContent="Por cuarto o mitad solo se pueden seguir los puntos."; return null; }
         if(periodoSel!=='partido' && TIPOS_SIN_DATO_POR_TIEMPO.includes(tipo)){ err.textContent=`La API no separa "${tipoLabel}" por tiempo: elegí Partido completo, u otra estadística.`; return null; }
-        Object.assign(leg, {alcance, tipo, label:tipoLabel+(periodoSel!=='partido'?' '+ETIQ_PERIODO[periodoSel]:''), direccion, meta});
+        Object.assign(leg, {alcance, tipo, label:tipoLabel+(periodoSel!=='partido'?' '+etiqPeriodo(p,periodoSel):''), direccion, meta});
         if(periodoSel!=='partido') leg.periodo=periodoSel;
       } else if(categoria==='jugador'){
         let alcance=document.getElementById("selectAlcanceJugador").value;
@@ -5839,7 +5845,7 @@
         let sel=wizard.seleccion||'local';
         let labelSel=sel==='local'?p.homeName:(sel==='visitante'?p.awayName:'Empate');
         let periodoSel=(document.getElementById("selectPeriodo")||{}).value||'partido';
-        Object.assign(leg, {seleccion:sel, label:`Resultado${periodoSel!=='partido'?' '+ETIQ_PERIODO[periodoSel]:''} · ${labelSel}`});
+        Object.assign(leg, {seleccion:sel, label:`Resultado${periodoSel!=='partido'?' '+etiqPeriodo(p,periodoSel):''} · ${labelSel}`});
         if(periodoSel!=='partido') leg.periodo=periodoSel;
       } else if(categoria==='doble_oportunidad'){
         let sel=wizard.seleccion||'1x';
@@ -5858,7 +5864,7 @@
         let labelSel=sel==='local'?p.homeName:p.awayName;
         let tituloSinEmpate = esPorCuartos(p) ? 'Ganador' : 'Sin empate';
         let periodoSel=(document.getElementById("selectPeriodo")||{}).value||'partido';
-        Object.assign(leg, {seleccion:sel, label:`${tituloSinEmpate}${periodoSel!=='partido'?' '+ETIQ_PERIODO[periodoSel]:''} · ${labelSel}`});
+        Object.assign(leg, {seleccion:sel, label:`${tituloSinEmpate}${periodoSel!=='partido'?' '+etiqPeriodo(p,periodoSel):''} · ${labelSel}`});
         if(periodoSel!=='partido') leg.periodo=periodoSel;
       } else if(categoria==='gana_algun_tiempo'){
         let sel=wizard.seleccion||'local';
@@ -6409,12 +6415,13 @@
     const CATEGORIAS_CON_PERIODO=['linea','resultado','sin_empate'];
     const ORDEN_AMERICANO=['NS','Q1','Q2','HT','Q3','Q4','OT','FT'];
     function tienePeriodo(m){ return !!(m && m.periodo && m.periodo!=='partido'); }
-    function sufijoPeriodo(m){ return tienePeriodo(m) ? ' '+(ETIQ_PERIODO[m.periodo]||m.periodo) : ''; }
+    function etiqPeriodo(p, per){ return esMlbId(p.homeId) && per==='H1' ? 'primeras 5' : ETIQ_PERIODO[per]; }
+    function sufijoPeriodo(m){ return tienePeriodo(m) ? ' '+(esMlbId(m.fixtureId) && m.periodo==='H1' ? 'primeras 5' : ETIQ_PERIODO[m.periodo]||m.periodo) : ''; }
     function periodoSelectHtml(p){
       if(wizard && wizard.destino==='tipster' && p._deporte!=='basquet') return ''; // los picks de fútbol y NFL no distinguen período
       // NBA: por cuarto o mitad solo hay dato de puntos (los otros mercados son del partido entero).
       if(p._deporte==='basquet' && wizard && wizard.categoria==='linea' && (wizard.mercadoLinea||'Points')!=='Points') return '';
-      let ops=esNcaaId(p.homeId)?PERIODOS_AMERICANO.slice(0,3):esPorCuartos(p)?PERIODOS_AMERICANO:PERIODOS_FUTBOL; // NCAA: dos tiempos, sin cuartos
+      let ops=esMlbId(p.homeId)?[['partido','Partido completo'],['H1','Primeras 5 entradas']]:esNcaaId(p.homeId)?PERIODOS_AMERICANO.slice(0,3):esPorCuartos(p)?PERIODOS_AMERICANO:PERIODOS_FUTBOL; // NCAA: dos tiempos, sin cuartos
       return `<div class="campo-mini">
           <label for="selectPeriodo">Período</label>
           <select id="selectPeriodo">${ops.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>
@@ -7202,6 +7209,8 @@
       p.cuartosAway=x.cuartosVisitante && x.cuartosVisitante.length ? x.cuartosVisitante : null;
       // NCAA: dos tiempos de 20'. Se acomodan en los lugares de los cuartos (1º y 3º) para que
       // "1ª mitad" y "2ª mitad" se evalúen igual que en NBA.
+      // MLB: las primeras 5 entradas van como 1ª mitad y el resto como 2ª.
+      if(esMlbId(p.homeId)) ['cuartosHome','cuartosAway'].forEach(k=>{ let q=p[k], sum=l=>l.reduce((a,b)=>a+(b||0),0); if(q) p[k]=[sum(q.slice(0,5)),0,sum(q.slice(5)),0]; });
       if(esNcaaId(p.homeId)) ['cuartosHome','cuartosAway'].forEach(k=>{ let q=p[k]; if(q) p[k]=[q[0]||0,0,q[1]||0,0].concat(q.slice(2)); });
       let equipos=d.equipos||{};
       p.stats=[x.local, x.visitante].filter(t=>equipos[t.id]).map(t=>({team:{id:'basquet-'+t.id},
@@ -7725,7 +7734,7 @@
       let lista=[];
       if(deportesActivos.has('futbol')) lista=lista.concat(partidosDia.lista||[]);
       if(deportesActivos.has('americano')) lista=lista.concat(partidosDiaAmericano.lista||[]);
-      if(deportesActivos.has('basquet')) lista=lista.concat(partidosDiaBasquet.lista);
+      if(basquetOBeisbol()) lista=lista.concat(basquetVisibles(partidosDiaBasquet.lista));
       return lista;
     }
 
@@ -7771,7 +7780,7 @@
             enVivo.americanoCargadoEn=Date.now();
           }));
         }
-        if(deportesActivos.has('basquet')){
+        if(basquetOBeisbol()){
           tareas.push(Promise.all([nbaPedirDia(fechaISOParaIdx(-1)), nbaPedirDia(fechaISOParaIdx(0))]).then(dias=>{
             enVivo.basquet=dias[0].concat(dias[1]).filter(f=>ESTADOS_EN_VIVO.includes(f.fixture.status.short));
           }).catch(()=>{}));
@@ -7787,7 +7796,7 @@
       let lista=[];
       if(deportesActivos.has('futbol')) lista=lista.concat(enVivo.futbol);
       if(deportesActivos.has('americano')) lista=lista.concat(enVivo.americano);
-      if(deportesActivos.has('basquet')) lista=lista.concat(enVivo.basquet);
+      if(basquetOBeisbol()) lista=lista.concat(basquetVisibles(enVivo.basquet));
       return lista;
     }
 
@@ -7795,7 +7804,7 @@
       if(vistaPartidos==='envivo') cargarEnVivo(false);
       cargarPartidosDia();
       if(deportesActivos.has('americano') && americanoNecesitaRefresco()) cargarPartidosDiaAmericano();
-      if(deportesActivos.has('basquet') && basquetNecesitaRefresco()) cargarPartidosDiaBasquet();
+      if(basquetOBeisbol() && basquetNecesitaRefresco()) cargarPartidosDiaBasquet();
     }
 
     // Todavía en desarrollo con plan gratuito: la API solo deja pedir una ventana chica de
@@ -7869,7 +7878,7 @@
         partidosDiaAmericano = americanoCacheado ? Object.assign({}, partidosPorDiaAmericano[fecha]) : {cargado:false, cargando:false, error:"", lista:[]};
       }
 
-      let pedirBasquet=deportesActivos.has('basquet') && prepararBasquetDia();
+      let pedirBasquet=basquetOBeisbol() && prepararBasquetDia();
 
       renderPartidosDia();
       ajustarIntervaloPartidos();
@@ -7958,7 +7967,7 @@
         <button class="deporte-btn${deportesActivos.has('americano')?" active":""}" onclick="toggleDeporte('americano')" aria-label="Fútbol Americano" title="Fútbol Americano">${ICONO_SEL_AMERICANO}</button>
         <button class="deporte-btn${deportesActivos.has('basquet')?" active":""}" onclick="toggleDeporte('basquet')" aria-label="Básquet" title="Básquet">${ICONO_SEL_BASQUET}</button>
         <button class="deporte-btn proximo" aria-label="Tenis (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_TENIS}</button>
-        <button class="deporte-btn proximo" aria-label="Béisbol (próximamente)" aria-disabled="true" title="Próximamente">${ICONO_SEL_BEISBOL}</button>
+        <button class="deporte-btn${deportesActivos.has('beisbol')?" active":""}" onclick="toggleDeporte('beisbol')" aria-label="Béisbol" title="Béisbol">${ICONO_SEL_BEISBOL}</button>
       `;
     }
 
@@ -7966,6 +7975,8 @@
       if(deportesActivos.has(deporte)) deportesActivos.delete(deporte);
       else deportesActivos.add(deporte);
       if(deporte==='basquet' && deportesActivos.has('basquet')) nbaMarcarPrincipalPrimeraVez();
+      if(deporte==='beisbol' && deportesActivos.has('beisbol')) mlbMarcarPrincipalPrimeraVez();
+      if(deporte==='basquet' || deporte==='beisbol') partidosPorDiaBasquet={}; // comparten lista: se pide de nuevo
       guardarEstado();
       renderFilaDeportes();
       if(vistaPartidos==='envivo' && deportesActivos.has(deporte)) cargarEnVivo(true);
@@ -7973,7 +7984,7 @@
       // el deporte apagado: se resincroniza con el día elegido en vez de mostrarla tal cual
       if(deporte==='americano' && deportesActivos.has('americano')){
         sincronizarAmericanoConDia();
-      } else if(deporte==='basquet' && deportesActivos.has('basquet')){
+      } else if((deporte==='basquet' || deporte==='beisbol') && deportesActivos.has(deporte)){
         let pedir=prepararBasquetDia();
         renderPartidosDia();
         if(pedir) cargarPartidosDiaBasquet();
@@ -8384,6 +8395,7 @@
         if(esBasquet){
           let otra=esOtraLigaId(fx.fixture.id); // sin jugadores; y sin historial suficiente salvo Euroliga y EuroCup
           if(otra && (t==='jugadores' || t==='destacados')) return false;
+          if(t==='stats' && esMlbId(fx.fixture.id)) return false; // hits y errores van en la tabla de entradas
           if(otra && !esEuroId(fx.fixture.id) && (t==='h2h' || t==='lineas' || t==='posiciones')) return false;
           if(t==='resumen' || t==='stats') return !noArrancado;
           if(t==='destacados') return finalizado;
@@ -8438,7 +8450,7 @@
                 <div class="dp-nombre-eq${ganoVisita?" ganador":""}">${fx.teams.away._rk?`<span class="rk">${fx.teams.away._rk}</span>`:""}${nombreCorto(fx.teams.away.name, fx.teams.away.id)}</div>
               </div>
             </div>
-            <div class="dp-arbitro">${fechaTxt}${jornadaTxt?` · ${jornadaTxt}${dpIdaVueltaTexto||""}`:""}${arbitro?` · ${arbitro}`:""}</div>
+            <div class="dp-arbitro">${fechaTxt}${jornadaTxt?` · ${jornadaTxt}${dpIdaVueltaTexto||""}`:""}${arbitro?` · ${arbitro}`:""}</div>${mlbAbridoresHtml(fx)}
 
             <div class="dp-tabs">
               ${tabsDisponibles.includes("resumen")?`<button class="dp-tab-btn${dpTabActual==='resumen'?" activo":""}" onclick="dpIrATab('resumen')">Resumen</button>`:""}
@@ -12979,15 +12991,20 @@
     const FUNCION_BASQUET_LIGAS="/.netlify/functions/basquet-ligas";
     function esOtraLigaId(id){ return basquetNum(id)>=2e9; }
     function esEuroId(id){ return basquetNum(id)>=3e9; }
+    // MLB (24/12/2026): béisbol usa la misma lista y la misma ficha que estas ligas, con ids desde
+    // 4.000.000.000 y la función "mlb". Solo equipos: carreras, primeras 5 entradas y nombre del abridor.
+    const FUNCION_MLB="/.netlify/functions/mlb", LIGA_MLB_ID='basquet-mlb';
+    function esMlbId(id){ return basquetNum(id)>=4e9; }
     function basquetPaisTxt(id){ let e=NCAA_POR_ID.get('basquet-'+basquetNum(id)); return 'Básquet'+(e&&e.pais?` · ${traducirPais(e.pais)}`:''); }
-    function nbaLigaTxt(id){ let n=basquetNum(id); return n>=3.1e9?'EuroCup':n>=3e9?'Euroliga':n>=2e9?basquetPaisTxt(id):n>=1e9?'NCAA Básquet':'NBA'; }
+    function nbaLigaTxt(id){ let n=basquetNum(id); return n>=4e9?'MLB':n>=3.1e9?'EuroCup':n>=3e9?'Euroliga':n>=2e9?basquetPaisTxt(id):n>=1e9?'NCAA Básquet':'NBA'; }
 
     function esPartidoBasquet(){ return !!(dpDatos && dpDatos._deporte==='basquet'); }
     function nbaIdApi(id){ return Number(String(id).replace('basquet-','')); }
     // Si el servicio contesta con error se reintenta una vez sola antes de avisar.
     async function nbaPedir(qs, segundoIntento){
       let otra=/liga=otras|copa=|action=clubes/.test(qs) || /(?:id|local)=[2-9]\d{9}/.test(qs);
-      let resp=await fetchConReintento(`${otra?FUNCION_BASQUET_LIGAS:FUNCION_NBA}?${qs}`,{cache:"no-store"});
+      let mlb=/liga=mlb/.test(qs) || /(?:id|local)=[4-9]\d{9}/.test(qs);
+      let resp=await fetchConReintento(`${mlb?FUNCION_MLB:otra?FUNCION_BASQUET_LIGAS:FUNCION_NBA}?${qs}`,{cache:"no-store"});
       if(resp.status>=500 && !segundoIntento){
         await new Promise(r=>setTimeout(r,800));
         return nbaPedir(qs, true);
@@ -13018,6 +13035,9 @@
       let id='basquet-'+idApi;
       if(e && e.nombre && esNcaaId(id) && !NCAA_POR_ID.has(id)) NCAA_POR_ID.set(id, {id, abr:e.abr||"", nombre:e.nombre, corto:e.corto||e.nombre, conf:e.conf||null, logo:`https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${idApi-1e9}.png`});
     }
+    // Los 30 equipos de MLB, para el buscador (id de ESPN, sigla, nombre, nombre corto).
+    [[1,"BAL","Baltimore Orioles","Orioles"],[2,"BOS","Boston Red Sox","Red Sox"],[3,"LAA","Los Angeles Angels","Angels"],[4,"CHW","Chicago White Sox","White Sox"],[5,"CLE","Cleveland Guardians","Guardians"],[6,"DET","Detroit Tigers","Tigers"],[7,"KC","Kansas City Royals","Royals"],[8,"MIL","Milwaukee Brewers","Brewers"],[9,"MIN","Minnesota Twins","Twins"],[10,"NYY","New York Yankees","Yankees"],[11,"ATH","Athletics","Athletics"],[12,"SEA","Seattle Mariners","Mariners"],[13,"TEX","Texas Rangers","Rangers"],[14,"TOR","Toronto Blue Jays","Blue Jays"],[15,"ATL","Atlanta Braves","Braves"],[16,"CHC","Chicago Cubs","Cubs"],[17,"CIN","Cincinnati Reds","Reds"],[18,"HOU","Houston Astros","Astros"],[19,"LAD","Los Angeles Dodgers","Dodgers"],[20,"WSH","Washington Nationals","Nationals"],[21,"NYM","New York Mets","Mets"],[22,"PHI","Philadelphia Phillies","Phillies"],[23,"PIT","Pittsburgh Pirates","Pirates"],[24,"STL","St. Louis Cardinals","Cardinals"],[25,"SD","San Diego Padres","Padres"],[26,"SF","San Francisco Giants","Giants"],[27,"COL","Colorado Rockies","Rockies"],[28,"MIA","Miami Marlins","Marlins"],[29,"ARI","Arizona Diamondbacks","D-backs"],[30,"TB","Tampa Bay Rays","Rays"]]
+      .forEach(([id,abr,nombre,corto])=>ncaaRegistrar(4e9+id,{abr,nombre,corto,logo:`https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/${abr.toLowerCase()}.png`}));
     function ncaaRegistrarTodos(equipos){ Object.entries(equipos||{}).forEach(([id,e])=>ncaaRegistrar(id,e)); }
     function nbaEquipo(idApi){ return NCAA_POR_ID.get('basquet-'+idApi)||NBA_EQUIPOS.find(e=>e.id==='basquet-'+idApi)||(Number(idApi)>=1e9?{id:'basquet-'+idApi, abr:"", nombre:nbaLigaTxt(Number(idApi)), corto:nbaLigaTxt(Number(idApi)), logo:NCAA_LOGO_GENERICO}:null)||{id:'basquet-'+idApi, abr:"", nombre:"NBA", corto:"NBA", logo:null}; }
     const nbaSinAcentos=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -13087,7 +13107,7 @@
           logo:`https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${e.abr.toLowerCase()}.png`};
       };
       let f=normalizarPartidoNBA({id:String(h.id), liga:h.liga||null, inicio:new Date(h.inicio).toISOString(), estado:h.pl===undefined?'NS':'FT', texto:null, local:eq(h.local), visitante:eq(h.visitante), pl:h.pl===undefined?null:h.pl, pv:h.pv===undefined?null:h.pv});
-      f._est=h.est||{}; f._periodos=h.periodos;
+      f._est=h.est||{}; f._periodos=h.periodos; f._corto=!!h.corto;
       if(h.liga) return f;
       if(esNcaaId(Number(h.id))){ if(h.tipo===3) f.league=ncaaConNombre(/^(NCAA )?Men's Basketball Championship/.test(h.nota||"")?'March Madness':'Postemporada'); }
       else if(h.tipo===3) f.league=Object.assign({}, NBA_LIGA, {name:'NBA · Playoffs'});
@@ -13117,10 +13137,15 @@
     }
     const NCAA_MARCA='<i data-ncaa-boton></i>';
 
+    function basquetOBeisbol(){ return deportesActivos.has('basquet') || deportesActivos.has('beisbol'); }
+    // Solo los partidos del deporte que está prendido.
+    function basquetVisibles(l){ return l.filter(f=>deportesActivos.has(esMlbId(f.fixture.id)?'beisbol':'basquet')); }
     async function nbaPedirDia(fecha){
-      let [d, u, o]=await Promise.all([nbaPedir(`action=dia&fecha=${fecha}`), nbaPedir(`action=dia&liga=ncaa&fecha=${fecha}`).catch(()=>null), nbaPedir(`action=dia&liga=otras&fecha=${fecha}`).catch(()=>null)]);
-      ncaaFallo=!u || !o; // lo que no llegó se reintenta en el próximo ciclo; el resto se ve igual
-      return (d.partidos||[]).concat((u&&u.partidos)||[], (o&&o.partidos)||[]).map(normalizarPartidoNBA).filter(f=>!NBA_EXCLUIDOS.includes(f.fixture.status.short));
+      let bas=deportesActivos.has('basquet'), nada={partidos:[]}; // la misma lista lleva básquet y béisbol
+      let [m, d, u, o]=await Promise.all([deportesActivos.has('beisbol')?(bas?nbaPedir(`action=dia&liga=mlb&fecha=${fecha}`).catch(()=>null):nbaPedir(`action=dia&liga=mlb&fecha=${fecha}`)):nada]
+        .concat(bas?[nbaPedir(`action=dia&fecha=${fecha}`), nbaPedir(`action=dia&liga=ncaa&fecha=${fecha}`).catch(()=>null), nbaPedir(`action=dia&liga=otras&fecha=${fecha}`).catch(()=>null)]:[nada,nada,nada]));
+      ncaaFallo=!u || !o || !m; // lo que no llegó se reintenta en el próximo ciclo; el resto se ve igual
+      return (d.partidos||[]).concat((u&&u.partidos)||[], (o&&o.partidos)||[], (m&&m.partidos)||[]).map(normalizarPartidoNBA).filter(f=>!NBA_EXCLUIDOS.includes(f.fixture.status.short));
     }
     function basquetNecesitaRefresco(){
       if(!partidosDiaBasquet.cargado || ncaaFallo) return true;
@@ -13164,6 +13189,14 @@
         localStorage.setItem('rt_nba_estreno','1');
       }catch(e){ return; }
       if(ligasFavoritas.size){ ligasFavoritas.add(LIGA_NBA_ID); ligasFavoritas.add(LIGA_NCAA_ID); }
+    }
+
+    function mlbMarcarPrincipalPrimeraVez(){
+      try{
+        if(localStorage.getItem('rt_mlb_estreno')) return;
+        localStorage.setItem('rt_mlb_estreno','1');
+      }catch(e){ return; }
+      if(ligasFavoritas.size) ligasFavoritas.add(LIGA_MLB_ID);
     }
 
     // Quien ya tenía NBA entre sus ligas principales estrena NCAA marcada (se puede sacar después).
@@ -13264,6 +13297,11 @@
     }
     let nbaPosicionesCache=null, ncaaPosicionesCache={};
     async function nbaPedirPosiciones(ids){
+      if(ids.some(esMlbId)){
+        let c=ncaaPosicionesCache.mlb;
+        if(!c || Date.now()-c.ts>5*60000) c=ncaaPosicionesCache.mlb={ts:Date.now(), grupos:(await nbaPedir("action=posiciones&liga=mlb")).grupos||[]};
+        return c.grupos;
+      }
       if(ids.some(esEuroId)){
         let copa=ids[0]>=3.1e9?'U':'E', c=ncaaPosicionesCache[copa];
         if(!c || Date.now()-c.ts>5*60000) c=ncaaPosicionesCache[copa]={ts:Date.now(), grupos:(await nbaPedir(`action=posiciones&copa=${copa}`)).grupos||[]};
@@ -13346,10 +13384,24 @@
           <circle cx="${Math.min(fxp,W-5).toFixed(1)}" cy="${fyp.toFixed(1)}" r="5" fill="#fff"/>${etiqueta}
         </svg>`;
     }
+    // MLB: quién abre (el lanzador que empieza el partido), debajo de la fecha.
+    function mlbAbridoresHtml(fx){
+      let x=esMlbId(fx.fixture.id) && fx._nba;
+      return x && (x.abridorLocal || x.abridorVisitante) ? `<div class="dp-arbitro" style="margin-top:2px;">Abridores: ${x.abridorLocal||"a confirmar"} · ${x.abridorVisitante||"a confirmar"}</div>` : "";
+    }
+    // Carreras por entrada, con total, hits y errores.
+    function mlbEntradasHtml(fx, vivo){
+      let x=fx._nba, a=x.cuartosLocal, b=x.cuartosVisitante, q=Math.max(9,a.length,b.length), actual=Math.max(a.length,b.length);
+      let v=n=>n===null||n===undefined?"–":n, falta=(l,i)=>l[i]===undefined?(!vivo && i<actual?"x":"–"):l[i];
+      let fila=(t,l,o,tot,h,e)=>`<tr><th>${t._abr||nombreCortoAny(t.name,t.id)}</th>${Array.from({length:q},(_,i)=>`<td${l[i]>0?' class="g"':""}>${falta(l,i)}</td>`).join("")}<td class="t">${v(tot)}</td><td>${v(h)}</td><td>${v(e)}</td></tr>`;
+      return `<table class="nba-cuartos mlb-entradas"><thead><tr><th></th>${Array.from({length:q},(_,i)=>`<th${vivo&&i+1===actual?' class="vivo"':""}>${i+1}</th>`).join("")}<th>C</th><th>H</th><th>E</th></tr></thead><tbody>${fila(fx.teams.away,b,a,x.pv,x.hv,x.ev)}${fila(fx.teams.home,a,b,x.pl,x.hl,x.el)}</tbody></table>
+        <p class="ln-nota" style="margin-top:12px;">C: carreras · H: hits · E: errores${!vivo && actual<9?` · Partido de ${actual} entradas`:""}</p>`;
+    }
     function nbaRenderResumen(){
       let fx=dpDatos.fixture, x=fx._nba, eq=nbaEquiposFicha();
       let vivo=!dpEsFinalizado(fx.fixture.status.short);
       let html=nbaCurvaHtml(dpDatos._nba.ficha.curva, fx);
+      if(esMlbId(fx.fixture.id)) return mlbEntradasHtml(fx, vivo);
       let reg=esNcaaId(fx.fixture.id)?2:4;
       let q=Math.max(reg, x.cuartosLocal.length, x.cuartosVisitante.length), actual=Math.max(x.cuartosLocal.length, x.cuartosVisitante.length);
       let cab=Array.from({length:q},(_,i)=>`<th${vivo&&i+1===actual?' class="vivo"':""}>${i<reg?(reg===2?`${i+1}T`:i+1):(i===reg?"OT":(i-reg+1)+"OT")}</th>`).join("");
@@ -13491,14 +13543,20 @@
       {tipo:"Points", label:"Puntos"}, {tipo:"reb", label:"Rebotes"}, {tipo:"ast", label:"Asistencias"}, {tipo:"t3", label:"Triples"},
       {tipo:"rob", label:"Robos"}, {tipo:"tap", label:"Tapas"}, {tipo:"per", label:"Pérdidas"}
     ];
+    const MLB_STAT_MERCADOS=[{tipo:"Points", label:"Carreras"}, {tipo:"c5", label:"Primeras 5 entradas"}, {tipo:"c1", label:"Primera entrada"}];
+    // La ficha abierta (de partido o de equipo) dice de qué deporte son los mercados.
+    function nbaMercadosDe(id){ return esMlbId(id)?MLB_STAT_MERCADOS:NBA_STAT_MERCADOS; }
+    // Los partidos de MLB de menos de 9 entradas (lluvia; dobles jornadas de 2020 y 2021) no cuentan para las líneas.
+    const nbaCompleto=f=>!f._corto;
+    const MLB_NOTA=`<p class="ln-nota">No cuentan los partidos de menos de 9 entradas. Historial 2020–2026: Retrosheet (www.retrosheet.org), que cedió los datos sin cargo y conserva sus derechos.</p>`;
     function nbaValorMercado(f, equipoId, mercado){
       if(mercado==='Points') return f.teams.home.id===equipoId ? f.goals.home : f.goals.away;
       let e=f._est[nbaIdApi(equipoId)];
       return e && e[mercado]!==undefined ? e[mercado] : null;
     }
     function nbaMercadosConDatos(partidos){
-      let l=NBA_STAT_MERCADOS.filter(m=>partidos.some(f=>nbaValorMercado(f,f.teams.home.id,m.tipo)!==null && nbaValorMercado(f,f.teams.away.id,m.tipo)!==null));
-      return l.length?l:[NBA_STAT_MERCADOS[0]];
+      let todos=nbaMercadosDe(dpDatos.fixture.fixture.id), l=todos.filter(m=>partidos.some(f=>nbaValorMercado(f,f.teams.home.id,m.tipo)!==null && nbaValorMercado(f,f.teams.away.id,m.tipo)!==null));
+      return l.length?l:[todos[0]];
     }
     const NBA_CHEV=`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
     function nbaCabeceraLinea(linea, arriba, total, paso, texto){
@@ -13522,10 +13580,10 @@
       let n=dpDatos._nba, fx=dpDatos.fixture, lado=n.lineasEquipo;
       let propio=lado==='home'?fx.teams.home:fx.teams.away, misma=dpLnCondicion==='misma';
       let nFiltros=(dpLnContar!=='total'?1:0)+(misma?1:0)+(dpLnCantidad!==10?1:0);
-      let base=n.previa[lado].filter(f=>!misma || (lado==='home'?f.teams.home.id:f.teams.away.id)===propio.id);
+      let base=n.previa[lado].filter(nbaCompleto).filter(f=>!misma || (lado==='home'?f.teams.home.id:f.teams.away.id)===propio.id);
       let mercados=nbaMercadosConDatos(base);
       if(!mercados.some(m=>m.tipo===n.lineasMercado)) n.lineasMercado=mercados[0].tipo;
-      let mercado=NBA_STAT_MERCADOS.find(m=>m.tipo===n.lineasMercado);
+      let mercado=mercados.find(m=>m.tipo===n.lineasMercado);
       let escudo=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="nbaLineasEquipo('${l}')"><img src="${t.logo}" alt=""></button>`;
       let html=`<div class="ln-top"><div class="ln-eq-switch" role="group" aria-label="Cambiar de equipo">${escudo('home',fx.teams.home)}${escudo('away',fx.teams.away)}</div>
           <button class="ln-mercado-btn" onclick="dpLnAbrirHoja(true)"><span>${mercado.label}</span>${NBA_CHEV}${nFiltros?`<span class="ln-badge" title="Filtros activos">${nFiltros}</span>`:""}</button></div>
@@ -13544,7 +13602,7 @@
         ${nbaEscalera("Todas las líneas", valores, dpLnLinea, 'dpLnElegirLinea')}
         <p class="ln-nota">Más viejo a la izquierda · último partido a la derecha · tocá una barra para abrir el partido</p>
         <p class="partidos-lista-titulo-eq" style="margin-top:16px;">Partidos considerados</p>
-        <div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, propio, nombreCortoAny)).join("")}</div>`;
+        <div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, propio, nombreCortoAny)).join("")}</div>${esMlbId(propio.id)?MLB_NOTA:""}`;
     }
     function nbaLineasEquipo(l){ dpDatos._nba.lineasEquipo=l; nbaRepintar(); }
 
@@ -13553,7 +13611,7 @@
       let partidos=n.previa.h2h.filter(f=>!dpH2HFiltroCondicion || f.teams.home.id===H.id).slice(0, dpH2HFiltroUlt5?5:undefined);
       let mercados=nbaMercadosConDatos(partidos);
       if(!mercados.some(m=>m.tipo===n.h2hMercado)) n.h2hMercado=mercados[0].tipo;
-      let mercado=NBA_STAT_MERCADOS.find(m=>m.tipo===n.h2hMercado);
+      let mercado=mercados.find(m=>m.tipo===n.h2hMercado);
       let nFiltros=(dpH2HFiltroCondicion?1:0)+(dpH2HFiltroUlt5?1:0);
       let vista=dpH2HVista==="cruce"?"cruce":"mercado";
       let seg=(v,t)=>`<button class="${vista===v?"on":""}" onclick="dpH2HCambiarVista('${v}')">${t}</button>`;
@@ -13563,7 +13621,7 @@
       if(!partidos.length) return html+nbaMensaje("No hay enfrentamientos directos con estos filtros.");
 
       if(vista==="mercado"){
-        let serie=partidos.slice().reverse().map(f=>({f, local:nbaValorMercado(f,H.id,mercado.tipo), visitante:nbaValorMercado(f,V.id,mercado.tipo)})).filter(x=>x.local!==null && x.visitante!==null);
+        let serie=partidos.filter(nbaCompleto).reverse().map(f=>({f, local:nbaValorMercado(f,H.id,mercado.tipo), visitante:nbaValorMercado(f,V.id,mercado.tipo)})).filter(x=>x.local!==null && x.visitante!==null);
         if(!serie.length) return html+nbaMensaje("No hay datos de este mercado en los cruces.");
         let totales=serie.map(x=>x.local+x.visitante);
         if(dpH2HLinea===null) dpH2HLinea=lnLineaAuto(totales);
@@ -13574,19 +13632,24 @@
             ${lnBarrasHtml(items, dpH2HLinea, {alto:150})}
             <div class="ln-leyenda"><span><i style="background:var(--gold);"></i>${H.name}</span><span><i style="background:var(--blue);"></i>${V.name}</span><span>Escudo = quién fue local</span></div>
             <div class="ln-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">${prom(H.name,serie.map(x=>x.local),"var(--gold)")}${prom(V.name,serie.map(x=>x.visitante),"var(--blue)")}${prom("Total",totales)}</div></div>
-          ${nbaEscalera("Todas las líneas (total)", totales, dpH2HLinea, 'dpH2HElegirLinea')}`;
+          ${nbaEscalera("Todas las líneas (total)", totales, dpH2HLinea, 'dpH2HElegirLinea')}${esMlbId(H.id)?MLB_NOTA:""}`;
       }
 
       let univ=esNcaaId(H.id), muchos=univ?75:esOtraLigaId(H.id)?80:110;
       let rec=dpH2HRecord(partidos, fx);
       html+=`<div class="h2h-rec"><img src="${H.logo}" alt=""><div class="h2h-rec-barra">${rec.vLocal?`<div class="loc" style="flex:${rec.vLocal};">${rec.vLocal} V</div>`:""}${rec.vVisitante?`<div class="vis" style="flex:${rec.vVisitante};">${rec.vVisitante} V</div>`:""}</div><img src="${V.logo}" alt=""></div>`;
       let crono=partidos.slice().reverse(), IC=t=>`<span style="font-family:var(--font-display);font-size:10.5px;font-weight:800;">${t}</span>`;
-      html+=`<div class="ln-card h2h-kpis">${[
+      html+=`<div class="ln-card h2h-kpis">${(esMlbId(H.id)?[
+        h2hKpiFilaHtml(crono, IC("1"), "Se definió por una carrera", f=>Math.abs(f.goals.home-f.goals.away)===1),
+        h2hKpiFilaHtml(crono, IC("4"), "Los dos anotan 4 o más", f=>f.goals.home>=4 && f.goals.away>=4),
+        h2hKpiFilaHtml(crono, IC("L"), "Ganó el que jugaba de local", f=>f.goals.home>f.goals.away),
+        h2hKpiFilaHtml(crono, IC("+9"), "Hubo entradas extra", f=>f._periodos?f._periodos>9:null)
+      ]:[
         h2hKpiFilaHtml(crono, IC("≤5"), "Partido cerrado (5 pts o menos)", f=>Math.abs(f.goals.home-f.goals.away)<=5),
         h2hKpiFilaHtml(crono, IC(String(muchos)), `Los dos anotan ${muchos} o más`, f=>f.goals.home>=muchos && f.goals.away>=muchos),
         h2hKpiFilaHtml(crono, IC("L"), "Ganó el que jugaba de local", f=>f.goals.home>f.goals.away),
         h2hKpiFilaHtml(crono, IC("OT"), "Hubo tiempo extra", f=>f._periodos?f._periodos>(univ?2:4):null)
-      ].join("")}</div>
+      ]).join("")}</div>
       <p class="partidos-lista-titulo-eq" style="margin-top:16px;">Enfrentamientos</p>
       <div class="h2h-tabla-partidos">${partidos.map(f=>h2hFilaPartidoHtml(f, (ff,id)=>nbaValorMercado(ff,id,'Points'), nombreCortoAny)).join("")}</div>`;
       return html;
@@ -13690,14 +13753,14 @@
     function barraLiga(g){
       // Tocar la barra abre la ficha de la liga (solo fútbol; sin ícono extra, a pedido).
       let idLiga = g.id || g.ligaId; // por liga (agruparPorLiga) o por horario (bloqueHorario)
-      let clickLiga = (g.deporte!=='americano' && g.deporte!=='basquet' && idLiga && !esNombreAmistoso(g.nombre)) ? ` onclick="abrirFichaLiga(${idLiga})" style="cursor:pointer;"` : "";
+      let clickLiga = (g.deporte!=='americano' && g.deporte!=='basquet' && g.deporte!=='beisbol' && idLiga && !esNombreAmistoso(g.nombre)) ? ` onclick="abrirFichaLiga(${idLiga})" style="cursor:pointer;"` : "";
       return `<div class="liga-barra"${clickLiga}>${g.flag?`<img src="${g.flag}" class="liga-bandera" alt="">`:(g.logo?`<img src="${g.logo}" class="liga-bandera" alt="">`:`<span class="liga-bandera-icono">${iconoLigaSinBandera(g.nombre)}</span>`)}<span class="liga-barra-texto"><span class="liga-barra-nombre">${g.nombre}</span>${g.pais && g.pais!=='World'?`<span class="liga-barra-pais">${traducirPais(g.pais)}</span>`:""}</span><span class="liga-barra-deporte">${iconoDeporte(g.deporte)}</span></div>`;
     }
 
     function agruparPorLiga(lista){
       let mapa=new Map();
       lista.forEach(f=>{
-        if(!mapa.has(f.league.id)) mapa.set(f.league.id, {id:f.league.id, nombre:f.league.name, pais:f.league.country, flag:f.league.flag, logo:f.league.logo, deporte:f._deporte, partidos:[]});
+        if(!mapa.has(f.league.id)) mapa.set(f.league.id, {id:f.league.id, nombre:f.league.name, pais:f.league.country, flag:f.league.flag, logo:f.league.logo, deporte:esMlbId(f.fixture.id)?'beisbol':f._deporte, partidos:[]});
         mapa.get(f.league.id).partidos.push(f);
       });
       let grupos=Array.from(mapa.values());
@@ -13726,7 +13789,7 @@
         if(ultimo && ultimo.ligaId===f.league.id){
           ultimo.partidos.push(f);
         } else {
-          grupos.push({ligaId:f.league.id, nombre:f.league.name, pais:f.league.country, flag:f.league.flag, logo:f.league.logo, deporte:f._deporte, partidos:[f]});
+          grupos.push({ligaId:f.league.id, nombre:f.league.name, pais:f.league.country, flag:f.league.flag, logo:f.league.logo, deporte:esMlbId(f.fixture.id)?'beisbol':f._deporte, partidos:[f]});
         }
       });
       return grupos.map(g=>`
@@ -13762,7 +13825,7 @@
     // y el mismo orden (horario global o por liga). Los botones de deporte solo deciden qué
     // partidos entran en la lista — no hay un layout por deporte.
     function htmlListadoPartidos(){
-      let futbolOn=deportesActivos.has('futbol'), americanoOn=deportesActivos.has('americano'), basquetOn=deportesActivos.has('basquet');
+      let futbolOn=deportesActivos.has('futbol'), americanoOn=deportesActivos.has('americano'), basquetOn=basquetOBeisbol();
       if(!futbolOn && !americanoOn && !basquetOn) return `<p class="partido-liga">Elegí al menos un deporte.</p>`;
 
       if(vistaPartidos==='envivo'){
@@ -15080,7 +15143,7 @@
     }
     // Igual que nflCalcularSerieMercado: un partido por fila, de más viejo a más nuevo.
     function nbaSerieMercado(equipoId, partidos, mercado, lado){
-      return partidos.filter(f=>lado==='todos' || (f.teams.home.id===equipoId)===(lado==='local')).map(f=>{
+      return partidos.filter(nbaCompleto).filter(f=>lado==='todos' || (f.teams.home.id===equipoId)===(lado==='local')).map(f=>{
         let esLocal=f.teams.home.id===equipoId, rival=esLocal?f.teams.away:f.teams.home;
         return {fecha:f.fixture.date, fixtureId:f.fixture.id, rival, liga:f.league.name, esLocal, favor:nbaValorMercado(f,equipoId,mercado), contra:nbaValorMercado(f,rival.id,mercado)};
       }).filter(x=>x.favor!==null && x.contra!==null).sort((a,b)=>new Date(a.fecha)-new Date(b.fecha));
@@ -16029,7 +16092,7 @@
       if(!cont || !equipoActual) return;
       let amer=equipoActual._deporte==='americano';
       let nba=equipoActual._deporte==='basquet', sinComps=amer||nba;
-      let catalogo=nba?NBA_STAT_MERCADOS:amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO;
+      let catalogo=nba?nbaMercadosDe(equipoActual.id):amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO;
       let nc=sinComps?nombreCortoAny:nombreCorto;
       let equipoPropio={id:equipoActual.id, name:equipoActual.nombre, logo:equipoActual.escudo};
       let pasados=equipoDatos.pasados||[];
@@ -16042,7 +16105,7 @@
         if(eqLnCompeticion!=='todas' && !comps.some(c=>c.id===eqLnCompeticion)) eqLnCompeticion='todas';
       }
       let base=(eqLnCompeticion!=='todas') ? pasados.filter(f=>f.league && String(f.league.id)===eqLnCompeticion) : pasados;
-      let mercadosDisp=nba ? NBA_STAT_MERCADOS.filter(m=>nbaSerieMercado(equipoActual.id, base, m.tipo, eqLnLado).length)
+      let mercadosDisp=nba ? catalogo.filter(m=>nbaSerieMercado(equipoActual.id, base, m.tipo, eqLnLado).length)
                      : amer ? nflMercadosConDatos(equipoActual.id, base, stats, eqLnLado)
                             : mercadosConDatosGenerico(equipoActual.id, base, stats, eqLnLado, STAT_TYPES_EQUIPO);
       if(mercadosDisp.length && !mercadosDisp.some(m=>m.tipo===eqLnMercado)) eqLnMercado=(mercadosDisp.find(m=>m.tipo===(sinComps?"Points":"Goals"))||mercadosDisp[0]).tipo;
@@ -16101,6 +16164,7 @@
       <p class="ln-nota">Más viejo a la izquierda · último partido a la derecha · tocá una barra para abrir el partido</p>`;
       html+=`<p class="partidos-lista-titulo-eq" style="margin-top:16px;">Partidos considerados</p>`;
       html+=`<div class="h2h-tabla-partidos">${serie.slice().reverse().map(x=>lineasFilaPartidoHtml(x, equipoPropio, nc)).join("")}</div>`;
+      if(esMlbId(equipoActual.id)) html+=MLB_NOTA;
       cont.innerHTML=html;
     }
 
@@ -16108,7 +16172,7 @@
       if(!eqLnHoja) return "";
       let amer=equipoActual._deporte!=='futbol';
       let op=(clave,valor,txt,activo)=>`<button class="ln-op${activo?" activo":""}" onclick="eqLnSet('${clave}','${valor}')">${txt}</button>`;
-      let mercados=(mercadosDisp.length?mercadosDisp:(equipoActual._deporte==='basquet'?NBA_STAT_MERCADOS:amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO)).map(m=>op('mercado',m.tipo,m.label,m.tipo===eqLnMercado)).join("");
+      let mercados=(mercadosDisp.length?mercadosDisp:(equipoActual._deporte==='basquet'?nbaMercadosDe(equipoActual.id):amer?NFL_STAT_MERCADOS:STAT_TYPES_EQUIPO)).map(m=>op('mercado',m.tipo,m.label,m.tipo===eqLnMercado)).join("");
       let compHtml=(!amer && comps.length>1)
         ? `<div class="ln-lbl">COMPETICIÓN</div><div class="ln-ops">${op('competicion','todas','Todas',eqLnCompeticion==='todas')}${comps.map(c=>op('competicion',c.id,c.nombre,eqLnCompeticion===c.id)).join("")}</div>` : "";
       return `<div class="ln-hoja-fondo" onclick="eqLnAbrirHoja(false)"></div>
@@ -17126,7 +17190,7 @@
       {id:'americano', nombre:'Fútbol Americano', icono:ICONO_DEPORTE_AMERICANO, activo:true},
       {id:'basquet', nombre:'Básquet', icono:ICONO_DEPORTE_BASQUET, activo:true},
       {id:'tenis', nombre:'Tenis', icono:ICONO_DEPORTE_TENIS, activo:false},
-      {id:'beisbol', nombre:'Béisbol', icono:ICONO_DEPORTE_BEISBOL, activo:false}
+      {id:'beisbol', nombre:'Béisbol', icono:ICONO_DEPORTE_BEISBOL, activo:true}
     ];
     let ligasDeporteActivo='futbol';
 
@@ -17183,7 +17247,8 @@
         return [{region:'Básquet', paises:[{pais:'Estados Unidos', flag:'https://media.api-sports.io/flags/us.svg', competiciones:[{id:LIGA_NBA_ID, nombre:'NBA'}, {id:LIGA_NCAA_ID, nombre:'NCAA'}]},
           ...BASQUET_SELECTOR.map(([pais,cod,l])=>({pais, flag:cod?`https://media.api-sports.io/flags/${cod}.svg`:null, competiciones:l.map(([k,nombre])=>({id:'basquet-'+k, nombre}))}))]}];
       }
-      return []; // deportes todavía sin datos (tenis, béisbol)
+      if(deporteId==='beisbol') return [{region:'Béisbol', paises:[{pais:'Estados Unidos', flag:'https://media.api-sports.io/flags/us.svg', competiciones:[{id:LIGA_MLB_ID, nombre:'MLB'}]}]}];
+      return []; // deportes todavía sin datos (tenis)
     }
 
     async function abrirSelectorLigas(){
@@ -18002,7 +18067,7 @@
       if(tienePeriodo(m)){
         let g=golesPeriodo(m,p);
         if(g[0]===null || g[0]===undefined) return "";
-        return `${g[0]}-${g[1]} ${ETIQ_PERIODO[m.periodo]}`;
+        return `${g[0]}-${g[1]}${sufijoPeriodo(m)}`;
       }
       if(p.golesHome===null || p.golesHome===undefined) return "";
       return `${p.golesHome}-${p.golesAway}`;

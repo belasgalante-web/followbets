@@ -1,0 +1,66 @@
+// MLB (24/12/2026): solo partidos y equipos, sin jugadores salvo el nombre del abridor. Mismas acciones
+// y misma forma que nba.js. Historial 2020–2026: archivo propio (Retrosheet). Partidos nuevos y en vivo: ESPN.
+// PENDIENTE antes de la temporada 2027: ir guardando los partidos nuevos para que entren en el historial,
+// y pasar Posiciones a la tabla de ESPN.
+//   ?action=dia&fecha=  ·  partido&id=  ·  previa&local=&visitante=&antes=  ·  equipo&id=  ·  posiciones
+const { hoyArgentina, sumarDias, diaArgentina } = require("./lib/nba-comun");
+const M = require("./lib/mlb-comun");
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb";
+
+exports.handler = async function (event) {
+  const p = event.queryStringParameters || {}, esEquipo = id => /^4\d{9}$/.test(id || "") && !!M.EQUIPOS[Number(id) - M.BASE];
+  try {
+    if (p.action === "dia") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(p.fecha || "")) return error(400, "Falta el parámetro 'fecha' (AAAA-MM-DD).");
+      if (p.fecha.replace(/-/g, "") <= M.ULTIMA) return ok({ partidos: M.delDia(p.fecha) }, 86400);
+      // ESPN agrupa por día del este de EE. UU.: un partido de las 00:30 de acá figura el día anterior.
+      const dias = await Promise.all([sumarDias(p.fecha, -1), p.fecha].map(f => pedir(`${ESPN}/scoreboard?limit=100&dates=${f.replace(/-/g, "")}`)));
+      const mapa = new Map();
+      dias.flatMap(d => d.events || []).forEach(e => { const x = M.deLista(e); if (x && diaArgentina(x.inicio) === p.fecha) mapa.set(x.id, x); });
+      const partidos = [...mapa.values()].sort((a, b) => a.inicio.localeCompare(b.inicio));
+      const activo = partidos.some(x => M.enJuego(x.estado) || (x.estado === "NS" && Date.parse(x.inicio) < Date.now() + 10 * 60000));
+      return ok({ partidos }, activo ? 20 : p.fecha >= hoyArgentina() ? 300 : 1800);
+    }
+    if (p.action === "partido") {
+      if (!/^\d{10}$/.test(p.id || "")) return error(400, "Falta el parámetro 'id'.");
+      const x = Number(p.id) >= M.BASE + M.HIST ? M.porId(p.id) : M.deFicha(await pedir(`${ESPN}/summary?event=${Number(p.id) - M.BASE}`));
+      if (!x) return error(404, "No se encontró ese partido.");
+      const horas = (Date.now() - Date.parse(x.inicio)) / 3600000;
+      return ok({ partido: x, equipos: {}, jugadores: {}, curva: null }, x.estado === "FT" ? (horas > 24 ? 86400 : 300) : x.estado === "NS" && horas < 0 ? 120 : 20);
+    }
+    if (p.action === "previa") {
+      const antes = new Date(p.antes || "");
+      if (!esEquipo(p.local) || !esEquipo(p.visitante) || isNaN(antes)) return error(400, "Faltan los parámetros 'local', 'visitante' y/o 'antes'.");
+      const L = Number(p.local), V = Number(p.visitante), a = antes.toISOString();
+      const local = M.ultimos(L, a, 45), visitante = M.ultimos(V, a, 45), h2h = M.ultimos(L, a, 30, V);
+      return ok(M.conNombres({ local: local.map(M.paraHistorial), visitante: visitante.map(M.paraHistorial), h2h: h2h.map(M.paraHistorial), plantel_local: [], plantel_visitante: [] }, [...local, ...visitante, ...h2h]), 1800);
+    }
+    if (p.action === "equipo") {
+      if (!esEquipo(p.id)) return error(400, "Falta el parámetro 'id'.");
+      const id = Number(p.id), pasados = M.ultimos(id, null, 45);
+      // Próximos y en juego: calendario del equipo en ESPN. Si no contesta, sale igual con el historial.
+      let nuevos = [];
+      try { nuevos = ((await pedir(`${ESPN}/teams/${id - M.BASE}/schedule`)).events || []).map(e => M.deLista({ ...e, season: { type: e.seasonType ? Number(e.seasonType.type) : e.season && e.season.type } })).filter(x => x && x.inicio.slice(0, 10).replace(/-/g, "") > M.ULTIMA); } catch (e) { /* sigue */ }
+      const proximos = nuevos.filter(x => x.estado === "NS" && Date.parse(x.inicio) > Date.now() - 5 * 3600000).slice(0, 30), enJuego = nuevos.filter(x => M.enJuego(x.estado));
+      return ok(M.conNombres({ pasados: pasados.map(M.paraHistorial), proximos: proximos.map(M.paraHistorial), enJuego, plantel: [], promedios: {} }, [...pasados, ...proximos, ...enJuego]), enJuego.length ? 60 : 600);
+    }
+    if (p.action === "posiciones") return ok({ grupos: M.posiciones() }, 86400);
+    return error(400, "Acción no reconocida.");
+  } catch (e) {
+    console.error("mlb", p.action, e.message);
+    return error(502, "No se pudo conectar con el servicio de estadísticas.");
+  }
+};
+
+async function pedir(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`ESPN ${r.status}`);
+  return r.json();
+}
+function ok(cuerpo, segundos) {
+  return { statusCode: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=0, must-revalidate",
+    "Netlify-CDN-Cache-Control": `public, durable, max-age=${segundos}`, "Netlify-Vary": "query=action|fecha|id|local|visitante|antes" }, body: JSON.stringify(cuerpo) };
+}
+function error(statusCode, mensaje) {
+  return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify({ error: mensaje }) };
+}

@@ -100,6 +100,12 @@ comportamiento de producción.
   24/12/2026 (`MOSTRAR_LIGAS_API`): no se muestra ninguna liga sin historial.
   `basquet-historial.js` lo va juntando (Argentina, España y Brasil) con los cruces de cada par de equipos;
   avance en `basquet-ligas?action=estado`. Prender una liga solo con su historial completo y OK de Daniel.
+- MLB (24/12/2026): `mlb.js` + `lib/mlb-comun.js`. En `index.html` viaja como una liga más de básquet
+  (`_deporte:'basquet'`, ids desde 4.000.000.000, `esMlbId`) con botón propio (`beisbol`); las dos comparten la
+  lista del día y `basquetVisibles` muestra solo la del deporte prendido. Historial 2020–2026 en
+  `lib/mlb-historial.json`, hecho con los game logs de Retrosheet (github.com/chadwickbureau/retrosheet), que piden
+  citarlos: no sacar `MLB_NOTA`. Partidos nuevos y vivo: ESPN (que rechaza los pedidos hechos desde Supabase). Sin
+  jugadores, salvo el nombre del abridor. Falta, antes de la temporada 2027: guardar los partidos nuevos y las posiciones.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara
