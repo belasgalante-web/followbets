@@ -8,14 +8,15 @@
 //
 // Mismas acciones y misma forma que nba.js: dia, partido, previa, equipo, posiciones. Además:
 //   ?action=clubes     equipos conocidos (para el buscador): Euroliga, EuroCup y los que ya jugaron en las demás ligas
-//   ?action=estado     pedidos de API-Basketball usados hoy
+//   ?action=estado     pedidos de API-Basketball usados hoy y avance de la carga de historial
 //
-// Store "basquet-ligas": euro:{E|U}{año} · dia:{fecha} · j:{id} (partido terminado) · eq:{id} (últimos
-// 40 de cada equipo) · clubes (los vistos en las demás ligas) · st2:{id} (estadísticas) · cuota:{día UTC}.
+// Store "basquet-ligas": euro:{E|U}{año} · dia:{fecha} · j:{id} (partido terminado) · eq:{id} (partidos
+// de cada equipo) · clubes (los vistos en las demás ligas) · st2:{id} (estadísticas) · cuota:{día UTC}.
 
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { hoyArgentina, sumarDias, diaArgentina } = require("./lib/nba-comun");
 const C = require("./lib/basquet-ligas-comun");
+const { MAX_EQUIPO } = require("./lib/basquet-historial-comun");
 
 const API = "https://v1.basketball.api-sports.io", EURO = "https://api-live.euroleague.net", EURO_VIVO = "https://live.euroleague.net/api";
 const TOPE_DIARIO = 95, RESERVA_FICHAS = 20; // los últimos 20 pedidos del día quedan para la lista de partidos
@@ -77,7 +78,7 @@ exports.handler = async function (event) {
       const [e, u, otros] = await Promise.all([temporada("E", anioActual()), temporada("U", anioActual()), MOSTRAR_LIGAS_API ? clubesVistos() : {}]);
       return ok({ equipos: { ...otros, ...u.clubes, ...e.clubes } }, 3 * 3600);
     }
-    if (p.action === "estado") return ok({ usados: await usados(), tope: TOPE_DIARIO }, 0);
+    if (p.action === "estado") return ok({ usados: await usados(), tope: TOPE_DIARIO, carga: await leer("carga") }, 0);
     return error(400, "Acción no reconocida.");
   } catch (e) {
     console.error("basquet-ligas", p.action, e.message);
@@ -183,7 +184,7 @@ async function archivar(nuevos) {
   await Promise.all(nuevos.map(x => guardar(`j:${x.id}`, x)));
   await Promise.all([...porEquipo].map(async ([id, l]) => {
     const viejos = (await leer(`eq:${id}`)) || [], ids = new Set(l.map(x => x.id));
-    await guardar(`eq:${id}`, l.concat(viejos.filter(x => !ids.has(x.id))).sort((a, b) => b.inicio.localeCompare(a.inicio)).slice(0, 40));
+    await guardar(`eq:${id}`, l.concat(viejos.filter(x => !ids.has(x.id))).sort((a, b) => b.inicio.localeCompare(a.inicio)).slice(0, MAX_EQUIPO));
   }));
 }
 async function fichaApi(id) {
@@ -203,6 +204,8 @@ async function fichaApi(id) {
     return { partido, equipos };
   } catch (e) { return { partido, equipos: (g && g.equipos) || {} }; }
 }
+
+exports.interno = { leer, guardar, pedirApi, apiDelDia }; // los usa basquet-historial.js
 
 async function pedir(url, headers) {
   const r = await fetch(url, { headers: { Accept: "application/json", ...headers }, signal: AbortSignal.timeout(9000) });

@@ -98,6 +98,8 @@ comportamiento de producción.
   Historial y clubes del buscador se arman con lo que va apareciendo desde el 23/12/2026. En sus estadísticas
   los tiros de campo vienen sin los triples: `estadisticasApi` los suma. Sin jugadores, por decisión de Daniel. APAGADAS desde el
   24/12/2026 (`MOSTRAR_LIGAS_API`): no se muestra ninguna liga sin historial.
+  `basquet-historial.js` lo va juntando (Argentina, España y Brasil) con los cruces de cada par de equipos;
+  avance en `basquet-ligas?action=estado`. Prender una liga solo con su historial completo y OK de Daniel.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara

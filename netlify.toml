@@ -20,6 +20,9 @@
 [functions."seguras-backtest-diario"]
   schedule = "40 10 * * *"
 
+[functions."basquet-historial"]
+  schedule = "*/10 * * * *"
+
 [functions."seguras-diario"]
   schedule = "0 20 * * *"
 
