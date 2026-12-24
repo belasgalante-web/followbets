@@ -26,7 +26,7 @@ function deEvento(e) {
       if (l === v || [l, v].some(x => !(Number(x.id) > 0) || !x.athlete || /^(TBD|Bye)$/i.test(x.athlete.displayName || "TBD"))) return;
       const dato = x => { const f = x.athlete.flag || {}, m = /\/(\w+)\.png/.exec(f.href || ""); return [x.athlete.displayName, x.athlete.shortName || x.athlete.displayName, m ? m[1] : null, f.alt || null, wta ? 1 : 0]; };
       const t = (c.status && c.status.type) || {}, crudo = c.round && c.round.displayName, ronda = traducirRonda(crudo);
-      const cinco = !wta && !!e.major && ronda !== "Clasificación";
+      const cinco = !wta && !!e.major && !/olympic/i.test(torneo) && ronda !== "Clasificación";
       let sl = (l.linescores || []).map(s => num(s.value)), sv = (v.linescores || []).map(s => num(s.value));
       const tb = []; (l.linescores || []).forEach((s, i) => { const o = (v.linescores || [])[i]; if (s.tiebreak !== undefined && o && o.tiebreak !== undefined) tb.push([i, num(s.tiebreak), num(o.tiebreak)]); });
       let estado = "NS", texto = null, retiro = false, pl = null, pv = null;
@@ -50,6 +50,15 @@ function deEvento(e) {
     });
   });
   return out;
+}
+// ESPN marca "a 5 sets" los Juegos Olímpicos (son a 3) y dio la clasificación de Australia 2024 como cuadro principal.
+const GRAND_SLAM = /^(Australian Open|Roland Garros|French Open|Wimbledon|US Open)$/;
+function corregir(f, torneo) {
+  if (!(f[9] & 2)) return f;
+  const gs = GRAND_SLAM.test(torneo), previa = torneo === "Australian Open" && f[1] >= Date.UTC(2024, 0, 1) / 60000 && f[1] < Date.UTC(2024, 0, 14) / 60000;
+  let l = 0, v = 0; for (let i = 0; i < f[6].length; i++) parseInt(f[6][i], 36) > parseInt(f[7][i], 36) ? l++ : v++;
+  if (gs && !previa && ((f[9] & 1) || Math.max(l, v) > 2)) return f;
+  const g = f.slice(); g[9] &= ~2; if (gs) g[3] = "Clasificación"; return g;
 }
 const publico = x => { const { _e, _t, _j, ...r } = x; return r; };
 const enJuego = e => e === "Q1" || e === "Q3";
@@ -100,18 +109,19 @@ async function avanzar(d, hoy, sumarDias, pedido) {
 function historial(anios) {
   const jug = Object.assign({}, ...anios.map(g => g.jugadores));
   const llave = j => String(j[0]).normalize("NFD").replace(/[^a-zA-Z ]/g, c => c === "-" ? " " : "").toLowerCase().trim() + (j[4] ? "|w" : "|m");
-  const n = {}, porNombre = {}, unir = {}, torneos = {}, porJug = new Map(), porId = new Map(), vistos = new Set();
+  const n = {}, porNombre = {}, unir = {}, torneos = {}, porJug = new Map(), porId = new Map(), vistos = new Map();
   anios.forEach(g => { Object.assign(torneos, g.torneos); g.partidos.forEach(f => { n[f[4]] = (n[f[4]] || 0) + 1; n[f[5]] = (n[f[5]] || 0) + 1; }); });
   Object.keys(jug).forEach(id => { const k = llave(jug[id]); if (!porNombre[k] || (n[id] || 0) > (n[porNombre[k]] || 0)) porNombre[k] = id; });
   Object.keys(jug).forEach(id => { const c = porNombre[llave(jug[id])]; if (c !== id) unir[id] = Number(c); });
   const canon = id => unir[id] || Number(id);
   let total = 0;
   anios.flatMap(g => g.partidos).sort((a, b) => b[1] - a[1]).forEach(f0 => {
-    const f = f0.slice(); f[4] = canon(f[4]); f[5] = canon(f[5]);
-    const k = `${f[2]}|${f[4] < f[5] ? [f[4], f[5], f[6], f[7]] : [f[5], f[4], f[7], f[6]]}`;
+    const f = corregir(f0, torneos[f0[2]]).slice(); f[4] = canon(f[4]); f[5] = canon(f[5]);
+    const k = `${f[3]}|${f[4] < f[5] ? [f[4], f[5], f[6], f[7]] : [f[5], f[4], f[7], f[6]]}`;
     porId.set(f[0], f);
-    if (vistos.has(k) || f[4] === f[5]) return;
-    vistos.add(k); total++;
+    // El mismo cruce con el mismo resultado en la misma ronda y a menos de 10 días es un repetido (Australia 2022 está dos veces).
+    if (f[4] === f[5] || (vistos.has(k) && vistos.get(k) - f[1] < 14400)) return;
+    vistos.set(k, f[1]); total++;
     [f[4], f[5]].forEach(j => { if (!porJug.has(j)) porJug.set(j, []); porJug.get(j).push(f); });
   });
   const dePartido = f => {
@@ -123,7 +133,7 @@ function historial(anios) {
       local: quien(f[4]), visitante: quien(f[5]), pl, pv, cuartosLocal: sl, cuartosVisitante: sv, tb: f[8] ? f[8].split(",").map(t => t.split(".").map(Number)) : [] };
   };
   return {
-    total, jugadores: Object.keys(n).length, canon: id => BASE + canon(Number(id) - BASE),
+    total, todos: () => { const m = new Map(); porJug.forEach(l => l.forEach(f => m.set(f[0], f))); return [...m.values()].map(dePartido); }, jugadores: Object.keys(n).length, canon: id => BASE + canon(Number(id) - BASE),
     porId: id => { const f = porId.get(Number(id) - BASE); return f ? dePartido(f) : null; },
     // Del más nuevo al más viejo. rival: solo los cruces.
     ultimos: (id, antes, cuantos, rival) => {
