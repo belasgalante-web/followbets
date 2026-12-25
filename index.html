@@ -3620,6 +3620,8 @@
     .pf-leg i{ flex:none; width:7px; height:7px; border-radius:50%; transform:translateY(-1px); }
     .pf-leg-ev{ color:var(--text); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:55%; }
     .pf-leg-pr{ color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tpa-cant{ font-size:11.5px; color:var(--text-dim); margin-top:1px; text-align:center; }
+    .tpa-cant.izq{ text-align:left; margin-top:2px; }
     /* Bloques de arriba y barra de abajo: un azul apenas más claro que el fondo */
     header, .controles-compactos, body[data-tab="mercados"] .bets-header-c, body[data-tab="tipster"] .tip-picker,
     body[data-tab="stats"] .stats-pais-sticky, .dp-sticky-sub, body[data-tab="bank"] .bank-consolidado, .nav-tabs{ background:var(--navy); }
@@ -20878,6 +20880,9 @@
       u:{chip:"Unidades", kv:"UNIDADES", val:m=>m.u, txt:m=>tpaSigno(m.u)+" u", cls:m=>m.u>=0?"tpa-ok":"tpa-mal"},
       pct:{chip:"% acierto", kv:"ACIERTO", val:m=>m.pct, txt:m=>tpaPct(m.pct), cls:m=>tpaPctCls(m.pct)}
     };
+    // 25/12 (Daniel, opción A del lienzo): el ranking muestra siempre cuántas apuestas se
+    // contabilizaron en el período, ordene por lo que ordene.
+    function tpaCantAp(n){ n=n||0; return `${n} apuesta${n===1?"":"s"}`; }
     function tpaOrden(v){ tipsterRankOrden=v; renderTipster(); }
     const TPA_PALETA=['#C9A227','#FF8A00','#E63946','#6FA8FF','#8B7CFF','#2EC4B6','#F15BB5','#7BD389'];
     function tpaColor(id){
@@ -21046,14 +21051,14 @@
         let resto=rk;
         if(rk.length>=3){
           let orden=[[rk[1],2,96],[rk[0],1,122],[rk[2],3,80]];
-          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
+          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="tpa-cant">${tpaCantAp(t.m.n)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
           resto=rk.slice(3);
         }
         html+=resto.map((t,i)=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">${rk.length>=3?i+4:i+1}</span>${tpaAv(t,34,false)}
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div></div>
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-cant izq">${tpaCantAp(t.m.n)}</div></div>
           <div class="tpa-kv"><span>${ord.kv}</span><b class="${ord.cls(t.m)}">${ord.txt(t.m)}</b></div></div>`).join("");
         html+=enEval.map(t=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">–</span>${tpaAv(t,34,false)}
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div></div>
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-cant izq">${tpaCantAp(t.m.n)}</div></div>
           <div class="tpa-kv"><span>${ord.kv}</span><b class="tpa-nd">—</b></div></div>`).join("");
         // Aclaraciones al pie (regla de Daniel, 23/12). 24/12: tienen que decir siempre qué entra y
         // qué no entra en el cálculo; si cambia un criterio de tpaStats/tpaMetricas, cambiar acá.
