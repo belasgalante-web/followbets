@@ -9,6 +9,8 @@ exports.handler = async function (event) {
   const cargar = (event.queryStringParameters || {}).cargar === "1", store = getStore("nfl-historico"), elo = getStore("nfl-elo"), diag = getStore("nfl-espn");
   const inf = { inicio: new Date().toISOString(), cargar, faltan: {}, errores: [] };
   const leer = k => store.get(k, { type: "json" }), indices = async () => Promise.all(H.TEMPORADAS_OBJETIVO.map(t => leer(H.claveNflIndiceTemporada(t))));
+  const previo = await diag.get("alargue", { type: "json" });
+  if (previo && previo.cargados === 49) await diag.setJSON("alargue-1", previo);
   try {
     const cur = await leer("backfill-nfl:cursor"), min = Math.round((Date.now() - (cur.ultimoMantenimiento || 0)) / 60000);
     inf.cursor = { terminado: cur.terminado, minutos: min };
@@ -24,25 +26,18 @@ exports.handler = async function (event) {
     nuevos.sort((a, b) => a.game.date.timestamp - b.game.date.timestamp);
     if (cargar) {
       if (!cur.terminado || min > 50) throw new Error("la carga automática está por correr: probar en unos minutos");
-      const claveB = H.claveNflIndiceBusquedaJugadores(), previa = await leer(claveB), docs = [];
-      await getStore("nfl-espn").setJSON("respaldo-busqueda", previa);
-      for (let i = 0; i < nuevos.length; i += 5) {
-        docs.push(...await Promise.all(nuevos.slice(i, i + 5).map(async g => {
-          const [e, eq, j] = await Promise.all(["/games/events", "/games/statistics/teams", "/games/statistics/players"].map(r => pedirAmericano(`${r}?id=${g.game.id}`, {})));
-          if (!e.response.length || eq.response.length !== 2 || j.response.length !== 2) { inf.errores.push(`${g.game.id}: datos incompletos`); return null; }
-          return H.fusionarPartido(g, e.response, eq.response, j.response);
-        })));
-      }
-      const buenos = docs.filter(Boolean);
-      if (buenos.length) await H.guardarLotePartidosNFL(store, buenos); // una sola escritura de índices
-      // El buscador muestra el equipo ACTUAL: lo que ya estaba queda como estaba.
-      const m = new Map((await leer(claveB)).map(x => [x.playerId, x])), nuevosJug = [...m.keys()].filter(k => !previa.some(x => x.playerId === k)).length;
-      previa.forEach(x => m.set(x.playerId, x));
-      await store.setJSON(claveB, [...m.values()]);
-      inf.cargados = buenos.length; inf.jugadoresNuevos = nuevosJug; inf.busqueda = [previa.length, m.size];
+      if (nuevos.length) throw new Error("índice todavía viejo: esperar");
+      // Jugadores que solo aparecen en esos partidos: se suman al buscador.
+      const claveB = H.claveNflIndiceBusquedaJugadores(), previa = await leer(claveB), esta = new Set(previa.map(x => x.playerId));
+      const viejos = Object.values((await diag.get("alargue-1", { type: "json" })).faltan).flat().map(x => Number(x.split(" ")[0])), docs = await Promise.all(viejos.map(id => leer(H.claveNflPartido(id))));
+      inf.guardados = docs.filter(d => d && d.eventos.length && d.estadisticasEquipos.length === 2 && d.estadisticasJugadores.length === 2).length;
+      inf.enIndiceEquipo = (await Promise.all(docs.map(async d => (await leer(H.claveNflIndiceEquipo(d.teams.home.id))).some(e => e.gameId === d.game.id) && (await leer(H.claveNflIndiceEquipo(d.teams.away.id))).some(e => e.gameId === d.game.id)))).filter(Boolean).length;
+      const alta = new Map();
+      docs.forEach(d => H.extraerLineasJugadores(d.estadisticasJugadores).forEach(l => { if (!esta.has(l.playerId)) { const t = l.teamId === d.teams.home.id ? d.teams.home : d.teams.away; alta.set(l.playerId, { playerId: l.playerId, posicion: null, nombre: l.nombre, imagen: l.imagen, equipoNombre: t.name, equipoLogo: t.logo, equipoId: t.id }); } }));
+      if (alta.size) await store.setJSON(claveB, [...previa, ...alta.values()]);
+      inf.altas = [...alta.values()].map(x => x.nombre); inf.busqueda = previa.length;
 
       // Elo completo en memoria y se escribe todo junto: el Predictor no queda sin datos en el medio.
-      await new Promise(r => setTimeout(r, 8000));
       const idx = await indices(); inf.despues = idx.map(l => l.length);
       const eq = new Map(), hist = [], de = id => eq.get(id) || { teamId: id, elo: ELO_INICIAL, partidos: 0 };
       for (let i = 0; i < idx.length; i++) {
