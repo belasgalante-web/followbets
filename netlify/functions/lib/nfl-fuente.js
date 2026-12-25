@@ -102,7 +102,7 @@ async function deEspn(ruta, q, ids, espn) {
     const zona = q.timezone || "UTC", l = (await Promise.all([ayer(q.date), q.date].map(f => conMemoria(`d:${f}`, 6, () => tablero(`dates=${f.replace(/-/g, "")}`))))).flat();
     return l.map(e => T.partido(e, ids)).filter(g => g && new Date(g.game.date.timestamp * 1000).toLocaleDateString("en-CA", { timeZone: zona }) === q.date);
   }
-  if (ruta === "/standings") return conMemoria(`pos:${q.season}`, 60, async () => T.posiciones(await pedirEspn(`${POSICIONES}?level=3&season=${q.season}`), q.season));
+  if (ruta === "/standings") return Number(q.season) > temporadaVigente() ? [] : conMemoria(`pos:${q.season}`, 60, async () => T.posiciones(await pedirEspn(`${POSICIONES}?level=3&season=${q.season}`), q.season));
   if (ruta === "/players") return Number(q.season) === temporadaVigente() ? T.plantel(await pedirEspn(`${ESPN}/teams/${T.ESPN_DE_EQUIPO[q.team]}/roster`), ids) : [];
   throw new Error(`ruta sin traducir: ${ruta}`);
 }

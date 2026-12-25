@@ -7,7 +7,7 @@ const { getStore, connectLambda } = require("@netlify/blobs");
 const { resolverClave, extraerNombreCompleto, esIdValido } = require("./lib/arbitros-comun");
 const MAPEO_ARBITROS = require("./lib/arbitros-mapeo");
 const { LIGAS_OBJETIVO } = require("./lib/partidos-comun");
-const { pedirAmericano } = require("./lib/nfl-fuente"); // fútbol americano: NFL por ESPN, NCAA por la API paga
+const { pedirAmericano, temporadaVigente } = require("./lib/nfl-fuente"); // fútbol americano: NFL por ESPN, NCAA por la API paga
 const DIAS_CACHE_PLANTEL = 7; // el plantel de un equipo no cambia seguido — no hace falta pedirlo de nuevo cada vez
 
 exports.handler = async function (event) {
@@ -702,7 +702,9 @@ exports.handler = async function (event) {
     // &last=/&next= ("The Last field do not exist") — hace falta pedir por &season= y
     // filtrar/ordenar acá mismo. Devuelve partidos CRUDOS de la API (no normalizados); eso
     // lo hace el frontend con normalizarPartidoAmericano().
-    const TEMPORADA_ACTUAL_AMERICANO = new Date().getFullYear();
+    // Enero y febrero siguen siendo la temporada anterior (playoffs): con el año calendario, los
+    // próximos partidos quedaban vacíos desde el 1 de enero.
+    const TEMPORADA_ACTUAL_AMERICANO = temporadaVigente();
 
     if (action === "team-last-americano") {
       if (!params.team || !params.last) return respond(400, { error: "Faltan parámetros 'team' y/o 'last'." });

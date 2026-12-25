@@ -60,7 +60,7 @@ function partido(x, ids) {
   const v = c.venue || {}, sh = marcador(H), sa = marcador(A);
   if (st.short === "FT" && (sh.overtime !== null || sa.overtime !== null)) { st.short = "AOT"; st.long = "After Over Time"; }
   return {
-    game: { id: idPartido(x.id, ids), stage: ETAPAS[tipo] || "Regular Season", week: tipo === 3 ? (RONDAS[sem] || `Week ${sem}`) : sem ? `Week ${sem}` : null,
+    game: { id: idPartido(x.id, ids), stage: ETAPAS[tipo] || "Regular Season", week: tipo === 3 ? (RONDAS[sem] || `Week ${sem}`) : tipo === 1 ? (sem === 1 ? "Hall of Fame Weekend" : `Week ${sem - 1}`) : sem ? `Week ${sem}` : null,
       date: { timezone: "UTC", date: iso.slice(0, 10), time: iso.slice(11, 16), timestamp: ts },
       venue: { name: v.fullName || null, city: (v.address && v.address.city) || null }, status: st },
     league: { ...LIGA, season: String(x.season ? x.season.year : new Date(ts * 1000).getUTCFullYear()) },
@@ -114,7 +114,21 @@ const GRUPOS = {
   kicking: ["Kicking", [["field goals", "fieldGoalsMade/fieldGoalAttempts"], ["pct", "fieldGoalPct"], ["long", "longFieldGoalMade"], ["extra point", "extraPointsMade/extraPointAttempts"], ["points", "totalKickingPoints"]]],
   punting: ["Punting", [["total", "punts"], ["yards", "puntYards"], ["average", "grossAvgPuntYards"], ["touchbacks", "touchbacks"], ["in20", "puntsInside20"], ["lg", "longPunt"]]]
 };
+// Fumbles forzados: la planilla no los trae, salen del relato: "J.Hurts FUMBLES (W.Anderson)". Si la
+// jugada se corrigió por revisión vale solo lo que sigue a "REVERSED", y las anuladas no cuentan.
+const inicialApellido = n => { const p = String(n).replace(/\b(Jr|Sr|II|III|IV|V)\b\.?/g, "").trim().split(/\s+/); return `${p[0][0]}.${p.slice(1).join("")}`.toLowerCase().replace(/[^a-z.]/g, ""); };
+function fumblesForzados(s) {
+  const d = s.drives || {}, cuenta = {}, vistas = new Set();
+  [...(d.previous || []), ...(d.current ? [d.current] : [])].forEach(x => (x.plays || []).forEach(p => {
+    if (vistas.has(p.id)) return; vistas.add(p.id);
+    const txt = String(p.text || "").split(/REVERSED\.?/).pop();
+    if (/No Play/i.test(txt)) return;
+    for (const m of txt.matchAll(/FUMBLES \(([^)]+)\)/g)) { const k = m[1].toLowerCase().replace(/[^a-z.]/g, ""); if (k.length > 3) cuenta[k] = (cuenta[k] || 0) + 1; }
+  }));
+  return cuenta;
+}
 function estadisticasJugadores(s, ids) {
+  const ff = fumblesForzados(s);
   return ((s.boxscore && s.boxscore.players) || []).filter(t => equipo(t.team.id)).map(t => ({
     team: equipo(t.team.id),
     groups: (t.statistics || []).filter(g => GRUPOS[g.name] && (g.athletes || []).length).map(g => {
@@ -122,7 +136,7 @@ function estadisticasJugadores(s, ids) {
       return { name, players: g.athletes.map(a => {
         const id = idJugador(a.athlete.id, ids);
         return { player: { id, name: a.athlete.displayName, image: fotoJugador(id) },
-          statistics: campos.map(([n, k]) => { const i = g.keys.indexOf(k), v = i < 0 ? null : a.stats[i]; return { name: n, value: v === undefined || v === "--" || v === "" ? null : v }; }) };
+          statistics: [...campos.map(([n, k]) => { const i = g.keys.indexOf(k), v = i < 0 ? null : a.stats[i]; return { name: n, value: v === undefined || v === "--" || v === "" ? null : v }; }), ...(name === "Defensive" ? [{ name: "ff", value: String(ff[inicialApellido(a.athlete.displayName)] || 0) }] : [])] };
       }) };
     })
   })).filter(t => t.groups.length);

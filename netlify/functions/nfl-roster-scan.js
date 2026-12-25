@@ -21,7 +21,7 @@
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { guardarPerfilesJugadorNFL } = require("./lib/nfl-historico");
 
-const { pedirAmericano } = require("./lib/nfl-fuente"); // NFL por ESPN
+const { pedirAmericano, temporadaVigente } = require("./lib/nfl-fuente"); // NFL por ESPN
 const CONCURRENCIA_MAXIMA = 8;
 const ESPERAS_REINTENTO_MS = [400, 800, 1600];
 
@@ -87,7 +87,7 @@ exports.handler = async function (event) {
     // Entre enero y la pretemporada de agosto la temporada "actual" en curso todavía es la
     // del año anterior — si el plantel del año en curso viene vacío, se reintenta con el
     // año anterior antes de darlo por sin datos.
-    const anioActual = new Date().getFullYear();
+    const anioActual = temporadaVigente();
 
     const errores = [];
     const jugadoresTotales = [];
