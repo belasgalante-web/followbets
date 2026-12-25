@@ -7015,22 +7015,40 @@
       return (amarillas||0)*1 + (rojas||0)*2;
     }
 
+    // 25/12 (Daniel): la API manda value:null tanto para "cero" (ej. tarjetas rojas) como para
+    // "no tengo el dato" (ej. Raja–Wydad 24/12: faltas, tiros y posesión todos en null). Antes
+    // todo null valía 0 y un "Más de 28.5 faltas" quedaba perdido sin dato. Ahora un null cuenta
+    // como 0 solo si ese equipo trae alguna otra estadística (que no sea tarjetas) con valor;
+    // si no, es "sin dato" y la línea/pick queda pendiente para marcar a mano.
+    function statsCubiertas(equipo){
+      return (equipo.statistics||[]).some(s=>s.type!=='Yellow Cards' && s.type!=='Red Cards' && s.value!==null && s.value!==undefined);
+    }
+    // undefined = el equipo no trae ese tipo; null = sin dato; número = valor.
+    function valorStatEquipo(equipo, tipo){
+      let stat=(equipo.statistics||[]).find(s=>s.type===tipo);
+      if(!stat) return undefined;
+      if((stat.value===null || stat.value===undefined) && !statsCubiertas(equipo)) return null;
+      return valorStat(stat.value);
+    }
+
     function sumaStatAlcance(stats, tipo, alcance, homeId, awayId){
       if(tipo==='Cards') return valorTarjetasAlcance(stats, alcance, homeId, awayId);
       if(!stats || !stats.length) return null;
       if(alcance==='partido'){
-        let total=0, encontrado=false;
+        let total=0, encontrado=false, sinDato=false;
         stats.forEach(equipo=>{
-          let stat=(equipo.statistics||[]).find(s=>s.type===tipo);
-          if(stat){ encontrado=true; total+=valorStat(stat.value); }
+          let v=valorStatEquipo(equipo, tipo);
+          if(v===null) sinDato=true;
+          else if(v!==undefined){ encontrado=true; total+=v; }
         });
+        if(sinDato) return null;
         return encontrado?total:null;
       }
       let teamId=alcance==='local'?homeId:awayId;
       let equipo=stats.find(e=>e.team && e.team.id===teamId);
       if(!equipo) return null;
-      let stat=(equipo.statistics||[]).find(s=>s.type===tipo);
-      return stat?valorStat(stat.value):null;
+      let v=valorStatEquipo(equipo, tipo);
+      return v===undefined?null:v;
     }
 
     function valorEquipo(p, tipo, lado){
