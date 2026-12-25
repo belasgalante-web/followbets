@@ -3622,6 +3622,10 @@
     .pf-leg-pr{ color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .tpa-cant{ font-size:11.5px; color:var(--text-dim); margin-top:1px; text-align:center; }
     .tpa-cant.izq{ text-align:left; margin-top:2px; }
+    .tpa-nota-lista{ text-align:left !important; margin-top:14px !important; }
+    .tpa-nota-lista ul{ margin:0; padding-left:16px; }
+    .tpa-nota-lista li{ margin-bottom:4px; }
+    .tpa-nota-lista p{ margin:10px 0 0; }
     /* Bloques de arriba y barra de abajo: un azul apenas más claro que el fondo */
     header, .controles-compactos, body[data-tab="mercados"] .bets-header-c, body[data-tab="tipster"] .tip-picker,
     body[data-tab="stats"] .stats-pais-sticky, .dp-sticky-sub, body[data-tab="bank"] .bank-consolidado, .nav-tabs{ background:var(--navy); }
@@ -20882,6 +20886,20 @@
     };
     // 25/12 (Daniel, opción A del lienzo): el ranking muestra siempre cuántas apuestas se
     // contabilizaron en el período, ordene por lo que ordene.
+    // 25/12 (Daniel): texto fijo al pie de Picks y Ranking, tal cual lo escribió. Si cambia un
+    // criterio de carga o de cálculo (deportes, stake, fecha de inicio), actualizarlo acá.
+    function tpaNotaPie(){
+      return `<div class="tpa-rank-nota tpa-nota-pie tpa-nota-lista">
+        <ul>
+          <li>Solo publicamos picks ofrecidos por tipsters en sus canales públicos de Telegram. No incluimos picks de canales VIP o privados.</li>
+          <li>Deportes y ligas válidos: fútbol, fútbol americano (NFL y NCAA), básquet (NBA y NCAA), baseball (MLB) y tenis (ATP y WTA).</li>
+          <li>Sólo picks prepartido. No incluimos apuestas en vivo.</li>
+          <li>Si el tipster no sugiere un stake se asigna stake 1.</li>
+          <li>El relevamiento comenzó el 22/12/2026.</li>
+        </ul>
+        <p><b>¿Por qué sólo validamos Telegram?</b> La API de Telegram proporciona id de mensajes, lo cual permite identificar ediciones y eliminaciones.</p>
+      </div>`;
+    }
     function tpaCantAp(n){ n=n||0; return `${n} apuesta${n===1?"":"s"}`; }
     function tpaOrden(v){ tipsterRankOrden=v; renderTipster(); }
     const TPA_PALETA=['#C9A227','#FF8A00','#E63946','#6FA8FF','#8B7CFF','#2EC4B6','#F15BB5','#7BD389'];
@@ -21067,9 +21085,7 @@
           u:`Ordenado por <b>Unidades</b>: lo ganado o perdido en unidades siguiendo sus picks con su stake.`,
           pct:`Ordenado por <b>% de acierto</b>: picks ganados sobre picks resueltos.`
         }[tipsterRankOrden];
-        html+=`<p class="tpa-rank-nota tpa-nota-pie">${explica}<br><br>
-          <b>Se cuentan:</b> los picks públicos de los tipsters, de fútbol, fútbol americano y básquet, de partidos desde el 22/12/2026 y ya resueltos (ganados o perdidos). Un pick sin stake cuenta como 1 unidad.<br>
-          <b>No se cuentan:</b> picks de canales VIP o privados, apuestas en vivo (LIVE), picks anulados y picks que todavía no se resolvieron.</p>`;
+        html+=`<p class="tpa-rank-nota tpa-nota-pie">${explica}</p>${tpaNotaPie()}`;
         cont.innerHTML=html;
         return;
       }
@@ -21103,8 +21119,7 @@
       // Aclaraciones siempre al pie (regla de Daniel, 23/12).
       // 24/12 (Daniel): el botón "+" de nuevo pick (buscaba equipos) se sacó; el administrador
       // publica un pick desde el final del registro de una apuesta (ver ofrecerPublicarComoPick).
-      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks públicos de los tipsters: no incluimos picks de canales VIP o privados.<br>
-        Picks de fútbol, fútbol americano (NFL y NCAA) y básquet (NBA y NCAA), siempre antes del partido: no incluimos apuestas en vivo (LIVE).</p>`;
+      html+=tpaNotaPie();
       // 22/12: los picks finalizados ya no se muestran (pedido de Daniel); siguen contando en
       // las estadísticas y el ranking.
       cont.innerHTML=html;

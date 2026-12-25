@@ -66,9 +66,10 @@ comportamiento de producción.
 - Textos de aclaración en la app (notas, avisos tipo "solo publicamos…", explicaciones de cómo
   se ordena algo): SIEMPRE al pie de la pantalla o de la lista, debajo del último elemento, en
   letra chica. Nunca arriba (regla de Daniel, 23/12/2026).
-- Tipsters (24/12/2026): las notas al pie de Picks y Ranking (`renderTipster`) dicen qué picks entran y cuáles no
-  (solo públicos, sin VIP/privados, sin apuestas en vivo, sin anulados ni pendientes, desde el 22/12/2026). Si cambia
-  un criterio de `tpaStats`/`tpaMetricas` o de la tarea que carga los picks, actualizar esas notas en la misma tanda.
+- Tipsters (24/12/2026): las notas al pie de Picks y Ranking dicen qué picks entran y cuáles no. Desde el 25/12/2026
+  es un texto fijo escrito por Daniel, en `tpaNotaPie()` (lo usan las dos pantallas; Ranking suma arriba la línea de
+  "Ordenado por…"). Si cambia un criterio de `tpaStats`/`tpaMetricas` o de la tarea que carga los picks, avisarle a
+  Daniel y actualizar ese texto en la misma tanda.
   Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`); ROI no va aparte porque con estos datos da igual
   que el Yield. El "+" de nuevo pick se sacó: el admin publica un pick al final del registro de una apuesta
   (`ofrecerPublicarComoPick`), como Belicosis.
