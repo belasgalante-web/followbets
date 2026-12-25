@@ -22,7 +22,7 @@ exports.handler = async function (event) {
     for (const t of temporadas) {
       api[t] = ((await pedirApi(`/games?league=2&season=${t}`, headers)).response || []).filter(g => /^F[BC]S/.test(g.game.stage) && g.teams.home.name && g.teams.away.name && g.teams.home.name !== "TBA");
       const sem = [...Array.from({ length: 16 }, (_, i) => `seasontype=2&week=${i + 1}`), "seasontype=3&week=1", "seasontype=3&week=999"], m = new Map();
-      await enTandas(sem, 5, async s => (await tableroNcaa(`dates=${t}&${s}`)).forEach(e => m.set(e.id, { id: e.id, ts: Date.parse(e.date) / 1000, l: lados(e).map(x => ({ id: x.id, location: x.location, displayName: x.displayName, short: x.shortDisplayName })), tipo: e.season.type, ev: t === temporadaVigente() ? e : null })));
+      await enTandas(sem, 5, async s => (await tableroNcaa(`dates=${t}&${s}`)).filter(e => e.competitions && e.competitions[0] && (e.competitions[0].competitors || []).length === 2 && e.competitions[0].competitors.every(c => c.team)).forEach(e => m.set(e.id, { id: e.id, ts: Date.parse(e.date) / 1000, l: lados(e).map(x => ({ id: x.id, location: x.location, displayName: x.displayName, short: x.shortDisplayName })), tipo: e.season.type, ev: t === temporadaVigente() ? e : null })));
       espn[t] = [...m.values()].filter(e => e.l.every(x => Number(x.id) > 0));
     }
     // 1) Equipos: por nombre dentro del mismo cruce; después, por el rival ya conocido el mismo día.
