@@ -45,19 +45,22 @@ const temporadaVigente = () => { const d = new Date(); return d.getUTCMonth() >=
 const tablero = params => pedirEspn(`${ESPN}/scoreboard?limit=1000&${params}`).then(d => d.events || []);
 const soloFinal = g => ["FT", "AOT", "CANC"].includes(g.game.status.short);
 
-// Calendario completo de una temporada, guardado 6 horas (para siempre si ya terminó).
+// Calendario completo de una temporada, semana por semana (ESPN no acepta rangos de fechas). Guardado
+// 6 horas; las semanas con todo terminado no se vuelven a pedir.
+const SEMANAS = [[1, 4], [2, 18], [3, 5]].flatMap(([tipo, n]) => Array.from({ length: n }, (_, i) => `${tipo}-${i + 1}`)).filter(s => s !== "3-4"); // 3-4: Pro Bowl
+const pedirSemana = (temporada, s) => { const [tipo, n] = s.split("-"); return tablero(`dates=${temporada}&seasontype=${tipo}&week=${n}`); };
 function calendario(temporada, ids) {
   return conMemoria(`cal:${temporada}`, 600, async () => {
-    const store = almacen(), clave = `cal2:${temporada}`, vieja = temporada < temporadaVigente();
-    const g = await store.get(clave, { type: "json" }).catch(() => null);
-    if (g && (vieja || Date.now() - g.t < 6 * 3600000)) return g.partidos;
-    try {
-      const partes = await Promise.all([`${temporada}0725-${temporada}0930`, `${temporada}1001-${temporada}1115`, `${temporada}1116-${temporada}1231`, `${temporada + 1}0101-${temporada + 1}0228`].map(f => tablero(`dates=${f}`)));
-      const partidos = [...new Map(partes.flat().map(e => T.partido(e, ids)).filter(x => x && Number(x.league.season) === temporada).map(x => [x.game.id, x])).values()];
-      if (!partidos.length) throw new Error("calendario vacío");
-      await store.setJSON(clave, { t: Date.now(), partidos }).catch(() => {});
-      return partidos;
-    } catch (e) { if (g) return g.partidos; throw e; }
+    const store = almacen(), clave = `cal3:${temporada}`;
+    const g = (await store.get(clave, { type: "json" }).catch(() => null)) || { t: 0, semanas: {} };
+    const lista = () => Object.values(g.semanas).flat();
+    const faltan = SEMANAS.filter(s => !(g.semanas[s] || []).length || !g.semanas[s].every(soloFinal));
+    if (!faltan.length || Date.now() - g.t < 6 * 3600000) return lista();
+    const r = await Promise.all(faltan.map(s => pedirSemana(temporada, s).catch(() => null)));
+    faltan.forEach((s, i) => { if (r[i]) g.semanas[s] = r[i].map(e => T.partido(e, ids)).filter(x => x && Number(x.league.season) === temporada); });
+    if (!lista().length) throw new Error("calendario vacío");
+    if (r.every(Boolean)) { g.t = Date.now(); await store.setJSON(clave, g).catch(() => {}); }
+    return lista();
   });
 }
 // El calendario con la semana en curso al minuto encima.
@@ -96,7 +99,7 @@ async function deEspn(ruta, q, ids, espn) {
   }
   if (ruta === "/games" && q.date) {
     // ESPN agrupa por día de EE.UU.: un partido de la 1:00 en Argentina es del día anterior allá.
-    const zona = q.timezone || "UTC", l = await conMemoria(`d:${q.date}`, 6, () => tablero(`dates=${ayer(q.date).replace(/-/g, "")}-${q.date.replace(/-/g, "")}`));
+    const zona = q.timezone || "UTC", l = (await Promise.all([ayer(q.date), q.date].map(f => conMemoria(`d:${f}`, 6, () => tablero(`dates=${f.replace(/-/g, "")}`))))).flat();
     return l.map(e => T.partido(e, ids)).filter(g => g && new Date(g.game.date.timestamp * 1000).toLocaleDateString("en-CA", { timeZone: zona }) === q.date);
   }
   if (ruta === "/standings") return conMemoria(`pos:${q.season}`, 60, async () => T.posiciones(await pedirEspn(`${POSICIONES}?level=3&season=${q.season}`), q.season));
@@ -130,4 +133,4 @@ async function pedirAmericano(rutaCompleta, headers) {
   } catch (e) { return { errors: [`NFL: ${e.message}`], response: [] }; }
 }
 
-module.exports = { pedirAmericano, pedirApi, pedirEspn, tablero, temporadaVigente, FUENTE_NFL, ESPN, TZ };
+module.exports = { pedirAmericano, pedirApi, pedirEspn, tablero, pedirSemana, SEMANAS, temporadaVigente, FUENTE_NFL, ESPN, TZ };

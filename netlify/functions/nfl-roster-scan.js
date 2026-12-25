@@ -21,7 +21,7 @@
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { guardarPerfilesJugadorNFL } = require("./lib/nfl-historico");
 
-const BASE_URL_AMERICANO = "https://v1.american-football.api-sports.io";
+const { pedirAmericano } = require("./lib/nfl-fuente"); // NFL por ESPN
 const CONCURRENCIA_MAXIMA = 8;
 const ESPERAS_REINTENTO_MS = [400, 800, 1600];
 
@@ -29,8 +29,7 @@ async function pedirConReintento(url, headers) {
   let ultimoError = null;
   for (let intento = 0; intento <= ESPERAS_REINTENTO_MS.length; intento++) {
     try {
-      const resp = await fetch(url, { headers });
-      const data = await resp.json();
+      const data = await pedirAmericano(url, headers);
       if (data.errors && (Array.isArray(data.errors) ? data.errors.length : Object.keys(data.errors).length)) {
         ultimoError = JSON.stringify(data.errors);
       } else {
@@ -95,9 +94,9 @@ exports.handler = async function (event) {
     let equiposConDatos = 0;
 
     await ejecutarConLimite(teamIds, CONCURRENCIA_MAXIMA, async (teamId) => {
-      let r = await pedirConReintento(`${BASE_URL_AMERICANO}/players?team=${teamId}&season=${anioActual}`, headers);
+      let r = await pedirConReintento(`/players?team=${teamId}&season=${anioActual}`, headers);
       if ((!r.response || !r.response.length) && !r.error) {
-        r = await pedirConReintento(`${BASE_URL_AMERICANO}/players?team=${teamId}&season=${anioActual - 1}`, headers);
+        r = await pedirConReintento(`/players?team=${teamId}&season=${anioActual - 1}`, headers);
       }
       if (r.error) {
         errores.push(`equipo ${teamId}: ${r.error}`);

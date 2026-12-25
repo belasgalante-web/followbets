@@ -12,7 +12,7 @@ const { claveNflIndiceEquipo, claveNflPartido, ETAPAS_OBJETIVO } = require("./nf
 const { candidatosFutbol, candidatosNfl, valorRealFutbol, valorNfl, fechaArgentina } = require("./seguras-comun");
 
 const BASE_URL = "https://v3.football.api-sports.io";
-const BASE_URL_AMERICANO = "https://v1.american-football.api-sports.io";
+const { pedirAmericano } = require("./nfl-fuente"); // NFL por ESPN
 const TZ = "America/Argentina/Buenos_Aires";
 const LIGA_NFL = 1;
 
@@ -64,7 +64,7 @@ async function partidosNflDelDia(fecha, headers) {
   const porId = new Map();
   for (const f of fechas) {
     try {
-      const d = await pedirJSON(`${BASE_URL_AMERICANO}/games?date=${f}&timezone=${encodeURIComponent(TZ)}`, headers);
+      const d = await pedirAmericano(`/games?date=${f}&timezone=${encodeURIComponent(TZ)}`, headers);
       if (erroresApi(d).length) continue;
       (d.response || []).forEach(g => { if (g && g.game && g.league && g.league.id === LIGA_NFL) porId.set(g.game.id, g); });
     } catch (e) { /* sin NFL ese día */ }
@@ -194,7 +194,7 @@ async function resolverResultados(doc, headers, forzar) {
   const nfl = pendientes.filter(([, p]) => p.info.deporte === "nfl");
   for (const [, p] of nfl) {
     try {
-      const d = await pedirJSON(`${BASE_URL_AMERICANO}/games?id=${p.info.id}`, headers);
+      const d = await pedirAmericano(`/games?id=${p.info.id}`, headers);
       const g = (d.response || [])[0];
       if (!g) continue;
       const st = g.game.status && g.game.status.short;
@@ -202,7 +202,7 @@ async function resolverResultados(doc, headers, forzar) {
       if (!estado) continue;
       let estad = [];
       if (estado !== "anulado" && p.candidatos.some(c => c.mercado !== "Points")) {
-        const ds = await pedirJSON(`${BASE_URL_AMERICANO}/games/statistics/teams?id=${p.info.id}`, headers);
+        const ds = await pedirAmericano(`/games/statistics/teams?id=${p.info.id}`, headers);
         estad = ds.response || [];
       }
       const partido = { teams: g.teams, scores: g.scores, estadisticasEquipos: estad };

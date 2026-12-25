@@ -26,6 +26,8 @@ const { getStore } = require("@netlify/blobs");
 const { LIGAS_OBJETIVO, claveFixture, claveIndiceLiga } = require("./partidos-comun");
 const { claveNflPartido, claveNflIndiceTemporada, TEMPORADAS_OBJETIVO, ETAPAS_OBJETIVO, extraerLineasJugadores } = require("./nfl-historico");
 const { partidosFutbolDelDia, partidosNflDelDia } = require("./seguras-generar");
+const { pedirAmericano } = require("./nfl-fuente");
+const { fotoJugador } = require("./nfl-espn");
 const { wilson, etiquetaRival } = require("./seguras-comun");
 const { LIGAS, ligaDe, partidoDeFicha, partidoDeLista, diaArgentina, sumarDias } = require("./nba-comun");
 
@@ -413,7 +415,7 @@ async function generarExtra(fecha, headers, presupuestoMs) {
     resumen.nfl = { partidosLeidos: doc.hechos.length, completa };
     if (completa) (await partidosNflDelDia(fecha, headers)).forEach(g => {
       const info = { deporte: "nfl", id: g.game.id, kickoff: new Date(g.game.date.timestamp * 1000).toISOString(), liga: { id: 1, nombre: "NFL", logo: g.league.logo }, home: equipo(g.teams.home), away: equipo(g.teams.away) };
-      partidos[`n-${g.game.id}`] = { info, candidatos: candidatosNflJugadores(ix, doc.nombres, info, id => `https://media.api-sports.io/american-football/players/${id}.png`, h) };
+      partidos[`n-${g.game.id}`] = { info, candidatos: candidatosNflJugadores(ix, doc.nombres, info, fotoJugador, h) };
     });
   } catch (e) { resumen.errorNfl = e.message; }
 
@@ -480,10 +482,10 @@ async function resolverExtra(doc, headers) {
     });
   }
   pendientes.filter(p => p.info.deporte === "nfl").forEach(p => tareas.push(async () => {
-    const base = "https://v1.american-football.api-sports.io", g = ((await pedir(`${base}/games?id=${p.info.id}`, headers)).response || [])[0], st = g && g.game.status.short;
+    const g = ((await pedirAmericano(`/games?id=${p.info.id}`, headers)).response || [])[0], st = g && g.game.status.short;
     if (["CANC", "PST"].includes(st)) return anular(p);
     if (!["FT", "AOT"].includes(st)) return;
-    const lineas = extraerLineasJugadores((await pedir(`${base}/games/statistics/players?id=${p.info.id}`, headers)).response);
+    const lineas = extraerLineasJugadores((await pedirAmericano(`/games/statistics/players?id=${p.info.id}`, headers)).response);
     if (lineas.length) cerrar(p, c => { const l = lineas.find(x => x.playerId === c.jugador.id); return l ? mercado(MERCADOS.nfl, c.mercado).v(l.estadisticas) : null; });
   }));
   pendientes.filter(p => p.info.deporte === "nba" || p.info.deporte === "ncaa").forEach(p => tareas.push(async () => {

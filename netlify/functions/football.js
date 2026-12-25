@@ -3,11 +3,11 @@
 // nunca se expone en el código del sitio.
 
 const BASE_URL = "https://v3.football.api-sports.io";
-const BASE_URL_AMERICANO = "https://v1.american-football.api-sports.io";
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { resolverClave, extraerNombreCompleto, esIdValido } = require("./lib/arbitros-comun");
 const MAPEO_ARBITROS = require("./lib/arbitros-mapeo");
 const { LIGAS_OBJETIVO } = require("./lib/partidos-comun");
+const { pedirAmericano } = require("./lib/nfl-fuente"); // fútbol americano: NFL por ESPN, NCAA por la API paga
 const DIAS_CACHE_PLANTEL = 7; // el plantel de un equipo no cambia seguido — no hace falta pedirlo de nuevo cada vez
 
 exports.handler = async function (event) {
@@ -273,8 +273,7 @@ exports.handler = async function (event) {
       const fechaSiguiente = sig.toISOString().slice(0, 10);
 
       const pedir = async fecha => {
-        const resp = await fetch(`${BASE_URL_AMERICANO}/games?date=${encodeURIComponent(fecha)}&timezone=${encodeURIComponent(TZ)}`, { headers });
-        return resp.json();
+        return pedirAmericano(`/games?date=${encodeURIComponent(fecha)}&timezone=${encodeURIComponent(TZ)}`, headers);
       };
       const [dia, diaSiguiente] = await Promise.all([pedir(params.date), pedir(fechaSiguiente)]);
 
@@ -324,8 +323,7 @@ exports.handler = async function (event) {
             if (guardado) { resultado[parte] = guardado; return; }
           } catch (e) { /* sin caché, seguimos con la API */ }
         }
-        const resp = await fetch(`${BASE_URL_AMERICANO}${RUTAS[parte]}`, { headers });
-        const data = await resp.json();
+        const data = await pedirAmericano(`${RUTAS[parte]}`, headers);
         const errores = extraerErrores(data);
         if (errores.length) { erroresAPI.push(...errores); return; }
         const lista = data.response || [];
@@ -349,8 +347,7 @@ exports.handler = async function (event) {
     // (cada uno con su conferencia y división); el agrupado se hace en el frontend.
     if (action === "standings-americano") {
       if (!params.league || !params.season) return respond(400, { error: "Faltan los parámetros 'league' y 'season'." });
-      const resp = await fetch(`${BASE_URL_AMERICANO}/standings?league=${encodeURIComponent(params.league)}&season=${encodeURIComponent(params.season)}`, { headers });
-      const data = await resp.json();
+      const data = await pedirAmericano(`/standings?league=${encodeURIComponent(params.league)}&season=${encodeURIComponent(params.season)}`, headers);
       const erroresAPI = extraerErrores(data);
       if (erroresAPI.length) return respond(200, { response: [], erroresAPI });
       return respond(200, { response: data.response || [] });
@@ -713,11 +710,10 @@ exports.handler = async function (event) {
       // Recién empezada la temporada, un equipo puede tener muy pocos partidos jugados en el
       // año actual — se completa con la temporada anterior para poder llegar a la cantidad
       // pedida igual.
-      const [rActual, rAnterior] = await Promise.all([
-        fetch(`${BASE_URL_AMERICANO}/games?team=${encodeURIComponent(params.team)}&season=${TEMPORADA_ACTUAL_AMERICANO}`, { headers }),
-        fetch(`${BASE_URL_AMERICANO}/games?team=${encodeURIComponent(params.team)}&season=${TEMPORADA_ACTUAL_AMERICANO - 1}`, { headers })
+      const [dActual, dAnterior] = await Promise.all([
+        pedirAmericano(`/games?team=${encodeURIComponent(params.team)}&season=${TEMPORADA_ACTUAL_AMERICANO}`, headers),
+        pedirAmericano(`/games?team=${encodeURIComponent(params.team)}&season=${TEMPORADA_ACTUAL_AMERICANO - 1}`, headers)
       ]);
-      const [dActual, dAnterior] = await Promise.all([rActual.json(), rAnterior.json()]);
       const erroresAPI = extraerErrores(dActual);
       if (erroresAPI.length) return respond(200, { response: [], erroresAPI });
       const todos = [...(dActual.response || []), ...(extraerErrores(dAnterior).length ? [] : (dAnterior.response || []))];
@@ -743,8 +739,7 @@ exports.handler = async function (event) {
     if (action === "team-next-americano") {
       if (!params.team) return respond(400, { error: "Falta el parámetro 'team'." });
       const cantidad = Number(params.next) || 10;
-      const resp = await fetch(`${BASE_URL_AMERICANO}/games?team=${encodeURIComponent(params.team)}&season=${TEMPORADA_ACTUAL_AMERICANO}`, { headers });
-      const data = await resp.json();
+      const data = await pedirAmericano(`/games?team=${encodeURIComponent(params.team)}&season=${TEMPORADA_ACTUAL_AMERICANO}`, headers);
       const erroresAPI = extraerErrores(data);
       if (erroresAPI.length) return respond(200, { response: [], erroresAPI });
       const proximos = (data.response || [])
@@ -765,8 +760,7 @@ exports.handler = async function (event) {
     // mismo catálogo de equipos, no dos búsquedas separadas.
     if (action === "search-team-americano") {
       if (!params.team) return respond(400, { error: "Falta el parámetro 'team'." });
-      const resp = await fetch(`${BASE_URL_AMERICANO}/teams?search=${encodeURIComponent(params.team)}`, { headers });
-      const data = await resp.json();
+      const data = await pedirAmericano(`/teams?search=${encodeURIComponent(params.team)}`, headers);
       const errores = extraerErrores(data);
       if (errores.length) return respond(200, { response: [], erroresAPI: errores });
       const normalizado = (data.response || []).map(item => {
@@ -784,8 +778,7 @@ exports.handler = async function (event) {
       // Acá "last" tampoco existe como parámetro — a diferencia de team-last, esta consulta
       // no pidió "season" como obligatorio en la prueba real, así que se pide entera y se
       // recorta acá.
-      const resp = await fetch(`${BASE_URL_AMERICANO}/games?h2h=${encodeURIComponent(params.teams)}`, { headers });
-      const data = await resp.json();
+      const data = await pedirAmericano(`/games?h2h=${encodeURIComponent(params.teams)}`, headers);
       const erroresAPI = extraerErrores(data);
       if (erroresAPI.length) return respond(200, { response: [], erroresAPI });
       const partidos = (data.response || [])
@@ -805,8 +798,7 @@ exports.handler = async function (event) {
       const resultados = {};
       await Promise.all(ids.map(async id => {
         try {
-          const resp = await fetch(`${BASE_URL_AMERICANO}/games/statistics/teams?id=${encodeURIComponent(id)}`, { headers });
-          const data = await resp.json();
+          const data = await pedirAmericano(`/games/statistics/teams?id=${encodeURIComponent(id)}`, headers);
           const errores = extraerErrores(data);
           if (errores.length) return; // este partido queda sin stats, no frena a los demás
           resultados[id] = data.response || [];

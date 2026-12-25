@@ -16,7 +16,7 @@ const {
   agregarAColaRevisionNFL, quitarDeColaRevisionNFL
 } = require("./lib/nfl-historico");
 
-const BASE_URL_AMERICANO = "https://v1.american-football.api-sports.io";
+const { pedirAmericano } = require("./lib/nfl-fuente"); // NFL por ESPN
 // Cada partido son 3 pedidos adicionales (events + teams + players), contra 1 solo de
 // fútbol — el trabajo por partido es varias veces mayor. Se arranca en 8 y se ajusta según
 // cuánto tarde en la práctica (mismo criterio que usó fútbol para bajar de 60 a 40 a 15).
@@ -52,8 +52,7 @@ async function pedirConReintento(url, headers) {
   let ultimoError = null;
   for (let intento = 0; intento <= ESPERAS_REINTENTO_MS.length; intento++) {
     try {
-      const resp = await fetch(url, { headers });
-      const data = await resp.json();
+      const data = await pedirAmericano(url, headers);
       if (data.errors && (Array.isArray(data.errors) ? data.errors.length : Object.keys(data.errors).length)) {
         ultimoError = JSON.stringify(data.errors);
       } else {
@@ -134,7 +133,7 @@ exports.handler = async function (event) {
         // ESPERAS_REINTENTO_MS) — antes este pedido era el único de todo el archivo sin
         // reintentos, y un fallo transitorio acá se interpretaba como "esta temporada no
         // tiene partidos", saltando la temporada para siempre sin dejar rastro.
-        const r = await pedirConReintento(`${BASE_URL_AMERICANO}/games?league=${LIGA_NFL}&season=${temporada}`, headers);
+        const r = await pedirConReintento(`/games?league=${LIGA_NFL}&season=${temporada}`, headers);
         if (r.error) {
           errores.push(`temporada ${temporada} (lista de partidos): ${r.error}`);
           paraColaRevision.push({ gameId: `temporada-${temporada}`, temporada, parte: "lista-temporada", error: r.error });
@@ -168,9 +167,9 @@ exports.handler = async function (event) {
           await Promise.all(grupo.map(async juego => {
             const gameId = juego.game.id;
             const [eventos, teams, players] = await Promise.all([
-              pedirConReintento(`${BASE_URL_AMERICANO}/games/events?id=${gameId}`, headers),
-              pedirConReintento(`${BASE_URL_AMERICANO}/games/statistics/teams?id=${gameId}`, headers),
-              pedirConReintento(`${BASE_URL_AMERICANO}/games/statistics/players?id=${gameId}`, headers)
+              pedirConReintento(`/games/events?id=${gameId}`, headers),
+              pedirConReintento(`/games/statistics/teams?id=${gameId}`, headers),
+              pedirConReintento(`/games/statistics/players?id=${gameId}`, headers)
             ]);
             if (eventos.error) { errores.push(`partido ${gameId} eventos: ${eventos.error}`); paraColaRevision.push({ gameId, temporada, parte: "eventos", error: eventos.error }); }
             if (teams.error) { errores.push(`partido ${gameId} estadisticasEquipos: ${teams.error}`); paraColaRevision.push({ gameId, temporada, parte: "estadisticasEquipos", error: teams.error }); }

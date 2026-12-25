@@ -4,7 +4,7 @@
 // informe en nfl-espn/informe. Es repetible: solo agrega, nunca cambia un id ya asignado.
 const { connectLambda, getStore } = require("@netlify/blobs");
 const T = require("./lib/nfl-espn");
-const { pedirApi, pedirEspn, tablero, temporadaVigente, ESPN } = require("./lib/nfl-fuente");
+const { pedirApi, pedirEspn, pedirSemana, SEMANAS, temporadaVigente, ESPN } = require("./lib/nfl-fuente");
 const { claveNflPartido } = require("./lib/nfl-historico");
 
 const clave = n => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g, "").replace(/[^a-z ]/g, "").trim();
@@ -23,7 +23,7 @@ exports.handler = async function (event) {
     const p = (await store.get("ids-partidos", { type: "json" }).catch(() => null)) || {}, j = (await store.get("ids-jugadores", { type: "json" }).catch(() => null)) || {};
     const pares = [];
     for (let t = 2022; t <= temporadaVigente(); t++) {
-      const [api, ...ev] = await Promise.all([pedirApi(`/games?league=1&season=${t}`, headers), ...[`${t}0725-${t}0930`, `${t}1001-${t}1115`, `${t}1116-${t}1231`, `${t + 1}0101-${t + 1}0228`].map(f => tablero(`dates=${f}`))]);
+      const [api, ...ev] = await Promise.all([pedirApi(`/games?league=1&season=${t}`, headers), ...SEMANAS.map(s => pedirSemana(t, s))]);
       const espn = [...new Map(ev.flat().map(e => T.partido(e, {})).filter(Boolean).map(g => [g.game.id, g])).values()].filter(g => Number(g.league.season) === t), libres = new Set(espn), faltan = [];
       let invertidos = 0;
       (api.response || []).forEach(g => {
@@ -96,7 +96,7 @@ exports.handler = async function (event) {
     inf.plantel = { total: plantelTotal, sumados };
     if (inf.fallos > 30) throw new Error("demasiados partidos sin leer: no se guardan los jugadores");
     await store.setJSON("ids-jugadores", j);
-    for (let t = 2022; t <= temporadaVigente(); t++) await store.delete(`cal2:${t}`);
+    for (let t = 2022; t <= temporadaVigente(); t++) await store.delete(`cal3:${t}`);
     inf.total = Object.keys(j).length;
   } catch (x) { inf.error = x.stack; }
   inf.fin = new Date().toISOString();

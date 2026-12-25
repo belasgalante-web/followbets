@@ -21,15 +21,14 @@ const {
   agregarAColaRevisionNFL, quitarDeColaRevisionNFL
 } = require("./nfl-historico");
 
-const BASE_URL_AMERICANO = "https://v1.american-football.api-sports.io";
+const { pedirAmericano } = require("./nfl-fuente"); // NFL por ESPN
 const ESPERAS_REINTENTO_MS = [400, 800, 1600, 3200];
 
 async function pedirConReintento(url, headers) {
   let ultimoError = null;
   for (let intento = 0; intento <= ESPERAS_REINTENTO_MS.length; intento++) {
     try {
-      const resp = await fetch(url, { headers });
-      const data = await resp.json();
+      const data = await pedirAmericano(url, headers);
       if (data.errors && (Array.isArray(data.errors) ? data.errors.length : Object.keys(data.errors).length)) {
         ultimoError = JSON.stringify(data.errors);
       } else {
@@ -56,16 +55,16 @@ async function reprocesarColaNFL(store, headers, tope) {
 
   for (const entrada of aIntentar) {
     if (entrada.parte === "lista-temporada") {
-      const r = await pedirConReintento(`${BASE_URL_AMERICANO}/games?league=${LIGA_NFL}&season=${entrada.temporada}`, headers);
+      const r = await pedirConReintento(`/games?league=${LIGA_NFL}&season=${entrada.temporada}`, headers);
       if (r.error) { siguenFallando.push({ ...entrada, error: r.error }); continue; }
       resueltos.push({ gameId: entrada.gameId, parte: entrada.parte });
       continue;
     }
 
     const rutas = {
-      eventos: `${BASE_URL_AMERICANO}/games/events?id=${entrada.gameId}`,
-      estadisticasEquipos: `${BASE_URL_AMERICANO}/games/statistics/teams?id=${entrada.gameId}`,
-      estadisticasJugadores: `${BASE_URL_AMERICANO}/games/statistics/players?id=${entrada.gameId}`
+      eventos: `/games/events?id=${entrada.gameId}`,
+      estadisticasEquipos: `/games/statistics/teams?id=${entrada.gameId}`,
+      estadisticasJugadores: `/games/statistics/players?id=${entrada.gameId}`
     };
     const r = await pedirConReintento(rutas[entrada.parte], headers);
     if (r.error) {
