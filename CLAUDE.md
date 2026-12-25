@@ -73,6 +73,10 @@ comportamiento de producción.
   Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`); ROI no va aparte porque con estos datos da igual
   que el Yield. El "+" de nuevo pick se sacó: el admin publica un pick al final del registro de una apuesta
   (`ofrecerPublicarComoPick`), como Belicosis.
+  Desde el 25/12/2026 (regla de Daniel): `picks.js` rechaza todo pick sin cuota (>1), suelto o combinada, y las
+  selecciones de tipsters `tg-` sin partido (homeName/awayName, salvo `futuro`). Los sin cuota guardados antes se
+  ocultan en la app (`pickTieneCuota`). En cada línea de un pick va siempre el partido a la izquierda (`textoAlcanceLeg`,
+  también para jugador; si falta, `equiposDeLeg` lo toma del partido ya pedido) y el pronóstico a la derecha.
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Cuando se agrega, borra o cambia un diagnóstico, actualizar el inventario de este archivo
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.

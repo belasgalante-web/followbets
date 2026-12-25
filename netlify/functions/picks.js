@@ -114,6 +114,17 @@ exports.handler = async function (event) {
         const pick = body.pick;
         const tieneLegs = pick && Array.isArray(pick.legs) && pick.legs.length;
         if (!pick || (!pick.fixtureId && !tieneLegs)) return respond(400, { error: "Datos de pick incompletos." });
+        // 25/12 (regla de Daniel): un pick sin cuota no es una apuesta ("me gustan los Bills" no
+        // alcanza). Se rechaza venga de donde venga, suelto o combinada (la cuota es la del pick).
+        const cuota = Number(String(pick.cuota === undefined || pick.cuota === null ? "" : pick.cuota).replace(",", "."));
+        if (!(cuota > 1)) return respond(400, { error: "Pick sin cuota: no se carga. Una apuesta tiene que tener cuota (mayor a 1)." });
+        pick.cuota = cuota;
+        // 25/12: cada selección de un tipster externo tiene que traer el partido (los dos equipos),
+        // para mostrarlo siempre a la izquierda. Las apuestas a futuro no tienen partido.
+        if (String(pick.tipster || "").startsWith("tg-") && tieneLegs) {
+          const sinPartido = pick.legs.some(l => l && l.categoria !== "futuro" && !(l.homeName && l.awayName));
+          if (sinPartido) return respond(400, { error: "Una selección no trae el partido (homeName y awayName): no se carga." });
+        }
         if (String(pick.tipster || "").startsWith("tg-")) {
           const firma = firmaPick(pick);
           const existente = (await leerTodos(store)).find(p => mismoOrigen(p, pick) || (firma && firmaPick(p) === firma));

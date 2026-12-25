@@ -14117,7 +14117,7 @@
       gamesPicksPidiendo=true;
       fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"})
         .then(r=>r.json())
-        .then(d=>{ gamesPicks=(d.picks||[]).filter(pk=>!TIPSTERS_OCULTOS.includes(pk.tipster)); })
+        .then(d=>{ gamesPicks=(d.picks||[]).filter(pk=>!TIPSTERS_OCULTOS.includes(pk.tipster) && pickTieneCuota(pk)); })
         .catch(()=>{ gamesPicks=gamesPicks||[]; })
         .finally(()=>{ gamesPicksHora=Date.now(); gamesPicksPidiendo=false; actividadGamesCache=null; renderPartidosDia(); });
     }
@@ -20123,7 +20123,7 @@
         let pAv=fetch(`${FUNCION_TG_BOT}?action=avatares&_=${Date.now()}`,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
         let resp=await fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"});
         let data=await resp.json();
-        tipsterPicks=(data.picks||[]).filter(pk=>!TIPSTERS_OCULTOS.includes(pk.tipster));
+        tipsterPicks=(data.picks||[]).filter(pk=>!TIPSTERS_OCULTOS.includes(pk.tipster) && pickTieneCuota(pk));
         let av=await pAv;
         tipsterFotos=(av&&av.avatares)||{};
       }catch(e){
@@ -20314,15 +20314,37 @@
       // Daniel 04/10. Los picks guardan el nombre completo; se acorta solo al mostrar.
       // Si el id no trae el prefijo "americano-" (picks viejos), NFL se reconoce por el nombre.
       let corto=(n,id)=>{ let nfl=null; try{ nfl=n?NOMBRES_CORTOS_NFL[n]:null; }catch(e){} return nfl || nombreCortoAny(n, id); };
-      homeName=corto(homeName, leg.homeId);
-      awayName=corto(awayName, leg.awayId);
-      if(leg.categoria==='jugador' && leg.jugadorNombre){
-        return `${escudoBetsHtml(leg.jugadorFoto,'bets-escudo-mini',leg.jugadorNombre)}${leg.jugadorNombre}`;
-      }
+      // 25/12 (pedido de Daniel): a la izquierda va SIEMPRE el partido, también en las apuestas
+      // de jugador (antes se mostraba el jugador de los dos lados y no se sabía de qué partido
+      // era). El jugador ya va adelante en el pronóstico, a la derecha.
+      let eq=equiposDeLeg(leg, homeName, awayName);
+      if(!eq) return leg.liga||"Partido sin datos";
+      homeName=corto(eq.homeName, eq.homeId);
+      awayName=corto(eq.awayName, eq.awayId);
       // 24/12: las líneas de un solo equipo también muestran el partido completo (antes solo el
       // equipo y se perdía el rival); el equipo de la línea va en el pronóstico.
-      return `${escudoBetsHtml(leg.homeLogo,'bets-escudo-mini',homeName)}${homeName} vs ${escudoBetsHtml(leg.awayLogo,'bets-escudo-mini',awayName)}${awayName}`;
+      return `${escudoBetsHtml(eq.homeLogo,'bets-escudo-mini',homeName)}${homeName} vs ${escudoBetsHtml(eq.awayLogo,'bets-escudo-mini',awayName)}${awayName}`;
     }
+    // Equipos de una selección. Si el pick se guardó sin el partido (picks viejos), se toman del
+    // partido ya pedido para evaluarlo (fútbol, NFL/NCAA o NBA); si tampoco está, null.
+    function equiposDeLeg(leg, homeName, awayName){
+      homeName=homeName||leg.homeName; awayName=awayName||leg.awayName;
+      if(homeName && awayName) return {homeName, awayName, homeId:leg.homeId, awayId:leg.awayId, homeLogo:leg.homeLogo, awayLogo:leg.awayLogo};
+      let fid=leg.fixtureId, t=null;
+      try{
+        let ev=tipsterEvaluaciones[fid];
+        if(ev && ev.fixture && ev.fixture.teams) t=ev.fixture.teams;
+        let am=tipsterEvalAmericano[fid];
+        if(!t && am && am.game && am.game.teams) t=am.game.teams;
+        if(t && t.home && t.away && t.home.name && t.away.name) return {homeName:t.home.name, awayName:t.away.name, homeId:t.home.id, awayId:t.away.id, homeLogo:t.home.logo, awayLogo:t.away.logo};
+        let nb=tipsterEvalNBA[fid];
+        if(nb && nb.homeName && nb.awayName) return {homeName:nb.homeName, awayName:nb.awayName, homeId:nb.homeId, awayId:nb.awayId, homeLogo:nb.homeLogo, awayLogo:nb.awayLogo};
+      }catch(e){}
+      return null;
+    }
+    // 25/12 (regla de Daniel): un pick sin cuota no es una apuesta. El servidor ya no los deja
+    // cargar; los que quedaron guardados antes se ocultan (no se borran).
+    function pickTieneCuota(pk){ return Number(pk && pk.cuota)>1; }
 
     function idTipster(pk){ return pk.tipster || "daniel"; }
     // Tipsters externos (22/12): los carga la tarea del bot de Telegram con tipster "tg-…" y
@@ -20437,7 +20459,7 @@
         let filas=pk.legs.map(l=>{
           let r=evaluarLegPick(l);
           let col=r.cumple===true?'var(--menta)':(r.cumple===false?'var(--red)':'var(--text-faint)');
-          return `<div class="pf-leg"><i style="background:${col}"></i><span class="pf-leg-ev">${l.homeName} vs ${l.awayName}</span><span class="pf-leg-pr">${textoPronosticoLeg(l)}</span></div>`;
+          return `<div class="pf-leg"><i style="background:${col}"></i><span class="pf-leg-ev">${(e=>e?`${e.homeName} vs ${e.awayName}`:(l.liga||""))(equiposDeLeg(l))}</span><span class="pf-leg-pr">${textoPronosticoLeg(l)}</span></div>`;
         }).join("");
         return `
         <div class="pick-finalizado"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}>
