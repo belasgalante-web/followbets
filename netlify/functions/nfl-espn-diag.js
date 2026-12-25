@@ -26,5 +26,7 @@ exports.handler = async function (event) {
     if (f(d.a) !== f(d.e)) out.dif.push({ id, api: f(d.a), espn: f(d.e) });
   });
   legs.filter(l => l.categoria === "jugador").forEach(l => { const d = datos[String(l.fixtureId).replace("americano-", "")]; out.jugadores.push(`${l.fixtureId} ${l.jugadorNombre || l.jugador || l.label || ""} ${l.jugadorId} ${l.tipo}: api ${jug(d.ja, l.jugadorId, l.tipo)} | espn ${jug(d.je, l.jugadorId, l.tipo)}`); });
+  const ij = await getStore("nfl-espn").get("ids-jugadores", { type: "json" }), rev = Object.fromEntries(Object.entries(ij).map(([e, a]) => [a, e]));
+  out.enlace = await Promise.all([...new Set(legs.filter(l => l.categoria === "jugador").map(l => l.jugadorId))].map(async id => { const d = rev[id] && await (await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${rev[id]}`)).json(); return `${id} -> ESPN ${rev[id]} ${d && d.athlete && d.athlete.displayName} (${d && d.athlete && d.athlete.team && d.athlete.team.displayName})`; }));
   return { statusCode: 200, headers: { "Content-Type": "text/plain; charset=utf-8" }, body: JSON.stringify(out, null, 1) };
 };
