@@ -3,9 +3,21 @@
 // Solo agrega, nunca cambia un id ya asignado. ?comparar=N compara N partidos dato por dato (3 pedidos cada uno).
 const { connectLambda, getStore } = require("@netlify/blobs");
 const T = require("./lib/nfl-espn");
-const { pedirApi, pedirEspn, tableroNcaa, temporadaVigente, ESPN_NCAA } = require("./lib/nfl-fuente");
+const { pedirApi: apiDirecta, pedirEspn, tableroNcaa, temporadaVigente, ESPN_NCAA } = require("./lib/nfl-fuente");
 
 const plano = n => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, "and").replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g, "").replace(/[^a-z]/g, "");
+// La API paga corta a los 300 pedidos por minuto: de a uno cada 250 ms, y si igual corta, se espera.
+let turno = Promise.resolve();
+async function pedirApi(ruta, headers) {
+  for (let i = 0; i < 4; i++) {
+    const mio = turno; turno = mio.then(() => new Promise(r => setTimeout(r, 250))); await mio;
+    const d = await apiDirecta(ruta, headers), e = d.errors && Object.values(d.errors);
+    if (!e || !e.length) return d;
+    if (!/minute|rate/i.test(e.join())) throw new Error(e.join());
+    await new Promise(r => setTimeout(r, 20000));
+  }
+  throw new Error("API paga: demasiados pedidos");
+}
 async function enTandas(lista, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < lista.length) { const x = lista[i++]; await fn(x); } })); }
 const lados = e => { const c = e.competitions[0].competitors, f = l => c.find(x => x.homeAway === l); return [f("home").team, f("away").team]; };
 
@@ -16,7 +28,8 @@ exports.handler = async function (event) {
   const leer = k => store.get(k, { type: "json" }).catch(() => null);
   const anotar = (campo, a, b, donde) => { if (String(a ?? "") === String(b ?? "")) { inf.iguales++; return; } const d = inf.dif[campo] || (inf.dif[campo] = { n: 0, ej: [] }); d.n++; if (d.ej.length < 3) d.ej.push(`${donde}: ${a} | ${b}`); };
   try {
-    const P = (await leer("ids-partidos-ncaa")) || { p: {}, inv: {} }, J = (await leer("ids-jugadores-ncaa")) || {}, E = (await leer("ids-equipos-ncaa")) || {};
+    const P = (!q.desde0 && await leer("ids-partidos-ncaa")) || {}, J = (!q.desde0 && await leer("ids-jugadores-ncaa")) || {}, E = (!q.desde0 && await leer("ids-equipos-ncaa")) || {};
+    const div = {}; for (const [g, n] of [[80, "FBS"], [81, "FCS"]]) (function ver(c) { ((c.standings && c.standings.entries) || []).forEach(e => { div[e.team.id] = n; }); (c.children || []).forEach(ver); })(await pedirEspn(`https://site.api.espn.com/apis/v2/sports/football/college-football/standings?group=${g}&season=${temporadaVigente()}`));
     const temporadas = []; for (let t = 2022; t <= temporadaVigente(); t++) temporadas.push(t);
     const api = {}, espn = {};
     for (const t of temporadas) {
@@ -26,48 +39,50 @@ exports.handler = async function (event) {
       espn[t] = [...m.values()].filter(e => e.l.every(x => Number(x.id) > 0));
     }
     // 1) Equipos: por nombre dentro del mismo cruce; después, por el rival ya conocido el mismo día.
-    const votos = {}, votar = (x, a, div) => { const v = votos[x.id] || (votos[x.id] = {}), k = v[a.id] || (v[a.id] = { n: 0, nombre: a.name, FBS: 0, FCS: 0 }); k.n++; k[div]++; };
+    const votos = {}, lugar = {}, votar = (x, a, t) => { lugar[x.id] = x.location; const v = votos[x.id] || (votos[x.id] = {}), k = v[a.id] || (v[a.id] = { n: 0, nombre: a.name, ultima: 0 }); k.n++; k.ultima = Math.max(k.ultima, t); };
     const mismo = (x, a) => [x.location, x.displayName, x.short].some(n => plano(n) === plano(a.name));
     const cerca = (e, g, d = 1.6) => Math.abs(e.ts - g.game.date.timestamp) < d * 86400;
     for (let vuelta = 0; vuelta < 2; vuelta++) {
       const conocido = {}; Object.entries(votos).forEach(([x, v]) => { conocido[x] = Number(Object.entries(v).sort((a, b) => b[1].n - a[1].n)[0][0]); });
       for (const t of temporadas) for (const g of api[t]) {
-        const h = g.teams.home, a = g.teams.away, div = g.game.stage.slice(0, 3);
+        const h = g.teams.home, a = g.teams.away;
         for (const e of espn[t]) {
           if (!cerca(e, g)) continue;
           for (const [x, y] of [[e.l[0], e.l[1]], [e.l[1], e.l[0]]]) {
             const ok1 = mismo(x, h) || conocido[x.id] === h.id, ok2 = mismo(y, a) || conocido[y.id] === a.id;
-            if (ok1 && ok2 && !vuelta) { votar(x, h, div); votar(y, a, div); }
-            else if (vuelta && ok1 !== ok2 && Math.abs(e.ts - g.game.date.timestamp) < 6 * 3600) { if (ok1 && !conocido[y.id]) votar(y, a, div); if (ok2 && !conocido[x.id]) votar(x, h, div); }
+            if (ok1 && ok2 && !vuelta) { votar(x, h, t); votar(y, a, t); }
+            else if (vuelta && ok1 !== ok2 && Math.abs(e.ts - g.game.date.timestamp) < 6 * 3600) { if (ok1 && !conocido[y.id]) votar(y, a, t); if (ok2 && !conocido[x.id]) votar(x, h, t); }
           }
         }
       }
     }
     const usados = new Set(Object.values(E).map(x => x[0])); inf.dudas = [];
-    Object.entries(votos).map(([x, v]) => { const o = Object.entries(v).sort((a, b) => b[1].n - a[1].n); return { x, id: Number(o[0][0]), k: o[0][1], otros: o.slice(1) }; }).sort((a, b) => b.k.n - a.k.n).forEach(c => {
+    Object.entries(votos).map(([x, v]) => { const o = Object.entries(v).sort((a, b) => b[1].ultima - a[1].ultima || b[1].n - a[1].n); return { x, id: Number(o[0][0]), k: o[0][1], otros: o.slice(1) }; }).sort((a, b) => (div[b.x] ? 1 : 0) - (div[a.x] ? 1 : 0) || b.k.n - a.k.n).forEach(c => {
       if (c.otros.length) inf.dudas.push(`${c.x}: ${c.k.nombre} ${c.id} x${c.k.n} / ${c.otros.map(o => `${o[1].nombre} ${o[0]} x${o[1].n}`).join(", ")}`);
       if (E[c.x]) return;
       if (usados.has(c.id)) { inf.dudas.push(`${c.x} -> ${c.k.nombre} ${c.id} ya usado`); return; }
-      E[c.x] = [c.id, c.k.nombre, c.k.FBS > c.k.FCS ? "FBS" : "FCS"]; usados.add(c.id);
+      const otros = c.otros.filter(o => o[1].n > 3 && !usados.has(Number(o[0]))).map(o => Number(o[0]));
+      E[c.x] = [c.id, lugar[c.x] || c.k.nombre, div[c.x] || "", otros]; usados.add(c.id); otros.forEach(o => usados.add(o));
+      if (div[c.x] && plano(lugar[c.x]) !== plano(c.k.nombre)) (inf.nombres = inf.nombres || []).push(`${c.k.nombre} -> ${lugar[c.x]}`);
     });
     // 2) Partidos: los dos equipos y fecha cercana.
-    const deApi = Object.fromEntries(Object.entries(E).map(([x, a]) => [a[0], x])), pares = [];
+    const deApi = Object.fromEntries(Object.entries(E).flatMap(([x, a]) => [a[0], ...a[3]].map(i => [i, x]))), pares = [];
     for (const t of temporadas) {
       const libres = new Map(); espn[t].forEach(e => { const k = [e.l[0].id, e.l[1].id].sort().join("-"); (libres.get(k) || libres.set(k, []).get(k)).push(e); });
       const sin = []; let inv = 0;
       api[t].forEach(g => {
-        const l = libres.get([deApi[g.teams.home.id], deApi[g.teams.away.id]].map(String).sort().join("-")) || [], i = l.findIndex(e => cerca(e, g, 6));
+        const l = libres.get([deApi[g.teams.home.id], deApi[g.teams.away.id]].map(String).sort().join("-")) || [], i = l.map((e, k) => [Math.abs(e.ts - g.game.date.timestamp), k]).filter(x => x[0] < 6 * 86400).sort((a, b) => a[0] - b[0]).map(x => x[1])[0] ?? -1;
         if (i < 0) { sin.push(`${g.game.id} ${g.game.stage.slice(0, 3)} ${g.game.week} ${g.teams.home.id}:${g.teams.home.name}-${g.teams.away.id}:${g.teams.away.name} ${g.game.date.date} ${g.game.status.short}`); return; }
         const e = l.splice(i, 1)[0];
-        if (!P.p[e.id]) { P.p[e.id] = g.game.id; if (e.l[0].id !== deApi[g.teams.home.id]) P.inv[e.id] = 1; }
-        if (P.inv[e.id]) inv++;
+        if (!P[e.id]) P[e.id] = g.game.id;
+        if (e.l[0].id !== deApi[g.teams.home.id]) inv++;
         pares.push({ e, g, t });
       });
       inf.temporadas[t] = { api: api[t].length, espn: espn[t].length, enlazados: api[t].length - sin.length, invertidos: inv, sinPar: sin.length, ej: sin.slice(0, 12) };
     }
-    inf.equipos = { total: Object.keys(E).length, FBS: Object.values(E).filter(x => x[2] === "FBS").length };
+    inf.equipos = { total: Object.keys(E).length, FBS: Object.values(E).filter(x => x[2] === "FBS").length, FCS: Object.values(E).filter(x => x[2] === "FCS").length, faltanDeD1: Object.keys(div).filter(x => !E[x]) };
     await store.setJSON("ids-equipos-ncaa", E); await store.setJSON("ids-partidos-ncaa", P);
-    const ids = { ncaa: true, p: P.p, inv: P.inv, e: E, j: J };
+    const ids = { ncaa: true, p: P, e: E, j: J };
     pares.filter(x => x.t === temporadaVigente()).forEach(({ e, g }) => {
       const x = T.partido(e.ev, ids); if (!x) { inf.errores.push(`${g.game.id} sin traducir`); return; }
       ["stage", "week"].forEach(k => anotar(`partido ${k}`, k === "week" && /^\d+$/.test(g.game.week) ? `Week ${g.game.week}` : g.game[k], x.game[k], g.game.id));
@@ -77,7 +92,7 @@ exports.handler = async function (event) {
     // 3) Planteles.
     if (q.planteles) {
       const uJ = new Set(Object.values(J)); let sumados = 0, total = 0, sinNada = 0;
-      await enTandas(Object.entries(E), 6, async ([x, [id]]) => {
+      await enTandas(Object.entries(E).filter(x => x[1][2]), 6, async ([x, [id]]) => {
         try {
           const [a, b] = await Promise.all([pedirApi(`/players?team=${id}&season=${temporadaVigente()}`, headers), pedirEspn(`${ESPN_NCAA}/teams/${x}/roster`)]);
           if (!(a.response || []).length) { sinNada++; return; }

@@ -21,7 +21,7 @@ const LIGA = { id: 1, name: "NFL", logo: `${MEDIA}/leagues/1.png`, country: { na
 // Los nuevos usan el de ESPN: los partidos tal cual (>= 1e8) y los jugadores sumando 1e9.
 const BASE_PARTIDO = 1e8, BASE_JUGADOR = 1e9;
 // NCAA (ids.ncaa): mismos números de ESPN que NFL, así que los nuevos llevan otra base. Sus equipos salen
-// de la tabla ids.e = {espn: [id, nombre, división]}; uno fuera de la tabla usa 1e6 + el de ESPN.
+// de la tabla ids.e = {espn: [id, nombre, división, ids repetidos]}; uno fuera de la tabla usa 1e6 + el de ESPN.
 const BASE_PARTIDO_NCAA = 1e9, BASE_JUGADOR_NCAA = 2e9, BASE_EQUIPO_NCAA = 1e6;
 const idPartido = (espn, ids) => (ids.p || {})[espn] || Number(espn) + (ids.ncaa ? BASE_PARTIDO_NCAA : 0);
 const idJugador = (espn, ids) => (ids.j || {})[espn] || (ids.ncaa ? BASE_JUGADOR_NCAA : BASE_JUGADOR) + Number(espn);
@@ -60,8 +60,7 @@ function partido(x, ids) {
   const c = x.competitions && x.competitions[0];
   if (!c) return null;
   const lado = l => (c.competitors || []).find(k => k.homeAway === l) || {};
-  const inv = !!(ids.inv && ids.inv[x.id]); // cancha neutral: la localía que ya tenían las apuestas
-  const H = lado(inv ? "away" : "home"), A = lado(inv ? "home" : "away"), eh = equipoDe(H.team || H, ids), ea = equipoDe(A.team || A, ids);
+  const H = lado("home"), A = lado("away"), eh = equipoDe(H.team || H, ids), ea = equipoDe(A.team || A, ids);
   if (!eh || !ea) return null;
   const st = estado(c.status || x.status), ts = Math.floor(Date.parse(c.date || x.date) / 1000), iso = new Date(ts * 1000).toISOString();
   const tipo = Number((x.season && x.season.type) || (x.seasonType && x.seasonType.type)) || 2, sem = Number(x.week && typeof x.week === "object" ? x.week.number : x.week) || null;
@@ -90,7 +89,7 @@ function eventos(s, ids = {}) {
     const m = txt.match(/^(.+?)\s+\d+\s*Yd/i);
     return { quarter: q > 4 ? "Overtime" : CUARTOS[q - 1] || null, minute: (p.clock && p.clock.displayValue) || null, team: equipoDe(p.team, ids),
       player: { id: null, name: m ? m[1] : null, image: null }, type: (p.scoringType && p.scoringType.abbreviation) || (p.type && p.type.abbreviation) || null,
-      comment: txt, score: ids.inv && s.header && ids.inv[s.header.id] ? { home: num(p.awayScore), away: num(p.homeScore) } : { home: num(p.homeScore), away: num(p.awayScore) } };
+      comment: txt, score: { home: num(p.homeScore), away: num(p.awayScore) } };
   }).filter(e => e.team);
 }
 

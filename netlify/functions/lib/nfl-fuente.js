@@ -44,12 +44,12 @@ function leerIds() {
   });
 }
 
-// NCAA: además {e:{espn:[id, nombre, división]}, inv:{espn:1}}. Lo arma ncaa-ids-armar.
+// NCAA: además {e:{espn:[id, nombre, división, ids repetidos]}}. Lo arma ncaa-ids-armar.
 function leerIdsNcaa() {
   return conMemoria("ids-ncaa", 600, async () => {
     const [p, j, e] = await Promise.all(["partidos", "jugadores", "equipos"].map(k => almacen().get(`ids-${k}-ncaa`, { type: "json" })));
     if (!p || !j || !e) throw new Error("faltan los ids de NCAA (ncaa-ids-armar)");
-    return { ncaa: true, p: p.p, inv: p.inv, j, e, deApi: Object.fromEntries(Object.entries(p.p).map(([x, a]) => [a, x])), eDeApi: Object.fromEntries(Object.entries(e).map(([x, a]) => [a[0], x])) };
+    return { ncaa: true, p, j, e, deApi: Object.fromEntries(Object.entries(p).map(([x, a]) => [a, x])), eDeApi: Object.fromEntries(Object.entries(e).flatMap(([x, a]) => [a[0], ...(a[3] || [])].map(i => [i, x]))) };
   });
 }
 
@@ -114,8 +114,8 @@ function equipoNcaa(idEq, temporada, ids) {
     return [...m.values()];
   });
 }
-// Un día de NCAA: solo partidos con al menos un equipo de Division I (la tabla).
-const esDivisionI = g => g.teams.home.id < T.BASE_EQUIPO_NCAA || g.teams.away.id < T.BASE_EQUIPO_NCAA;
+// Un día de NCAA: solo partidos con al menos un equipo de Division I (FBS o FCS).
+const esDivisionI = (g, ids) => [g.teams.home.id, g.teams.away.id].some(i => (ids.e[ids.eDeApi[i]] || [])[2]);
 
 async function deEspn(ruta, q, ids, espn) {
   if (ruta === "/games" && espn) { const g = await partidoPorId(espn, ids); return g ? [g] : []; }
@@ -135,7 +135,7 @@ async function deEspn(ruta, q, ids, espn) {
   if (ruta === "/games" && q.date) {
     // ESPN agrupa por día de EE.UU.: un partido de la 1:00 en Argentina es del día anterior allá.
     const zona = q.timezone || "UTC", l = (await Promise.all([ayer(q.date), q.date].map(f => conMemoria(`${ids.ncaa ? "dn" : "d"}:${f}`, 6, () => (ids.ncaa ? tableroNcaa : tablero)(`dates=${f.replace(/-/g, "")}`))))).flat();
-    return l.map(e => T.partido(e, ids)).filter(g => g && (!ids.ncaa || esDivisionI(g)) && new Date(g.game.date.timestamp * 1000).toLocaleDateString("en-CA", { timeZone: zona }) === q.date);
+    return l.map(e => T.partido(e, ids)).filter(g => g && (!ids.ncaa || esDivisionI(g, ids)) && new Date(g.game.date.timestamp * 1000).toLocaleDateString("en-CA", { timeZone: zona }) === q.date);
   }
   if (ruta === "/standings" && ids.ncaa) return Number(q.season) > temporadaVigente() ? [] : conMemoria(`posn:${q.season}`, 300, async () =>
     (await Promise.all([80, 81].map(g => pedirEspn(`${POSICIONES_NCAA}?group=${g}&season=${q.season}`)))).flatMap(d => T.posiciones(d, q.season, ids)));
@@ -155,7 +155,7 @@ async function pedirAmericano(rutaCompleta, headers) {
     if (ruta === "/teams") { // buscador: los 32 de NFL están fijos; los de NCAA, en la tabla
       const t = plano(q.search), nfl = Object.keys(T.EQUIPOS).map(T.equipo).filter(e => plano(e.name).includes(t));
       const ids = espnPrendido(2) && await leerIdsNcaa().catch(() => null);
-      if (ids) return { errors: [], response: [...nfl, ...Object.keys(ids.e).map(id => T.equipoDe({ id }, ids)).filter(e => plano(e.name).includes(t)).sort((a, b) => a.name.length - b.name.length)] };
+      if (ids) return { errors: [], response: [...nfl, ...Object.keys(ids.e).filter(id => ids.e[id][2]).map(id => T.equipoDe({ id }, ids)).filter(e => plano(e.name).includes(t)).sort((a, b) => a.name.length - b.name.length)] };
       const d = await pedirApi(rutaCompleta, headers).catch(() => ({ response: [] }));
       return { errors: [], response: [...nfl, ...(d.response || []).filter(x => !esEquipoNfl((x.team || x).id))] };
     }
