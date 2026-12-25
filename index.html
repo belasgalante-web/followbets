@@ -3620,6 +3620,12 @@
     .pf-leg i{ flex:none; width:7px; height:7px; border-radius:50%; transform:translateY(-1px); }
     .pf-leg-ev{ color:var(--text); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:55%; }
     .pf-leg-pr{ color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tpa-cant{ font-size:11.5px; color:var(--text-dim); margin-top:1px; text-align:center; }
+    .tpa-cant.izq{ text-align:left; margin-top:2px; }
+    .tpa-nota-lista{ text-align:left !important; margin-top:14px !important; }
+    .tpa-nota-lista ul{ margin:0; padding-left:16px; }
+    .tpa-nota-lista li{ margin-bottom:4px; }
+    .tpa-nota-lista p{ margin:10px 0 0; }
     /* Bloques de arriba y barra de abajo: un azul apenas más claro que el fondo */
     header, .controles-compactos, body[data-tab="mercados"] .bets-header-c, body[data-tab="tipster"] .tip-picker,
     body[data-tab="stats"] .stats-pais-sticky, .dp-sticky-sub, body[data-tab="bank"] .bank-consolidado, .nav-tabs{ background:var(--navy); }
@@ -7015,22 +7021,40 @@
       return (amarillas||0)*1 + (rojas||0)*2;
     }
 
+    // 25/12 (Daniel): la API manda value:null tanto para "cero" (ej. tarjetas rojas) como para
+    // "no tengo el dato" (ej. Raja–Wydad 24/12: faltas, tiros y posesión todos en null). Antes
+    // todo null valía 0 y un "Más de 28.5 faltas" quedaba perdido sin dato. Ahora un null cuenta
+    // como 0 solo si ese equipo trae alguna otra estadística (que no sea tarjetas) con valor;
+    // si no, es "sin dato" y la línea/pick queda pendiente para marcar a mano.
+    function statsCubiertas(equipo){
+      return (equipo.statistics||[]).some(s=>s.type!=='Yellow Cards' && s.type!=='Red Cards' && s.value!==null && s.value!==undefined);
+    }
+    // undefined = el equipo no trae ese tipo; null = sin dato; número = valor.
+    function valorStatEquipo(equipo, tipo){
+      let stat=(equipo.statistics||[]).find(s=>s.type===tipo);
+      if(!stat) return undefined;
+      if((stat.value===null || stat.value===undefined) && !statsCubiertas(equipo)) return null;
+      return valorStat(stat.value);
+    }
+
     function sumaStatAlcance(stats, tipo, alcance, homeId, awayId){
       if(tipo==='Cards') return valorTarjetasAlcance(stats, alcance, homeId, awayId);
       if(!stats || !stats.length) return null;
       if(alcance==='partido'){
-        let total=0, encontrado=false;
+        let total=0, encontrado=false, sinDato=false;
         stats.forEach(equipo=>{
-          let stat=(equipo.statistics||[]).find(s=>s.type===tipo);
-          if(stat){ encontrado=true; total+=valorStat(stat.value); }
+          let v=valorStatEquipo(equipo, tipo);
+          if(v===null) sinDato=true;
+          else if(v!==undefined){ encontrado=true; total+=v; }
         });
+        if(sinDato) return null;
         return encontrado?total:null;
       }
       let teamId=alcance==='local'?homeId:awayId;
       let equipo=stats.find(e=>e.team && e.team.id===teamId);
       if(!equipo) return null;
-      let stat=(equipo.statistics||[]).find(s=>s.type===tipo);
-      return stat?valorStat(stat.value):null;
+      let v=valorStatEquipo(equipo, tipo);
+      return v===undefined?null:v;
     }
 
     function valorEquipo(p, tipo, lado){
@@ -20861,6 +20885,23 @@
       u:{chip:"Unidades", kv:"UNIDADES", val:m=>m.u, txt:m=>tpaSigno(m.u)+" u", cls:m=>m.u>=0?"tpa-ok":"tpa-mal"},
       pct:{chip:"% acierto", kv:"ACIERTO", val:m=>m.pct, txt:m=>tpaPct(m.pct), cls:m=>tpaPctCls(m.pct)}
     };
+    // 25/12 (Daniel, opción A del lienzo): el ranking muestra siempre cuántas apuestas se
+    // contabilizaron en el período, ordene por lo que ordene.
+    // 25/12 (Daniel): texto fijo al pie de Picks y Ranking, tal cual lo escribió. Si cambia un
+    // criterio de carga o de cálculo (deportes, stake, fecha de inicio), actualizarlo acá.
+    function tpaNotaPie(){
+      return `<div class="tpa-rank-nota tpa-nota-pie tpa-nota-lista">
+        <ul>
+          <li>Solo publicamos picks ofrecidos por tipsters en sus canales públicos de Telegram. No incluimos picks de canales VIP o privados.</li>
+          <li>Deportes y ligas válidos: fútbol, fútbol americano (NFL y NCAA), básquet (NBA y NCAA), baseball (MLB) y tenis (ATP y WTA).</li>
+          <li>Sólo picks prepartido. No incluimos apuestas en vivo.</li>
+          <li>Si el tipster no sugiere un stake se asigna stake 1.</li>
+          <li>El relevamiento comenzó el 22/12/2026.</li>
+        </ul>
+        <p><b>¿Por qué sólo validamos Telegram?</b> La API de Telegram proporciona id de mensajes, lo cual permite identificar ediciones y eliminaciones.</p>
+      </div>`;
+    }
+    function tpaCantAp(n){ n=n||0; return `${n} apuesta${n===1?"":"s"}`; }
     function tpaOrden(v){ tipsterRankOrden=v; renderTipster(); }
     const TPA_PALETA=['#C9A227','#FF8A00','#E63946','#6FA8FF','#8B7CFF','#2EC4B6','#F15BB5','#7BD389'];
     function tpaColor(id){
@@ -21029,14 +21070,14 @@
         let resto=rk;
         if(rk.length>=3){
           let orden=[[rk[1],2,96],[rk[0],1,122],[rk[2],3,80]];
-          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
+          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="tpa-cant">${tpaCantAp(t.m.n)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
           resto=rk.slice(3);
         }
         html+=resto.map((t,i)=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">${rk.length>=3?i+4:i+1}</span>${tpaAv(t,34,false)}
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div></div>
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-cant izq">${tpaCantAp(t.m.n)}</div></div>
           <div class="tpa-kv"><span>${ord.kv}</span><b class="${ord.cls(t.m)}">${ord.txt(t.m)}</b></div></div>`).join("");
         html+=enEval.map(t=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">–</span>${tpaAv(t,34,false)}
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div></div>
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.nombre}</div><div class="tpa-cant izq">${tpaCantAp(t.m.n)}</div></div>
           <div class="tpa-kv"><span>${ord.kv}</span><b class="tpa-nd">—</b></div></div>`).join("");
         // Aclaraciones al pie (regla de Daniel, 23/12). 24/12: tienen que decir siempre qué entra y
         // qué no entra en el cálculo; si cambia un criterio de tpaStats/tpaMetricas, cambiar acá.
@@ -21045,9 +21086,7 @@
           u:`Ordenado por <b>Unidades</b>: lo ganado o perdido en unidades siguiendo sus picks con su stake.`,
           pct:`Ordenado por <b>% de acierto</b>: picks ganados sobre picks resueltos.`
         }[tipsterRankOrden];
-        html+=`<p class="tpa-rank-nota tpa-nota-pie">${explica}<br><br>
-          <b>Se cuentan:</b> los picks públicos de los tipsters, de fútbol, fútbol americano y básquet, de partidos desde el 22/12/2026 y ya resueltos (ganados o perdidos). Un pick sin stake cuenta como 1 unidad.<br>
-          <b>No se cuentan:</b> picks de canales VIP o privados, apuestas en vivo (LIVE), picks anulados y picks que todavía no se resolvieron.</p>`;
+        html+=`<p class="tpa-rank-nota tpa-nota-pie">${explica}</p>${tpaNotaPie()}`;
         cont.innerHTML=html;
         return;
       }
@@ -21081,8 +21120,7 @@
       // Aclaraciones siempre al pie (regla de Daniel, 23/12).
       // 24/12 (Daniel): el botón "+" de nuevo pick (buscaba equipos) se sacó; el administrador
       // publica un pick desde el final del registro de una apuesta (ver ofrecerPublicarComoPick).
-      html+=`<p class="tpa-rank-nota tpa-nota-pie">Solo publicamos picks públicos de los tipsters: no incluimos picks de canales VIP o privados.<br>
-        Picks de fútbol, fútbol americano (NFL y NCAA) y básquet (NBA y NCAA), siempre antes del partido: no incluimos apuestas en vivo (LIVE).</p>`;
+      html+=tpaNotaPie();
       // 22/12: los picks finalizados ya no se muestran (pedido de Daniel); siguen contando en
       // las estadísticas y el ranking.
       cont.innerHTML=html;
