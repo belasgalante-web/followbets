@@ -25,6 +25,36 @@ function crearStore() {
   return getStore(opciones);
 }
 
+// 25/12: la carga automática de tipsters guardó dos veces el mismo pick (AllSportsPicks,
+// Baish–Al Safa): una corrida lo tomó del mensaje con la foto y la siguiente, del mensaje con
+// el texto, así que el "origenTg" no coincidía. Desde ahora el servidor no deja guardar un
+// pick que ya existe para el mismo tipster con las mismas selecciones, venga de donde venga.
+function firmaPick(p) {
+  if (!p || !Array.isArray(p.legs) || !p.legs.length) return null;
+  const legs = p.legs.map(l => [
+    l.fixtureId, l.categoria, l.tipo, l.alcance, l.periodo, l.direccion, l.meta,
+    l.seleccion, l.handicap, l.jugadorId, l.label
+  ].map(v => (v === undefined || v === null ? "" : String(v).trim().toLowerCase())).join("|")).sort();
+  return String(p.tipster || "") + "#" + legs.join("~");
+}
+function mismoOrigen(a, b) {
+  return (a.origenTg && a.origenTg === b.origenTg) || (a.origenBot && a.origenBot === b.origenBot);
+}
+// Momento de creación que va en el id ("pick_<ms>_xxxx"); sirve para quedarse con el más viejo.
+function creadoMs(p) {
+  const m = /^pick_(\d+)_/.exec(p.id || "");
+  return m ? Number(m[1]) : Infinity;
+}
+async function leerTodos(store) {
+  const { blobs } = await store.list();
+  const picks = [];
+  for (const b of blobs) {
+    const data = await store.get(b.key, { type: "json" });
+    if (data) picks.push(data);
+  }
+  return picks;
+}
+
 exports.handler = async function (event) {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
@@ -34,11 +64,25 @@ exports.handler = async function (event) {
 
     // ---------- LECTURA (pública) ----------
     if (event.httpMethod === "GET" || params.action === "list") {
-      const { blobs } = await store.list();
-      const picks = [];
-      for (const b of blobs) {
-        const data = await store.get(b.key, { type: "json" });
-        if (data) picks.push(data);
+      let picks = await leerTodos(store);
+      // Si quedó algún pick de tipster externo repetido (mismo tipster y mismas selecciones),
+      // se queda el más viejo y los demás se borran. Los picks propios de Daniel no se tocan.
+      const vistos = new Map();
+      const sobrantes = [];
+      for (const p of [...picks].sort((a, b) => creadoMs(a) - creadoMs(b))) {
+        if (!String(p.tipster || "").startsWith("tg-")) continue;
+        const f = firmaPick(p);
+        if (!f) continue;
+        if (vistos.has(f)) sobrantes.push(p);
+        else vistos.set(f, p);
+      }
+      if (sobrantes.length) {
+        const ids = new Set(sobrantes.map(p => p.id));
+        picks = picks.filter(p => !ids.has(p.id));
+        for (const p of sobrantes) {
+          console.log("picks: borro duplicado", p.id, "de", p.tipster, "(queda", vistos.get(firmaPick(p)).id + ")");
+          await store.delete(p.id).catch(() => null);
+        }
       }
       picks.sort((a, b) => new Date(b.publicadoEn) - new Date(a.publicadoEn));
       return respond(200, { picks });
@@ -70,6 +114,11 @@ exports.handler = async function (event) {
         const pick = body.pick;
         const tieneLegs = pick && Array.isArray(pick.legs) && pick.legs.length;
         if (!pick || (!pick.fixtureId && !tieneLegs)) return respond(400, { error: "Datos de pick incompletos." });
+        if (String(pick.tipster || "").startsWith("tg-")) {
+          const firma = firmaPick(pick);
+          const existente = (await leerTodos(store)).find(p => mismoOrigen(p, pick) || (firma && firmaPick(p) === firma));
+          if (existente) return respond(200, { ok: true, duplicado: true, pick: existente });
+        }
         const id = "pick_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
         pick.id = id;
         pick.publicadoEn = pick.publicadoEn || new Date().toISOString();

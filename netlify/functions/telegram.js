@@ -107,14 +107,24 @@ exports.handler = async function (event) {
       await store.setJSON("seguidos", lista);
       return respond(200, { ok: true, seguidos: lista });
     }
-    if (action === "seguidos") return respond(200, { seguidos: (await store.get("seguidos", { type: "json" }).catch(() => null)) || [] });
+    if (action === "seguidos") {
+      const lista = (await store.get("seguidos", { type: "json" }).catch(() => null)) || [];
+      for (const c of lista) c.ultimo = await leerCursor(store, c);
+      return respond(200, { seguidos: lista });
+    }
+    // 25/12: el cursor de cada canal se guarda en su propia clave ("cursor:<id>"). Antes iba
+    // dentro de "seguidos", una sola lista para todos los canales: al marcar dos canales
+    // seguidos, el segundo "marcar" leía la lista vieja (Blobs tarda unos segundos en
+    // propagar) y pisaba el cursor del primero. Así AllSportsPicks volvió a mostrar mensajes
+    // ya leídos y la corrida siguiente cargó otra vez el pick de Baish–Al Safa.
     if (action === "marcar") {
       const lista = (await store.get("seguidos", { type: "json" }).catch(() => null)) || [];
       const c = lista.find(x => x.id === String(p.canal));
       if (!c) return respond(404, { error: "Ese canal no está en seguidos" });
-      c.ultimo = Math.max(c.ultimo || 0, Number(p.ultimo) || 0);
-      await store.setJSON("seguidos", lista);
-      return respond(200, { ok: true });
+      const previo = await leerCursor(store, c);
+      const nuevo = Math.max(previo, Number(p.ultimo) || 0);
+      if (nuevo > previo) await store.setJSON("cursor:" + c.id, { ultimo: nuevo, marcado: new Date().toISOString() });
+      return respond(200, { ok: true, ultimo: nuevo });
     }
     if (action === "pendientes") {
       let lista = (await store.get("seguidos", { type: "json" }).catch(() => null)) || [];
@@ -135,6 +145,7 @@ exports.handler = async function (event) {
           if (previo) ultimo = previo.id;
           else if (recientes.length) ultimo = recientes[recientes.length - 1].id - 1; // >100 hoy: desde el más viejo traído
           lista.push({ id: String(d.id), titulo: d.title, ultimo, sumado: new Date().toISOString() });
+          await store.delete("cursor:" + String(d.id)).catch(() => null); // por si es un canal que se había dejado
           nuevos.add(String(d.id));
           cambio = true;
         }
@@ -146,7 +157,8 @@ exports.handler = async function (event) {
       for (const c of lista) {
         const d = dialogos.find(x => String(x.id) === c.id);
         if (!d) { out.push({ id: c.id, titulo: c.titulo, error: "ya no estás unido" }); continue; }
-        const msgs = await client.getMessages(d.entity, { limit: nuevos.has(c.id) ? 100 : 40, minId: c.ultimo || 0 });
+        const desde = nuevos.has(c.id) ? (c.ultimo || 0) : await leerCursor(store, c);
+        const msgs = await client.getMessages(d.entity, { limit: nuevos.has(c.id) ? 100 : 40, minId: desde });
         out.push({ id: c.id, titulo: c.titulo, mensajes: msgs.reverse().map(m => ({ id: m.id, fecha: new Date(m.date * 1000).toISOString(), texto: m.message || "", foto: !!(m.media && (m.media.photo || (m.media.document && /image/.test(m.media.document.mimeType || "")))), grupo: m.groupedId ? String(m.groupedId) : null })) });
       }
       return respond(200, { canales: out });
@@ -178,6 +190,13 @@ exports.handler = async function (event) {
     if (client) { try { await client.disconnect(); } catch (e) {} try { await client.destroy(); } catch (e) {} }
   }
 };
+
+// Cursor de un canal: el mayor entre el de su clave propia y el que quedó en "seguidos"
+// (los canales marcados antes del 25/12 solo tienen este último).
+async function leerCursor(store, c) {
+  const propio = await store.get("cursor:" + c.id, { type: "json" }).catch(() => null);
+  return Math.max(Number(c.ultimo) || 0, Number(propio && propio.ultimo) || 0);
+}
 
 function nuevoCliente(apiId, apiHash, sesion) {
   const c = new TelegramClient(new StringSession(sesion || ""), Number(apiId), apiHash, { connectionRetries: 2, useWSS: false });
