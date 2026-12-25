@@ -128,16 +128,19 @@ comportamiento de producción.
   Pestaña H2H en la ficha del jugador (24/12/2026, `tenisH2HCargar`/`tenisH2HRender`): `tenis?action=rivales&id=` trae todos
   sus partidos del historial; la app los agrupa por rival (récord, racha actual, cruces al tocar) y suma los recién
   terminados de `action=equipo`. Orden: más enfrentamientos primero, empate por cruce más reciente.
-- NFL por ESPN (25/12/2026): todo pedido de fútbol americano pasa por `pedirAmericano(ruta, headers)` de
-  `lib/nfl-fuente.js`, que recibe la ruta de la API paga y contesta con su misma forma: NFL desde ESPN (traducida en
-  `lib/nfl-espn.js`), NCAA desde la API paga. Nunca llamar directo a api-sports desde otro archivo. Volver atrás:
-  `FUENTE_NFL = "api"` (la API paga quedó apagada para NFL, no borrada, por decisión de Daniel).
-  Ids: partidos y jugadores conservan el de siempre con las tablas `ids-partidos` e `ids-jugadores` del blob `nfl-espn`
-  (las arma `nfl-ids-armar-background`, que solo agrega y deja un informe); los nuevos usan el de ESPN (partidos ≥ 1e8,
-  jugadores 1e9 + id). No borrar ese blob: se perdería el enlace con historial, favoritos y apuestas.
-  ESPN no acepta rangos de fechas: el calendario se pide por semana (`cal3:{temporada}`, 6 h). La temporada es la del
-  año en que arranca hasta julio (`temporadaVigente`). Los fumbles forzados salen del relato de las jugadas.
-  La API paga marcaba sin estado los partidos con alargue y por eso no entraban al historial; con ESPN entran.
+- Fútbol americano por ESPN (25/12/2026): todo pedido pasa por `pedirAmericano(ruta, headers)` de
+  `lib/nfl-fuente.js`, que recibe la ruta de la API paga y contesta con su misma forma, traducida de ESPN en
+  `lib/nfl-espn.js` (NFL y NCAA). Nunca llamar directo a api-sports desde otro archivo. Volver atrás: `FUENTE_NFL` o
+  `FUENTE_NCAA` = "api" (la API paga quedó apagada, no borrada, por decisión de Daniel; solo se usa si ESPN no contesta
+  la lista del día o para partidos viejos de Division II/III).
+  Ids: partidos, equipos y jugadores conservan el de siempre con las tablas `ids-*` del blob `nfl-espn`. Las arman
+  `nfl-ids-armar-background` y `ncaa-ids-armar-background` (?planteles=1), que solo agregan y dejan un informe. Los nuevos
+  usan el de ESPN: NFL partidos ≥ 1e8 y jugadores 1e9 + id; NCAA partidos 1e9 + id, jugadores 2e9 + id, equipos 1e6 + id.
+  No borrar esas tablas: se perdería el enlace con historial, favoritos y apuestas.
+  ESPN no acepta rangos de fechas: el calendario de NFL se pide por semana (`cal3:{temporada}`, 6 h) y el de NCAA por
+  equipo (`ncaa-eq1:{equipo}:{temporada}`). La temporada es la del año en que arranca hasta julio (`temporadaVigente`).
+  Los fumbles forzados salen del relato. NCAA: solo Division I (FBS y FCS); no tiene historial de jugadores ni Predictor.
+  Los 49 partidos de NFL con alargue de 2022 a 2024 se cargaron a mano el 25/12/2026 y se recalculó el Elo.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara
