@@ -15666,7 +15666,8 @@
       let cont=document.getElementById("equipoContenido");
       cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Cargando…</p>`;
       let liga=equipoActual.ligaId;
-      let temporada=new Date().getFullYear();
+      // hasta julio sigue siendo la temporada que arrancó el año anterior (si no, en enero salía vacía)
+      let hoy=new Date(), temporada=hoy.getMonth()>=7 ? hoy.getFullYear() : hoy.getFullYear()-1;
       try{
         let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=standings-americano&league=${liga}&season=${temporada}&_=${Date.now()}`,{cache:"no-store"});
         let data=await resp.json();
