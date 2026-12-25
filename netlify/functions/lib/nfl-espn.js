@@ -20,9 +20,23 @@ const LIGA = { id: 1, name: "NFL", logo: `${MEDIA}/leagues/1.png`, country: { na
 // Partidos y jugadores conservan el id de siempre cuando lo tienen (ids = {p:{espn:id}, j:{espn:id}}).
 // Los nuevos usan el de ESPN: los partidos tal cual (>= 1e8) y los jugadores sumando 1e9.
 const BASE_PARTIDO = 1e8, BASE_JUGADOR = 1e9;
-const idPartido = (espn, ids) => (ids.p || {})[espn] || Number(espn);
-const idJugador = (espn, ids) => (ids.j || {})[espn] || BASE_JUGADOR + Number(espn);
-const fotoJugador = id => id >= BASE_JUGADOR ? `https://a.espncdn.com/i/headshots/nfl/players/full/${id - BASE_JUGADOR}.png` : `${MEDIA}/players/${id}.png`;
+// NCAA (ids.ncaa): mismos números de ESPN que NFL, así que los nuevos llevan otra base. Sus equipos salen
+// de la tabla ids.e = {espn: [id, nombre, división]}; uno fuera de la tabla usa 1e6 + el de ESPN.
+const BASE_PARTIDO_NCAA = 1e9, BASE_JUGADOR_NCAA = 2e9, BASE_EQUIPO_NCAA = 1e6;
+const idPartido = (espn, ids) => (ids.p || {})[espn] || Number(espn) + (ids.ncaa ? BASE_PARTIDO_NCAA : 0);
+const idJugador = (espn, ids) => (ids.j || {})[espn] || (ids.ncaa ? BASE_JUGADOR_NCAA : BASE_JUGADOR) + Number(espn);
+const fotoJugador = id => id >= BASE_JUGADOR_NCAA ? `https://a.espncdn.com/i/headshots/college-football/players/full/${id - BASE_JUGADOR_NCAA}.png`
+  : id >= BASE_JUGADOR ? `https://a.espncdn.com/i/headshots/nfl/players/full/${id - BASE_JUGADOR}.png` : `${MEDIA}/players/${id}.png`;
+const LIGA_NCAA = { ...LIGA, id: 2, name: "NCAA", logo: `${MEDIA}/leagues/2.png` };
+function equipoDe(t, ids) {
+  if (!t || !t.id) return null;
+  if (!ids || !ids.ncaa) return equipo(t.id);
+  const x = (ids.e || {})[t.id];
+  if (x) return { id: x[0], name: x[1], logo: `${MEDIA}/teams/${x[0]}.png` };
+  if (Number(t.id) <= 0) return null; // "por definirse"
+  return { id: BASE_EQUIPO_NCAA + Number(t.id), name: t.location || t.displayName || "", logo: `https://a.espncdn.com/i/teamlogos/ncaa/500/${t.id}.png` };
+}
+const DIVISION = { FBS: "FBS (Division I-A)", FCS: "FCS (Division I-AA)" };
 
 const num = v => (v === null || v === undefined || v === "" || isNaN(Number(v))) ? null : Number(v);
 const CUARTOS = ["First", "Second", "Third", "Fourth"];
@@ -46,7 +60,8 @@ function partido(x, ids) {
   const c = x.competitions && x.competitions[0];
   if (!c) return null;
   const lado = l => (c.competitors || []).find(k => k.homeAway === l) || {};
-  const H = lado("home"), A = lado("away"), eh = equipo(H.team ? H.team.id : H.id), ea = equipo(A.team ? A.team.id : A.id);
+  const inv = !!(ids.inv && ids.inv[x.id]); // cancha neutral: la localía que ya tenían las apuestas
+  const H = lado(inv ? "away" : "home"), A = lado(inv ? "home" : "away"), eh = equipoDe(H.team || H, ids), ea = equipoDe(A.team || A, ids);
   if (!eh || !ea) return null;
   const st = estado(c.status || x.status), ts = Math.floor(Date.parse(c.date || x.date) / 1000), iso = new Date(ts * 1000).toISOString();
   const tipo = Number((x.season && x.season.type) || (x.seasonType && x.seasonType.type)) || 2, sem = Number(x.week && typeof x.week === "object" ? x.week.number : x.week) || null;
@@ -60,33 +75,33 @@ function partido(x, ids) {
   const v = c.venue || {}, sh = marcador(H), sa = marcador(A);
   if (st.short === "FT" && (sh.overtime !== null || sa.overtime !== null)) { st.short = "AOT"; st.long = "After Over Time"; }
   return {
-    game: { id: idPartido(x.id, ids), stage: ETAPAS[tipo] || "Regular Season", week: tipo === 3 ? (RONDAS[sem] || `Week ${sem}`) : tipo === 1 ? (sem === 1 ? "Hall of Fame Weekend" : `Week ${sem - 1}`) : sem ? `Week ${sem}` : null,
+    game: { id: idPartido(x.id, ids), stage: ids.ncaa ? DIVISION[[H, A].some(t => ((ids.e || {})[(t.team || t).id] || [])[2] === "FBS") ? "FBS" : "FCS"] : ETAPAS[tipo] || "Regular Season", week: ids.ncaa ? (tipo === 3 ? "Bowls" : `Week ${sem}`) : tipo === 3 ? (RONDAS[sem] || `Week ${sem}`) : tipo === 1 ? (sem === 1 ? "Hall of Fame Weekend" : `Week ${sem - 1}`) : sem ? `Week ${sem}` : null,
       date: { timezone: "UTC", date: iso.slice(0, 10), time: iso.slice(11, 16), timestamp: ts },
       venue: { name: v.fullName || null, city: (v.address && v.address.city) || null }, status: st },
-    league: { ...LIGA, season: String(x.season ? x.season.year : new Date(ts * 1000).getUTCFullYear()) },
+    league: { ...(ids.ncaa ? LIGA_NCAA : LIGA), season: String(x.season ? x.season.year : new Date(ts * 1000).getUTCFullYear()) },
     teams: { home: eh, away: ea }, scores: { home: sh, away: sa }
   };
 }
 
 // Jugadas de anotación. El jugador no trae id: la app lo saca del texto.
-function eventos(s) {
+function eventos(s, ids = {}) {
   return (s.scoringPlays || []).map(p => {
     const q = (p.period && p.period.number) || 0, txt = String(p.text || "").trim();
     const m = txt.match(/^(.+?)\s+\d+\s*Yd/i);
-    return { quarter: q > 4 ? "Overtime" : CUARTOS[q - 1] || null, minute: (p.clock && p.clock.displayValue) || null, team: equipo(p.team && p.team.id),
+    return { quarter: q > 4 ? "Overtime" : CUARTOS[q - 1] || null, minute: (p.clock && p.clock.displayValue) || null, team: equipoDe(p.team, ids),
       player: { id: null, name: m ? m[1] : null, image: null }, type: (p.scoringType && p.scoringType.abbreviation) || (p.type && p.type.abbreviation) || null,
-      comment: txt, score: { home: num(p.homeScore), away: num(p.awayScore) } };
+      comment: txt, score: ids.inv && s.header && ids.inv[s.header.id] ? { home: num(p.awayScore), away: num(p.homeScore) } : { home: num(p.homeScore), away: num(p.awayScore) } };
   }).filter(e => e.team);
 }
 
-function estadisticasEquipos(s, juego) {
-  const lista = ((s.boxscore && s.boxscore.teams) || []).filter(t => equipo(t.team.id) && (t.statistics || []).length);
+function estadisticasEquipos(s, juego, ids) {
+  const lista = ((s.boxscore && s.boxscore.teams) || []).filter(t => equipoDe(t.team, ids) && (t.statistics || []).length);
   if (lista.length < 2) return [];
   const leer = t => Object.fromEntries(t.statistics.map(x => [x.name, x.displayValue]));
   const valores = lista.map(leer);
   if (valores.every(v => v.totalYards === undefined)) return []; // antes de empezar trae promedios de temporada
   return lista.map((t, i) => {
-    const v = valores[i], r = valores[1 - i], eq = equipo(t.team.id), n = k => num(v[k]) || 0;
+    const v = valores[i], r = valores[1 - i], eq = equipoDe(t.team, ids), n = k => num(v[k]) || 0;
     const local = juego && juego.teams.home.id === eq.id;
     return { team: eq, statistics: {
       first_downs: { total: n("firstDowns"), passing: n("firstDownsPassing"), rushing: n("firstDownsRushing"), from_penalties: n("firstDownsPenalty"), third_down_efficiency: v.thirdDownEff || null, fourth_down_efficiency: v.fourthDownEff || null },
@@ -129,8 +144,8 @@ function fumblesForzados(s) {
 }
 function estadisticasJugadores(s, ids) {
   const ff = fumblesForzados(s);
-  return ((s.boxscore && s.boxscore.players) || []).filter(t => equipo(t.team.id)).map(t => ({
-    team: equipo(t.team.id),
+  return ((s.boxscore && s.boxscore.players) || []).filter(t => equipoDe(t.team, ids)).map(t => ({
+    team: equipoDe(t.team, ids),
     groups: (t.statistics || []).filter(g => GRUPOS[g.name] && (g.athletes || []).length).map(g => {
       const [name, campos] = GRUPOS[g.name];
       return { name, players: g.athletes.map(a => {
@@ -142,15 +157,18 @@ function estadisticasJugadores(s, ids) {
   })).filter(t => t.groups.length);
 }
 
-function posiciones(d, temporada) {
+function posiciones(d, temporada, ids = {}) {
   const out = [];
-  ((d && d.children) || []).forEach(conf => (conf.children || []).forEach(div => ((div.standings && div.standings.entries) || []).map(e => {
-    const v = Object.fromEntries((e.stats || []).map(x => [x.name, x])), n = k => v[k] ? Number(v[k].value) : 0;
-    return { e, n, racha: v.streak && v.streak.displayValue };
-  }).sort((a, b) => a.n("gamesBehind") - b.n("gamesBehind") || b.n("winPercent") - a.n("winPercent") || (a.n("playoffSeed") || 99) - (b.n("playoffSeed") || 99)).forEach(({ e, n, racha }, i) => {
-    const team = equipo(e.team.id);
-    if (team) out.push({ league: { ...LIGA, season: Number(temporada) }, conference: conf.name, division: div.name, position: i + 1, team, won: n("wins"), lost: n("losses"), ties: n("ties"),
-      points: { for: n("pointsFor"), against: n("pointsAgainst"), difference: n("pointsFor") - n("pointsAgainst") }, streak: racha || null });
+  ((d && d.children) || []).forEach(conf => (conf.children && conf.children.length ? conf.children : [conf]).forEach(div => ((div.standings && div.standings.entries) || []).map(e => {
+    const v = Object.fromEntries((e.stats || []).map(x => [x.type, x])), n = k => v[k] ? Number(v[k].value) || 0 : 0;
+    // NCAA no trae derrotas sueltas: salen del récord ("11-3").
+    const rec = v.total ? String(v.total.displayValue || v.total.summary || "").split("-").map(Number) : [];
+    return { e, n, racha: v.streak && v.streak.displayValue, perdidos: v.losses ? n("losses") : rec[1] || 0, empates: v.ties ? n("ties") : rec[2] || 0 };
+  }).sort((a, b) => ids.ncaa ? (a.n("playoffseed") || 99) - (b.n("playoffseed") || 99)
+    : a.n("gamesbehind") - b.n("gamesbehind") || b.n("winpercent") - a.n("winpercent") || (a.n("playoffseed") || 99) - (b.n("playoffseed") || 99)).forEach(({ e, n, racha, perdidos, empates }, i) => {
+    const team = equipoDe(e.team, ids);
+    if (team) out.push({ league: { ...(ids.ncaa ? LIGA_NCAA : LIGA), season: Number(temporada) }, conference: ids.ncaa ? div.name.replace(/ Conference$/, "") : conf.name, division: ids.ncaa ? "Main" : div.name, position: i + 1, team, won: n("wins"), lost: perdidos, ties: empates,
+      points: { for: n("pointsfor"), against: n("pointsagainst"), difference: n("pointsfor") - n("pointsagainst") }, streak: racha || null });
   })));
   return out;
 }
@@ -165,4 +183,4 @@ function plantel(d, ids) {
   }));
 }
 
-module.exports = { EQUIPOS, ESPN_DE_EQUIPO, BASE_PARTIDO, BASE_JUGADOR, equipo, partido, eventos, estadisticasEquipos, estadisticasJugadores, posiciones, plantel, fotoJugador };
+module.exports = { EQUIPOS, ESPN_DE_EQUIPO, BASE_PARTIDO, BASE_JUGADOR, BASE_PARTIDO_NCAA, BASE_JUGADOR_NCAA, BASE_EQUIPO_NCAA, equipoDe, equipo, partido, eventos, estadisticasEquipos, estadisticasJugadores, posiciones, plantel, fotoJugador };
