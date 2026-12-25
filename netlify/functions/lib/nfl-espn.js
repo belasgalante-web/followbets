@@ -1,0 +1,154 @@
+// Traduce ESPN a la MISMA forma que devuelve la API paga de fútbol americano, para que el resto
+// de la app no cambie. Sin red: se puede probar solo. Quien pide los datos es lib/nfl-fuente.js.
+
+// ESPN -> id de equipo que ya usa la app (favoritos, historial y apuestas guardan este id).
+const EQUIPOS = {
+  22: [11, "Arizona Cardinals"], 1: [8, "Atlanta Falcons"], 33: [5, "Baltimore Ravens"], 2: [20, "Buffalo Bills"],
+  29: [19, "Carolina Panthers"], 3: [16, "Chicago Bears"], 4: [10, "Cincinnati Bengals"], 5: [9, "Cleveland Browns"],
+  6: [29, "Dallas Cowboys"], 7: [28, "Denver Broncos"], 8: [7, "Detroit Lions"], 9: [15, "Green Bay Packers"],
+  34: [26, "Houston Texans"], 11: [21, "Indianapolis Colts"], 30: [2, "Jacksonville Jaguars"], 12: [17, "Kansas City Chiefs"],
+  13: [1, "Las Vegas Raiders"], 24: [30, "Los Angeles Chargers"], 14: [31, "Los Angeles Rams"], 15: [25, "Miami Dolphins"],
+  16: [32, "Minnesota Vikings"], 17: [3, "New England Patriots"], 18: [27, "New Orleans Saints"], 19: [4, "New York Giants"],
+  20: [13, "New York Jets"], 21: [12, "Philadelphia Eagles"], 23: [22, "Pittsburgh Steelers"], 25: [14, "San Francisco 49ers"],
+  26: [23, "Seattle Seahawks"], 27: [24, "Tampa Bay Buccaneers"], 10: [6, "Tennessee Titans"], 28: [18, "Washington Commanders"]
+};
+const ESPN_DE_EQUIPO = Object.fromEntries(Object.entries(EQUIPOS).map(([e, [a]]) => [a, Number(e)]));
+const MEDIA = "https://media.api-sports.io/american-football";
+const equipo = idEspn => { const x = EQUIPOS[idEspn]; return x ? { id: x[0], name: x[1], logo: `${MEDIA}/teams/${x[0]}.png` } : null; };
+const LIGA = { id: 1, name: "NFL", logo: `${MEDIA}/leagues/1.png`, country: { name: "USA", code: "US", flag: "https://media.api-sports.io/flags/us.svg" } };
+
+// Partidos y jugadores conservan el id de siempre cuando lo tienen (ids = {p:{espn:id}, j:{espn:id}}).
+// Los nuevos usan el de ESPN: los partidos tal cual (>= 1e8) y los jugadores sumando 1e9.
+const BASE_PARTIDO = 1e8, BASE_JUGADOR = 1e9;
+const idPartido = (espn, ids) => (ids.p || {})[espn] || Number(espn);
+const idJugador = (espn, ids) => (ids.j || {})[espn] || BASE_JUGADOR + Number(espn);
+const fotoJugador = id => id >= BASE_JUGADOR ? `https://a.espncdn.com/i/headshots/nfl/players/full/${id - BASE_JUGADOR}.png` : `${MEDIA}/players/${id}.png`;
+
+const num = v => (v === null || v === undefined || v === "" || isNaN(Number(v))) ? null : Number(v);
+const CUARTOS = ["First", "Second", "Third", "Fourth"];
+
+function estado(st, periodo, reloj) {
+  const t = (st && st.type) || {}, q = periodo || (st && st.period) || 0, timer = reloj || (st && st.displayClock) || null;
+  if (/POSTPONED/.test(t.name)) return { short: "PST", long: "Postponed", timer: null };
+  if (/CANCELED|FORFEIT/.test(t.name)) return { short: "CANC", long: "Cancelled", timer: null };
+  if (t.state === "pre" || !t.state) return { short: "NS", long: "Not Started", timer: null };
+  if (t.state === "post") return q > 4 || /OT/.test(t.detail || "") ? { short: "AOT", long: "After Over Time", timer: null } : { short: "FT", long: "Finished", timer: null };
+  if (t.name === "STATUS_HALFTIME") return { short: "HT", long: "Halftime", timer: null };
+  return q > 4 ? { short: "OT", long: "Overtime", timer } : { short: `Q${q || 1}`, long: `${CUARTOS[(q || 1) - 1]} Quarter`, timer };
+}
+
+// Playoffs: ESPN numera 1 a 5 (el 4 es el Pro Bowl, que no entra porque no juegan equipos de la liga).
+const RONDAS = { 1: "Wild Card", 2: "Divisional Round", 3: "Conference Championships", 5: "Super Bowl" };
+const ETAPAS = { 1: "Pre Season", 2: "Regular Season", 3: "Post Season" };
+
+// x: evento de scoreboard, o el header del summary (con season, week y competitions). null si no es NFL.
+function partido(x, ids) {
+  const c = x.competitions && x.competitions[0];
+  if (!c) return null;
+  const lado = l => (c.competitors || []).find(k => k.homeAway === l) || {};
+  const H = lado("home"), A = lado("away"), eh = equipo(H.team ? H.team.id : H.id), ea = equipo(A.team ? A.team.id : A.id);
+  if (!eh || !ea) return null;
+  const st = estado(c.status || x.status), ts = Math.floor(Date.parse(c.date || x.date) / 1000), iso = new Date(ts * 1000).toISOString();
+  const tipo = Number((x.season && x.season.type) || (x.seasonType && x.seasonType.type)) || 2, sem = Number(x.week && typeof x.week === "object" ? x.week.number : x.week) || null;
+  const jugado = !["NS", "PST", "CANC"].includes(st.short);
+  const marcador = t => {
+    const l = (t.linescores || []).map(q => num(q.displayValue !== undefined ? q.displayValue : q.value)), ot = l.slice(4);
+    const q = i => jugado && l[i] !== undefined ? l[i] : null;
+    const s = t.score && typeof t.score === "object" ? t.score.displayValue : t.score;
+    return { quarter_1: q(0), quarter_2: q(1), quarter_3: q(2), quarter_4: q(3), overtime: jugado && ot.length ? ot.reduce((a, b) => a + (b || 0), 0) : null, total: jugado ? num(s) : null };
+  };
+  const v = c.venue || {}, sh = marcador(H), sa = marcador(A);
+  if (st.short === "FT" && (sh.overtime !== null || sa.overtime !== null)) { st.short = "AOT"; st.long = "After Over Time"; }
+  return {
+    game: { id: idPartido(x.id, ids), stage: ETAPAS[tipo] || "Regular Season", week: tipo === 3 ? (RONDAS[sem] || `Week ${sem}`) : sem ? `Week ${sem}` : null,
+      date: { timezone: "UTC", date: iso.slice(0, 10), time: iso.slice(11, 16), timestamp: ts },
+      venue: { name: v.fullName || null, city: (v.address && v.address.city) || null }, status: st },
+    league: { ...LIGA, season: String(x.season ? x.season.year : new Date(ts * 1000).getUTCFullYear()) },
+    teams: { home: eh, away: ea }, scores: { home: sh, away: sa }
+  };
+}
+
+// Jugadas de anotación. El jugador no trae id: la app lo saca del texto.
+function eventos(s) {
+  return (s.scoringPlays || []).map(p => {
+    const q = (p.period && p.period.number) || 0, txt = String(p.text || "").trim();
+    const m = txt.match(/^(.+?)\s+\d+\s*Yd/i);
+    return { quarter: q > 4 ? "Overtime" : CUARTOS[q - 1] || null, minute: (p.clock && p.clock.displayValue) || null, team: equipo(p.team && p.team.id),
+      player: { id: null, name: m ? m[1] : null, image: null }, type: (p.scoringType && p.scoringType.abbreviation) || (p.type && p.type.abbreviation) || null,
+      comment: txt, score: { home: num(p.homeScore), away: num(p.awayScore) } };
+  }).filter(e => e.team);
+}
+
+function estadisticasEquipos(s, juego) {
+  const lista = ((s.boxscore && s.boxscore.teams) || []).filter(t => equipo(t.team.id) && (t.statistics || []).length);
+  if (lista.length < 2) return [];
+  const leer = t => Object.fromEntries(t.statistics.map(x => [x.name, x.displayValue]));
+  const valores = lista.map(leer);
+  if (valores.every(v => v.totalYards === undefined)) return []; // antes de empezar trae promedios de temporada
+  return lista.map((t, i) => {
+    const v = valores[i], r = valores[1 - i], eq = equipo(t.team.id), n = k => num(v[k]) || 0;
+    const local = juego && juego.teams.home.id === eq.id;
+    return { team: eq, statistics: {
+      first_downs: { total: n("firstDowns"), passing: n("firstDownsPassing"), rushing: n("firstDownsRushing"), from_penalties: n("firstDownsPenalty"), third_down_efficiency: v.thirdDownEff || null, fourth_down_efficiency: v.fourthDownEff || null },
+      plays: { total: n("totalOffensivePlays") }, yards: { total: n("totalYards"), yards_per_play: v.yardsPerPlay || null, total_drives: v.totalDrives || null },
+      passing: { total: n("netPassingYards"), comp_att: v.completionAttempts || null, yards_per_pass: v.yardsPerPass || null, interceptions_thrown: n("interceptions"), sacks_yards_lost: v.sacksYardsLost || null },
+      rushings: { total: n("rushingYards"), attempts: n("rushingAttempts"), yards_per_rush: v.yardsPerRushAttempt || null },
+      red_zone: { made_att: v.redZoneAttempts || null }, penalties: { total: v.totalPenaltiesYards || null },
+      turnovers: { total: n("turnovers"), lost_fumbles: n("fumblesLost"), interceptions: n("interceptions") }, posession: { total: v.possessionTime || null },
+      interceptions: { total: num(r.interceptions) || 0 }, fumbles_recovered: { total: num(r.fumblesLost) || 0 }, sacks: { total: parseInt(r.sacksYardsLost, 10) || 0 },
+      int_touchdowns: { total: n("defensiveTouchdowns") }, points_against: { total: juego ? juego.scores[local ? "away" : "home"].total : null }
+    } };
+  });
+}
+
+// grupo de ESPN -> [nombre de grupo, [[campo de siempre, clave de ESPN]...]]
+const GRUPOS = {
+  passing: ["Passing", [["comp att", "completions/passingAttempts"], ["yards", "passingYards"], ["average", "yardsPerPassAttempt"], ["passing touch downs", "passingTouchdowns"], ["interceptions", "interceptions"], ["sacks", "sacks-sackYardsLost"], ["rating", "adjQBR"]]],
+  rushing: ["Rushing", [["total rushes", "rushingAttempts"], ["yards", "rushingYards"], ["average", "yardsPerRushAttempt"], ["rushing touch downs", "rushingTouchdowns"], ["longest rush", "longRushing"]]],
+  receiving: ["Receiving", [["targets", "receivingTargets"], ["total receptions", "receptions"], ["yards", "receivingYards"], ["average", "yardsPerReception"], ["receiving touch downs", "receivingTouchdowns"], ["longest reception", "longReception"]]],
+  fumbles: ["Fumbles", [["total", "fumbles"], ["lost", "fumblesLost"], ["rec", "fumblesRecovered"]]],
+  defensive: ["Defensive", [["tackles", "totalTackles"], ["unassisted tackles", "soloTackles"], ["sacks", "sacks"], ["tfl", "tacklesForLoss"], ["passes defended", "passesDefended"], ["qb hts", "QBHits"], ["interceptions for touch downs", "defensiveTouchdowns"]]],
+  interceptions: ["Interceptions", [["total interceptions", "interceptions"], ["yards", "interceptionYards"], ["intercepted touch downs", "interceptionTouchdowns"]]],
+  kickReturns: ["Kick_returns", [["total", "kickReturns"], ["yards", "kickReturnYards"], ["average", "yardsPerKickReturn"], ["lg", "longKickReturn"], ["td", "kickReturnTouchdowns"]]],
+  puntReturns: ["Punt_returns", [["total", "puntReturns"], ["yards", "puntReturnYards"], ["average", "yardsPerPuntReturn"], ["lg", "longPuntReturn"], ["td", "puntReturnTouchdowns"]]],
+  kicking: ["Kicking", [["field goals", "fieldGoalsMade/fieldGoalAttempts"], ["pct", "fieldGoalPct"], ["long", "longFieldGoalMade"], ["extra point", "extraPointsMade/extraPointAttempts"], ["points", "totalKickingPoints"]]],
+  punting: ["Punting", [["total", "punts"], ["yards", "puntYards"], ["average", "grossAvgPuntYards"], ["touchbacks", "touchbacks"], ["in20", "puntsInside20"], ["lg", "longPunt"]]]
+};
+function estadisticasJugadores(s, ids) {
+  return ((s.boxscore && s.boxscore.players) || []).filter(t => equipo(t.team.id)).map(t => ({
+    team: equipo(t.team.id),
+    groups: (t.statistics || []).filter(g => GRUPOS[g.name] && (g.athletes || []).length).map(g => {
+      const [name, campos] = GRUPOS[g.name];
+      return { name, players: g.athletes.map(a => {
+        const id = idJugador(a.athlete.id, ids);
+        return { player: { id, name: a.athlete.displayName, image: fotoJugador(id) },
+          statistics: campos.map(([n, k]) => { const i = g.keys.indexOf(k), v = i < 0 ? null : a.stats[i]; return { name: n, value: v === undefined || v === "--" || v === "" ? null : v }; }) };
+      }) };
+    })
+  })).filter(t => t.groups.length);
+}
+
+function posiciones(d, temporada) {
+  const out = [];
+  ((d && d.children) || []).forEach(conf => (conf.children || []).forEach(div => ((div.standings && div.standings.entries) || []).map(e => {
+    const v = Object.fromEntries((e.stats || []).map(x => [x.name, x])), n = k => v[k] ? Number(v[k].value) : 0;
+    return { e, n, racha: v.streak && v.streak.displayValue };
+  }).sort((a, b) => a.n("gamesBehind") - b.n("gamesBehind") || b.n("winPercent") - a.n("winPercent") || (a.n("playoffSeed") || 99) - (b.n("playoffSeed") || 99)).forEach(({ e, n, racha }, i) => {
+    const team = equipo(e.team.id);
+    if (team) out.push({ league: { ...LIGA, season: Number(temporada) }, conference: conf.name, division: div.name, position: i + 1, team, won: n("wins"), lost: n("losses"), ties: n("ties"),
+      points: { for: n("pointsFor"), against: n("pointsAgainst"), difference: n("pointsFor") - n("pointsAgainst") }, streak: racha || null });
+  })));
+  return out;
+}
+
+const GRUPO_PLANTEL = { offense: "Offense", defense: "Defense", specialTeam: "Special Teams", injuredReserveOrOut: "Injured Reserve Or O", practiceSquad: "Practice Squad" };
+function plantel(d, ids) {
+  return ((d && d.athletes) || []).flatMap(g => (g.items || []).map(a => {
+    const id = idJugador(a.id, ids);
+    return { id, name: a.displayName, age: a.age || null, height: a.displayHeight || null, weight: a.displayWeight || null, college: (a.college && a.college.name) || null,
+      group: GRUPO_PLANTEL[g.position] || null, position: (a.position && a.position.abbreviation) || null, number: num(a.jersey), salary: null,
+      experience: a.experience && a.experience.years !== undefined ? a.experience.years : null, image: fotoJugador(id) };
+  }));
+}
+
+module.exports = { EQUIPOS, ESPN_DE_EQUIPO, BASE_PARTIDO, BASE_JUGADOR, equipo, partido, eventos, estadisticasEquipos, estadisticasJugadores, posiciones, plantel, fotoJugador };
