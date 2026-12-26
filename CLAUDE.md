@@ -171,8 +171,15 @@ comportamiento de producción.
 - Base propia de NCAA fútbol americano (25/12/2026, pedido de Daniel): store `ncaa-historico`, partidos terminados de
   Division I desde la temporada 2023 (Daniel: más atrás no suma, los planteles universitarios cambian mucho), todo de
   ESPN con 1 pedido (summary) por partido. Mismo esquema que `nfl-historico` pero liviano (sin índices por jugador ni
-  buscador: `guardarLotePartidosNFL(store, lista, {liviano:true})`). Posición de cada jugador en `pos-eq:{equipo}:{temporada}`
-  (plantel de ESPN). La carga la hace `ncaa-historico-background` (la dispara `ncaa-historico`, cada 15 min): sigue
-  temporada por temporada y, completa, suma una vez por hora los partidos nuevos de la vigente.
+  buscador). Posición de cada jugador en `pos-eq:{equipo}:{temporada}` (plantel de ESPN). La carga la hace
+  `ncaa-historico-background` (la dispara `ncaa-historico`, cada 15 min): sigue temporada por temporada y, completa,
+  suma una vez por hora los partidos nuevos de la vigente. Los índices `equipo:`/`liga-temporada:` se llevan en memoria
+  y se escriben al final de cada temporada: releerlos después de cada lote perdía partidos (Blobs devuelve la versión
+  vieja un rato). `?reindexar=1` los rearma desde los `partido:`; `?reiniciar=1` revisa de nuevo todas las temporadas.
+  Primera carga completa el 25/12/2026: 6.614 partidos (unos 1.600-1.700 por temporada, FBS y FCS).
 - Pestaña Jugadores de NFL y NCAA (25/12/2026, opción A): `football?action=americano-jugadores&home=&away=&liga=1|2`
-  lee la base de cada liga (guardado 2 h en `cache-jugadores:`). La vieja `nfl-matchup-jugadores` queda sin uso.
+  lee la base de cada liga (guardado 2 h en `cache-jugadores:`; `&fresco=1` lo recalcula). Frontend `nflRenderJugadores`
+  (formato de NBA + gráfico azul de la defensa rival). El orden del puesto (WR2, TE1) sale del uso en los últimos 6
+  partidos del equipo; en la defensa se toma, en cada partido del rival, al jugador de ese puesto que quedó en el mismo
+  lugar en el mercado elegido. Sin posición conocida se deduce de lo que hizo (no distingue WR de TE). La vieja
+  `nfl-matchup-jugadores` queda sin uso.
