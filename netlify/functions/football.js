@@ -7,10 +7,46 @@ const { getStore, connectLambda } = require("@netlify/blobs");
 const { resolverClave, extraerNombreCompleto, esIdValido } = require("./lib/arbitros-comun");
 const MAPEO_ARBITROS = require("./lib/arbitros-mapeo");
 const { LIGAS_OBJETIVO } = require("./lib/partidos-comun");
-const { pedirAmericano, temporadaVigente } = require("./lib/nfl-fuente"); // fútbol americano: NFL por ESPN, NCAA por la API paga
+const { pedirAmericano, temporadaVigente, leerIds, leerIdsNcaa } = require("./lib/nfl-fuente"); // fútbol americano: NFL y NCAA por ESPN
+const { SIGLA, ESPN_DE_EQUIPO } = require("./lib/nfl-espn");
 const DIAS_CACHE_PLANTEL = 7; // el plantel de un equipo no cambia seguido — no hace falta pedirlo de nuevo cada vez
 
+// 26/12/2026 (Daniel: nada de americano depende de API-Sports): la base propia guardó fotos y escudos con la
+// dirección de API-Sports. Al salir, se cambian por los de ESPN con las tablas de ids (al revés). Lo que no
+// está en las tablas queda como estaba (imagen pública, no usa la clave).
+const IMG_API = /https:\/\/media\.api-sports\.io\/american-football\/(players|teams)\/(\d+)\.png/g;
+let inversas = null;
+async function tablasInversas() {
+  if (inversas && Date.now() - inversas.t < 600000) return inversas;
+  const al = o => Object.fromEntries(Object.entries(o || {}).map(([e, a]) => [a, e]));
+  const [nfl, ncaa] = await Promise.all([leerIds().catch(() => null), leerIdsNcaa().catch(() => null)]);
+  inversas = { t: Date.now(), jNfl: al(nfl && nfl.j), jNcaa: al(ncaa && ncaa.j), eNcaa: (ncaa && ncaa.eDeApi) || {} };
+  return inversas;
+}
+async function imagenesAEspn(res) {
+  if (!res || !res.isBase64Encoded) return res;
+  const txt = Buffer.from(res.body, "base64").toString("utf-8");
+  if (!txt.includes("media.api-sports.io/american-football")) return res;
+  const t = await tablasInversas();
+  const nuevo = txt.replace(IMG_API, (orig, tipo, id) => {
+    if (tipo === "players") {
+      if (t.jNfl[id]) return `https://a.espncdn.com/i/headshots/nfl/players/full/${t.jNfl[id]}.png`;
+      if (t.jNcaa[id]) return `https://a.espncdn.com/i/headshots/college-football/players/full/${t.jNcaa[id]}.png`;
+      return orig;
+    }
+    const e = ESPN_DE_EQUIPO[id];
+    if (e && SIGLA[e]) return `https://a.espncdn.com/i/teamlogos/nfl/500/${SIGLA[e]}.png`;
+    if (t.eNcaa[id]) return `https://a.espncdn.com/i/teamlogos/ncaa/500/${t.eNcaa[id]}.png`;
+    return orig;
+  });
+  return { ...res, body: Buffer.from(nuevo, "utf-8").toString("base64") };
+}
+
 exports.handler = async function (event) {
+  return imagenesAEspn(await manejar(event));
+};
+
+async function manejar(event) {
   connectLambda(event);
   const API_KEY = process.env.API_FOOTBALL_KEY;
   if (!API_KEY) {

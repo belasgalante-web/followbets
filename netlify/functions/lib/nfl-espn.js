@@ -191,4 +191,4 @@ function plantel(d, ids) {
   }));
 }
 
-module.exports = { fotoDeIdApp, EQUIPOS, ESPN_DE_EQUIPO, BASE_PARTIDO, BASE_JUGADOR, BASE_PARTIDO_NCAA, BASE_JUGADOR_NCAA, BASE_EQUIPO_NCAA, equipoDe, equipo, partido, eventos, estadisticasEquipos, estadisticasJugadores, posiciones, plantel, fotoJugador };
+module.exports = { SIGLA, fotoDeIdApp, EQUIPOS, ESPN_DE_EQUIPO, BASE_PARTIDO, BASE_JUGADOR, BASE_PARTIDO_NCAA, BASE_JUGADOR_NCAA, BASE_EQUIPO_NCAA, equipoDe, equipo, partido, eventos, estadisticasEquipos, estadisticasJugadores, posiciones, plantel, fotoJugador };
