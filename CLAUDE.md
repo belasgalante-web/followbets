@@ -203,4 +203,9 @@ comportamiento de producción.
   ({sitio, url, titulo, texto, foto}) cuando trae un link con vista previa (ej. un posteo de X), y `action=foto` baja la
   imagen de esa vista previa si el mensaje no tiene foto propia. Todo sale de Telegram: no se entra a X. Las dos tareas
   de picks (:22 y :52) cargan el pick que haya en la vista previa, con origenTg del mensaje del link.
+- Mercados de jugador de fútbol en picks (26/12/2026, pedido de Daniel): las tareas de picks ya no los cargan "a mano";
+  van como `categoria:"jugador"` con `jugadorId` del plantel (`team-squad`) y los resuelve `statJugadorFutbol`
+  (Goals, Assists, Total Shots, Shots on Goal, Cards, Fouls = cometidas, Fouls Drawn = recibidas, Goalkeeper Saves).
+  "Ambos equipos reciben tarjeta" va como `ambos_equipos` con tipo `Cards`. `picks.js` (`update`) acepta `cambios.legs`
+  con la misma cantidad de selecciones, para corregir picks ya cargados.
 
