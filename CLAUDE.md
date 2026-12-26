@@ -172,7 +172,7 @@ comportamiento de producción.
   Division I desde la temporada 2023 (Daniel: más atrás no suma, los planteles universitarios cambian mucho), todo de
   ESPN con 1 pedido (summary) por partido. Mismo esquema que `nfl-historico` pero liviano (sin índices por jugador ni
   buscador). Posición de cada jugador en `pos-eq:{equipo}:{temporada}` (plantel de ESPN). La carga la hace
-  `ncaa-historico-background` (la dispara `ncaa-historico` cada 6 h, decisión de Daniel: no hay apuro): sigue temporada
+  `ncaa-historico-background` (la dispara `ncaa-historico` cada 4 h, decisión de Daniel: no hay apuro): sigue temporada
   por temporada y, completa, suma los partidos nuevos de la vigente. Los índices `equipo:`/`liga-temporada:` se llevan en memoria
   y se escriben al final de cada temporada: releerlos después de cada lote perdía partidos (Blobs devuelve la versión
   vieja un rato). `?reindexar=1` los rearma desde los `partido:`; `?reiniciar=1` revisa de nuevo todas las temporadas.
