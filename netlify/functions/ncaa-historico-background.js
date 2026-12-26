@@ -117,7 +117,8 @@ exports.handler = async function (event) {
   if (cursor.corriendo && Date.now() - cursor.corriendo < 15 * 60 * 1000) return { statusCode: 200 };
   const temporadas = []; for (let t = DESDE; t <= temporadaVigente(); t++) temporadas.push(t);
   if (cursor.terminado && cursor.idx < temporadas.length) cursor.terminado = false; // arrancó una temporada nueva
-  if (cursor.terminado && Date.now() - (cursor.ultimoMantenimiento || 0) < 50 * 60 * 1000) return { statusCode: 200 };
+  const pedido = event.queryStringParameters || {};
+  if (cursor.terminado && !pedido.reindexar && Date.now() - (cursor.ultimoMantenimiento || 0) < 50 * 60 * 1000) return { statusCode: 200 };
   cursor.corriendo = Date.now();
   await store.setJSON(claveCursor, cursor);
 
