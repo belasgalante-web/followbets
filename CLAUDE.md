@@ -220,7 +220,8 @@ comportamiento de producción.
   usuario): `picks-datos-vivo` (programada cada 2 min) mira los picks y, solo si hay partidos empezados sin terminar,
   pide sus datos (fútbol por stats-multi en lotes de 20; americano por fixtures-dia-americano + match-detail-americano;
   NBA/NCAA básquet por nba?action=partido) y los guarda en el store `picks-datos` (`fut:`/`am:`/`nba:` + `indice`).
-  Un partido terminado no se vuelve a pedir; uno con más de 8 h sin terminar, como mucho una vez por hora. La app lee
+  Un partido terminado se sigue pidiendo 10 minutos más (Daniel: remates, offsides o tarjetas del final la API los
+  publica tarde; `fin` en el índice, `cerrado()`) y después no se vuelve a pedir; uno con más de 8 h sin terminar, como mucho una vez por hora. La app lee
   con POST a `picks-datos` (`evaluarTodosLosPicks`, solo partidos ya empezados); si falta algo, esa función lo pide una
   vez y lo guarda. `refrescarPicksEnVivo` relee cada 2 min con Picks a la vista, al volver a la pestaña o a la app.
   Lógica común en `lib/picks-datos-comun.js` (recorta cada partido de fútbol a lo que usa la app).
