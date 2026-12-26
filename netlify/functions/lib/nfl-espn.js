@@ -102,6 +102,12 @@ function eventos(s, ids = {}) {
   }).filter(e => e.team);
 }
 
+// NCAA no trae los sacks por equipo (26/12: salían siempre en 0): se suman los de sus defensores.
+function sacksDeJugadores(s, equipo) {
+  const t = ((s.boxscore && s.boxscore.players) || []).find(x => String(x.team.id) === String(equipo.id));
+  const g = t && (t.statistics || []).find(x => x.name === "defensive"), i = g ? g.keys.indexOf("sacks") : -1;
+  return i < 0 ? 0 : g.athletes.reduce((a, x) => a + (parseFloat(x.stats[i]) || 0), 0);
+}
 function estadisticasEquipos(s, juego, ids) {
   const lista = ((s.boxscore && s.boxscore.teams) || []).filter(t => equipoDe(t.team, ids) && (t.statistics || []).length);
   if (lista.length < 2) return [];
@@ -118,7 +124,7 @@ function estadisticasEquipos(s, juego, ids) {
       rushings: { total: n("rushingYards"), attempts: n("rushingAttempts"), yards_per_rush: v.yardsPerRushAttempt || null },
       red_zone: { made_att: v.redZoneAttempts || null }, penalties: { total: v.totalPenaltiesYards || null },
       turnovers: { total: n("turnovers"), lost_fumbles: n("fumblesLost"), interceptions: n("interceptions") }, posession: { total: v.possessionTime || null },
-      interceptions: { total: num(r.interceptions) || 0 }, fumbles_recovered: { total: num(r.fumblesLost) || 0 }, sacks: { total: parseInt(r.sacksYardsLost, 10) || 0 },
+      interceptions: { total: num(r.interceptions) || 0 }, fumbles_recovered: { total: num(r.fumblesLost) || 0 }, sacks: { total: r.sacksYardsLost !== undefined ? parseInt(r.sacksYardsLost, 10) || 0 : sacksDeJugadores(s, t.team) },
       int_touchdowns: { total: n("defensiveTouchdowns") }, points_against: { total: juego ? juego.scores[local ? "away" : "home"].total : null }
     } };
   });
