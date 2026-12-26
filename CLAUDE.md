@@ -183,3 +183,10 @@ comportamiento de producción.
   partidos del equipo; en la defensa se toma, en cada partido del rival, al jugador de ese puesto que quedó en el mismo
   lugar en el mercado elegido. Sin posición conocida se deduce de lo que hizo (no distingue WR de TE). La vieja
   `nfl-matchup-jugadores` queda sin uso.
+- Estadísticas → Jugadores (26/12/2026, pedido de Daniel): selector Equipos | Jugadores en Estadísticas de fútbol
+  (opción B: Ataque, Pases, Defensa, Disciplina; arquero aparte; punto verde = en cancha, sale de los cambios) y de
+  NFL/NCAA (opción A: Pases, Carreras, Recepciones, Defensa, Pateo). Funciones `dpSt*` (estado por partido en
+  `dpStJug`), `dpRenderEstadisticas` y `nflRenderEstadisticas` (las de equipos pasaron a `…Equipos`). En vivo, NFL
+  pide también `players` si esa vista está abierta. **Destacados se quitó en todos los deportes** (filtro en
+  `tabsDisponibles`); su código quedó sin uso.
+

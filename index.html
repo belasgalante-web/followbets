@@ -4242,6 +4242,15 @@
     .nba-stats .dp-stat-valor{ min-width:84px; }
     .nba-stats .dp-stat-valor.nba-menos{ color:var(--text-dim); }
     .nba-stats .dp-stat-barra-a{ background:var(--gold); } .nba-stats .dp-stat-barra-b{ background:var(--blue); }
+    .st-cats{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:10px 0 4px; }
+    .st-cats::-webkit-scrollbar{ display:none; }
+    .st-cats button{ flex:none; padding:7px 13px; border-radius:999px; border:0; background:var(--bg-elev1); color:var(--text-dim); font:700 12.5px 'Inter',sans-serif; }
+    .st-cats button.on{ background:#fff; color:var(--navy); }
+    .st-planilla th:first-child{ max-width:150px; overflow:hidden; text-overflow:ellipsis; }
+    .st-chip{ margin-left:6px; padding:1px 5px; border-radius:6px; background:var(--bg-elev3); color:var(--gold); font-size:9.5px; font-weight:800; vertical-align:middle; }
+    .st-arquero{ margin-top:14px; }
+    .st-tarj{ display:inline-block; width:9px; height:12px; border-radius:2px; vertical-align:middle; }
+    .st-tarj.am{ background:#F5C518; } .st-tarj.ro{ background:var(--red); }
     .nba-sub{ display:flex; gap:24px; }
     .nba-sub button{ background:none; border:0; border-bottom:2px solid transparent; padding:10px 0; font:700 15px 'Inter',sans-serif; color:var(--text-dim); }
     .nba-sub button.on{ color:var(--text); border-bottom-color:var(--menta); }
@@ -8691,6 +8700,7 @@
 
       let ordenTabs=["resumen","destacados","stats","form","h2h","lineas","jugadores","resultados","arbitro","posiciones"];
       let tabsDisponibles=ordenTabs.filter(t=>{
+        if(t==='destacados') return false; // 26/12/2026, Daniel: Destacados se quita en todos los deportes (lo reemplaza Estadísticas → Jugadores)
         if(esBasquet){
           let otra=esOtraLigaId(fx.fixture.id); // sin jugadores; y sin historial suficiente salvo Euroliga y EuroCup
           if(otra && (t==='jugadores' || t==='destacados')) return false;
@@ -9008,7 +9018,7 @@
     }
     const ICONO_PELOTA_TL=`<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="8"></circle><path d="M10 6.5l3 2.2-1.1 3.6H8.1L7 8.7z"></path></svg>`;
 
-    function dpRenderEstadisticas(){
+    function dpRenderEstadisticasEquipos(){
       let stats=dpDatos.statistics||[];
       if(!stats.length) return `<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Todavía no hay estadísticas para mostrar.</p>`;
 
@@ -9087,6 +9097,85 @@
 
       if(!filasHtml) return `<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Todavía no hay estadísticas para mostrar.</p>`;
       return `<div class="dp-stat-card">${filasHtml}</div>`;
+    }
+
+
+    // ---------- Estadísticas → Jugadores (fútbol, NFL y NCAA), 26/12/2026 ----------
+    // Mismo selector Equipos | Jugadores que básquet. Fútbol: opción B (categorías Ataque, Pases, Defensa,
+    // Disciplina + arquero aparte). Americano: opción A (categorías Pases, Carreras, Recepciones, Defensa,
+    // Pateo). Reemplaza a Destacados. El estado vive por partido en dpStJug.
+    let dpStJug={id:null};
+    function dpSt(){
+      let id=dpDatos && dpDatos.fixture && (dpDatos.fixture.fixture ? dpDatos.fixture.fixture.id : dpDatos.fixture.id);
+      if(dpStJug.id!==id) dpStJug={id, vista:'equipos', equipo:'home', cat:null, orden:null};
+      return dpStJug;
+    }
+    function dpStSet(k, v){
+      let st=dpSt(); st[k]=v;
+      if(k==='cat'||k==='equipo'||k==='vista') st.orden=null;
+      if(esPartidoAmericano() && st.vista==='jugadores') nflCargarJugadoresStats();
+      renderDetallePartido();
+    }
+    function dpStSegHtml(){
+      let st=dpSt(), b=(v,t)=>`<button class="${st.vista===v?"on":""}" onclick="dpStSet('vista','${v}')">${t}</button>`;
+      return `<div class="h2h-vistas-fila"><div class="h2h-vistas">${b("equipos","Equipos")}${b("jugadores","Jugadores")}</div></div>`;
+    }
+    function dpStEquiposHtml(fx){
+      let st=dpSt();
+      return `<div class="nba-sub">${["home","away"].map(l=>`<button class="${st.equipo===l?"on":""}" onclick="dpStSet('equipo','${l}')">${nombreCortoAny(fx.teams[l].name, fx.teams[l].id)}</button>`).join("")}</div>`;
+    }
+    function dpStCatsHtml(cats){
+      let st=dpSt();
+      return `<div class="st-cats">${cats.map(c=>`<button class="${st.cat===c.k?"on":""}" onclick="dpStSet('cat','${c.k}')">${c.t}</button>`).join("")}</div>`;
+    }
+    // filas: [{nombre, chip, punto, onclick, v:{k:texto}, n:{k:número}}]; cols: [[título, k]]
+    function dpStPlanillaHtml(cols, filas, ordenDef){
+      let st=dpSt(), o=st.orden||ordenDef;
+      filas=filas.slice().sort((a,b)=>(b.n[o]||0)-(a.n[o]||0));
+      return `<table class="nba-planilla st-planilla"><thead><tr><th>JUGADOR</th>${cols.map(([t,k])=>`<th><button class="${o===k?"on":""}" onclick="dpStSet('orden','${k}')">${t}</button></th>`).join("")}</tr></thead>
+        <tbody>${filas.map(f=>`<tr${f.onclick?` onclick="${f.onclick}"`:""}><th>${f.punto?`<i class="si"></i>`:""}${f.nombre}${f.chip?`<span class="st-chip">${f.chip}</span>`:""}</th>${cols.map(([t,k])=>`<td class="${o===k?"on":""}">${f.v[k]??0}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
+    function dpStNombreCorto(n){
+      let p=String(n||"").trim().split(/\s+/);
+      if(p.length<2) return p[0]||"";
+      return /^[A-Z]\.$/.test(p[0]) ? p.join(" ") : `${p[0][0]}. ${p.slice(1).join(" ")}`;
+    }
+
+    // ---- Fútbol ----
+    const FUT_ST_CATS=[
+      {k:'ataque', t:'Ataque', cols:[["MIN","min"],["G","g"],["A","a"],["TIR","tir"],["ARC","arc"]], orden:'tir'},
+      {k:'pases', t:'Pases', cols:[["MIN","min"],["PASES","pas"],["CLAVE","pc"],["%","pct"]], orden:'pas'},
+      {k:'defensa', t:'Defensa', cols:[["QUITES","qui"],["INT","int"],["BLQ","blq"],["DUELOS","due"]], orden:'qui'},
+      {k:'disciplina', t:'Disciplina', cols:[["FC","fc"],["FR","fr"],["TA","ta"],["TR","tr"]], orden:'fc'}
+    ];
+    function dpRenderEstadisticas(){
+      let fx=dpDatos.fixture, hayJug=(dpDatos.players||[]).some(e=>(e.players||[]).length);
+      if(!hayJug) return dpRenderEstadisticasEquipos();
+      let st=dpSt();
+      if(st.vista!=='jugadores') return dpStSegHtml()+dpRenderEstadisticasEquipos();
+      if(!FUT_ST_CATS.some(c=>c.k===st.cat)) st.cat='ataque';
+      let cat=FUT_ST_CATS.find(c=>c.k===st.cat);
+      let equipo=fx.teams[st.equipo], vivo=!dpEsFinalizado(fx.fixture.status.short);
+      let lado=(dpDatos.players||[]).find(e=>e.team && String(e.team.id)===String(equipo.id));
+      let salieron=new Set((dpDatos.events||[]).filter(e=>e.type==='subst' && e.player).map(e=>String(e.player.id)));
+      let num=v=>v===null||v===undefined?0:Number(v)||0;
+      let POS={D:'DEF', M:'MED', F:'DEL'};
+      let jugaron=((lado&&lado.players)||[]).map(j=>({j, s:(j.statistics||[])[0]||{}})).filter(x=>x.s.games && num(x.s.games.minutes)>0);
+      let fila=x=>{ let s=x.s, g=s.games||{}, pt=num(s.passes&&s.passes.total), pa=num(s.passes&&s.passes.accuracy);
+        let n={min:num(g.minutes), g:num(s.goals&&s.goals.total), a:num(s.goals&&s.goals.assists), tir:num(s.shots&&s.shots.total), arc:num(s.shots&&s.shots.on),
+          pas:pt, pc:num(s.passes&&s.passes.key), pct:pt?Math.round(pa/pt*100):0, qui:num(s.tackles&&s.tackles.total), int:num(s.tackles&&s.tackles.interceptions),
+          blq:num(s.tackles&&s.tackles.blocks), due:num(s.duels&&s.duels.won), fc:num(s.fouls&&s.fouls.committed), fr:num(s.fouls&&s.fouls.drawn),
+          ta:num(s.cards&&s.cards.yellow), tr:num(s.cards&&s.cards.red), atj:num(s.goals&&s.goals.saves), gr:num(s.goals&&s.goals.conceded)};
+        let v={...n, min:`${n.min}'`, pct:pt?`${n.pct}%`:"—", due:`${n.due}/${num(s.duels&&s.duels.total)}`, ta:n.ta?`<span class="st-tarj am"></span>`:"—", tr:n.tr?`<span class="st-tarj ro"></span>`:"—"};
+        return {nombre:dpStNombreCorto(x.j.player.name), chip:POS[g.position]||null, punto:vivo && !salieron.has(String(x.j.player.id)),
+          onclick:`abrirPantallaJugador('${x.j.player.id}', ${fx.fixture.id})`, v, n}; };
+      let campo=jugaron.filter(x=>x.s.games.position!=='G').map(fila), arqueros=jugaron.filter(x=>x.s.games.position==='G').map(fila);
+      let html=dpStSegHtml()+dpStEquiposHtml(fx)+dpStCatsHtml(FUT_ST_CATS);
+      if(!campo.length && !arqueros.length) return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Todavía no hay estadísticas de jugadores.</p>`;
+      html+=dpStPlanillaHtml(cat.cols, campo, cat.orden);
+      if(arqueros.length) html+=`<table class="nba-planilla st-planilla st-arquero"><thead><tr><th>ARQUERO</th><th>ATAJ.</th><th>GR</th><th>PASES</th><th>%</th></tr></thead><tbody>${arqueros.map(f=>`<tr onclick="${f.onclick}"><th>${f.punto?`<i class="si"></i>`:""}${f.nombre}</th><td class="on">${f.n.atj}</td><td>${f.n.gr}</td><td>${f.n.pas}</td><td>${f.v.pct}</td></tr>`).join("")}</tbody></table>`;
+      html+=`<p class="ln-nota" style="margin-top:8px;">${vivo?`<i class="nba-punto"></i>En cancha · `:""}Tocá una columna para ordenar o un jugador para ver su ficha. ARC = tiros al arco, CLAVE = pases clave, BLQ = bloqueos, FC/FR = faltas cometidas/recibidas, GR = goles recibidos.</p>`;
+      return html;
     }
 
     function dpOrdenPosicion(pos){
@@ -11875,6 +11964,7 @@
       let partes=['game'];
       let extra={resumen:"events", stats:"teams"}[dpTabActual];
       if(extra) partes.push(extra);
+      if(dpTabActual==='stats' && dpSt().vista==='jugadores') partes.push('players');
       try{
         let r=await nflPedir(datos.fixture.fixture._idApi, partes, false);
         if(dpDatos!==datos) return;
@@ -11882,7 +11972,7 @@
           let nuevo=normalizarPartidoAmericano(r.game);
           if(nuevo) datos.fixture=nuevo;
         }
-        ["events","teams"].forEach(p=>{ if(Array.isArray(r[p])) n[p]=r[p]; });
+        ["events","teams","players"].forEach(p=>{ if(Array.isArray(r[p])) n[p]=r[p]; });
 
         if(dpEsFinalizado(datos.fixture.fixture.status.short)){
           // terminó: dejamos de sondear y traemos todo lo que falta (incluye jugadores, para Destacados)
@@ -12529,7 +12619,49 @@
       return html;
     }
 
+    // ---- Fútbol americano (NFL y NCAA) ----
+    const NFL_ST_CATS=[
+      {k:'pases', t:'Pases', grupo:'Passing', cols:[["C/I","ci","comp att"],["YDS","yds","yards"],["TD","td","passing touch downs"],["INT","int","interceptions"]], orden:'yds'},
+      {k:'carreras', t:'Carreras', grupo:'Rushing', cols:[["CAR","car","total rushes"],["YDS","yds","yards"],["PROM","prom","average"],["TD","td","rushing touch downs"],["LG","lg","longest rush"]], orden:'yds'},
+      {k:'recepciones', t:'Recepciones', grupo:'Receiving', cols:[["REC","rec","total receptions"],["TGT","tgt","targets"],["YDS","yds","yards"],["TD","td","receiving touch downs"],["LG","lg","longest reception"]], orden:'yds'},
+      {k:'defensa', t:'Defensa', grupo:'Defensive', cols:[["TKL","tkl","tackles"],["SACK","sack","sacks"],["TFL","tfl","tfl"],["PD","pd","passes defended"],["INT","int",null]], orden:'tkl'},
+      {k:'pateo', t:'Pateo', grupo:'Kicking', cols:[["FG","fg","field goals"],["XP","xp","extra point"],["LG","lg","long"],["PTS","pts","points"]], orden:'pts'}
+    ];
+    function nflCargarJugadoresStats(){
+      let n=dpDatos && dpDatos._nfl;
+      if(n && n.players===null && !n.cargando.players && !n.fallo.players) nflCargarParte('players');
+    }
     function nflRenderEstadisticas(){
+      let st=dpSt(), fx=dpDatos.fixture, n=dpDatos._nfl;
+      if(st.vista!=='jugadores') return dpStSegHtml()+nflRenderEstadisticasEquipos();
+      let html=dpStSegHtml()+dpStEquiposHtml(fx);
+      if(n.players===null){ nflCargarJugadoresStats(); return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">${n.fallo.players?"No se pudo conectar con el servicio de estadísticas.":"Cargando…"}</p>`; }
+      let equipo=fx.teams[st.equipo];
+      let lado=(n.players||[]).find(e=>e.team && ('americano-'+e.team.id)===String(equipo.id));
+      let grupos=(lado&&lado.groups)||[], grupo=nom=>grupos.find(g=>g.name===nom);
+      let cats=NFL_ST_CATS.filter(c=>{ let g=grupo(c.grupo); return g && (g.players||[]).length; });
+      if(!cats.length) return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Todavía no hay estadísticas de jugadores.</p>`;
+      if(!cats.some(c=>c.k===st.cat)) st.cat=cats[0].k;
+      let cat=cats.find(c=>c.k===st.cat);
+      let ints={}; ((grupo('Interceptions')||{}).players||[]).forEach(p=>{ let x=(p.statistics||[]).find(z=>z.name==='total interceptions'); ints[p.player.id]=x?Number(x.value)||0:0; });
+      let num=v=>{ if(v===null||v===undefined||v==='') return 0; let t=String(v).split('/')[0]; return Number(t)||0; };
+      let ncaa=String(fx.league && fx.league.id).replace('americano-','')==='2';
+      let filas=(grupo(cat.grupo).players||[]).map(p=>{
+        let v={}, nn={};
+        cat.cols.forEach(([t,k,campo])=>{
+          let val=campo ? ((p.statistics||[]).find(z=>z.name===campo)||{}).value : ints[p.player.id]||0;
+          if(val===null||val===undefined||val==='') val=0;
+          v[k]=val; nn[k]=num(val);
+        });
+        if(cat.k==='pases'){ let ci=String(v.ci); if(ci.includes('/')){ nn.ci=Number(ci.split('/')[1])||0; } }
+        return {nombre:dpStNombreCorto(p.player.name), onclick:ncaa?null:`abrirPantallaJugadorAmericano(${p.player.id})`, v, n:nn};
+      }).filter(f=>Object.values(f.n).some(x=>x));
+      html+=dpStCatsHtml(cats)+dpStPlanillaHtml(cat.cols.map(([t,k])=>[t,k]), filas, cat.orden);
+      html+=`<p class="ln-nota" style="margin-top:8px;">Tocá una categoría o una columna para ordenar${ncaa?"":", o un jugador para ver su ficha"}.</p>`;
+      return html;
+    }
+
+    function nflRenderEstadisticasEquipos(){
       let fx=dpDatos.fixture;
       let lista=dpDatos._nfl.teams||[];
       let statsDe=id=>{
