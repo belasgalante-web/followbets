@@ -198,4 +198,8 @@ comportamiento de producción.
   `dpStJug`), `dpRenderEstadisticas` y `nflRenderEstadisticas` (las de equipos pasaron a `…Equipos`). En vivo, NFL
   pide también `players` si esa vista está abierta. **Destacados se quitó en todos los deportes** (filtro en
   `tabsDisponibles`); su código quedó sin uso.
+- Picks publicados como link (26/12/2026, regla de Daniel): `telegram.js` devuelve en cada mensaje `vistaPrevia`
+  ({sitio, url, titulo, texto, foto}) cuando trae un link con vista previa (ej. un posteo de X), y `action=foto` baja la
+  imagen de esa vista previa si el mensaje no tiene foto propia. Todo sale de Telegram: no se entra a X. Las dos tareas
+  de picks (:22 y :52) cargan el pick que haya en la vista previa, con origenTg del mensaje del link.
 
