@@ -5,9 +5,8 @@
 // Además guarda la posición de cada jugador por equipo y temporada (pos-eq:{equipo}:{temporada}), sacada
 // del plantel de ESPN: la usa la pestaña Jugadores para "lo que la defensa le permite al WR2", etc.
 //
-// Función de fondo (15 min). La dispara ncaa-historico.js cada 15 minutos: mientras falte historial,
-// carga temporada por temporada desde donde quedó; cuando termina, una vez por hora suma los partidos
-// nuevos de la temporada vigente. Por partido, 1 solo pedido a ESPN (summary). ?reindexar=1 rearma los
+// Función de fondo (15 min). La dispara ncaa-historico.js cada 6 horas: si falta historial, carga
+// temporada por temporada desde donde quedó; si no, suma los partidos nuevos de la temporada vigente. Por partido, 1 solo pedido a ESPN (summary). ?reindexar=1 rearma los
 // índices desde los partidos guardados; ?reiniciar=1 vuelve a revisar todas las temporadas. Estado:
 // https://followbets.netlify.app/.netlify/functions/diagnostico-nfl-historico-estado?liga=ncaa
 const { connectLambda, getStore } = require("@netlify/blobs");

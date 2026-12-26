@@ -43,7 +43,7 @@
   schedule = "*/3 * * * *"
 
 [functions."ncaa-historico"]
-  schedule = "*/15 * * * *"
+  schedule = "17 */6 * * *"
 
 [functions."nfl-backfill"]
   schedule = "*/3 * * * *"
