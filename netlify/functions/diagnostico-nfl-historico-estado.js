@@ -9,6 +9,10 @@
 // para elegir el jugador de la muestra (jugador Y perfil) — sin esto se usa el primero que
 // aparezca en la lista, que puede ser un jugador retirado/sin equipo actual (ej. playerId=1,
 // Derek Carr) y no sirve para confirmar si el scan de plantel semanal lo actualizó.
+//
+// Desde 25/12/2026, ?liga=ncaa muestra la base de NCAA (store "ncaa-historico", la arma
+// ncaa-historico-background): cursor con el informe de la última corrida, partidos guardados
+// por temporada, planteles con posición guardados y un partido de muestra.
 
 const { getStore, connectLambda } = require("@netlify/blobs");
 
@@ -17,8 +21,22 @@ exports.handler = async function (event) {
   // consistency:"strong" no anda en este entorno (ver el comentario en nfl-backfill.js) —
   // consistencia eventual (el default). Este diagnóstico puede mostrar, ocasionalmente,
   // un estado unos segundos viejo si se consulta justo después de correr el backfill.
-  const store = getStore("nfl-historico");
   const p = (event.queryStringParameters || {});
+  if (p.liga === "ncaa") {
+    const st = getStore("ncaa-historico"), json = o => ({ statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(o, null, 2) });
+    try {
+      const contar = async prefix => { let n = 0, c; do { const pg = await st.list({ prefix, cursor: c }); n += pg.blobs.length; c = pg.cursor; } while (c); return n; };
+      const cursor = await st.get("cursor-ncaa", { type: "json" }).catch(() => null);
+      const porTemporada = {};
+      for (let t = 2023; t <= new Date().getUTCFullYear(); t++) { const l = await st.get(`liga-temporada:${t}`, { type: "json" }).catch(() => null); if (l) porTemporada[t] = l.length; }
+      const [equipos, planteles] = await Promise.all([contar("equipo:"), contar("pos-eq:")]);
+      let muestra = null;
+      const t0 = Object.keys(porTemporada).pop();
+      if (t0) { const l = await st.get(`liga-temporada:${t0}`, { type: "json" }); const m = l && l[0] && await st.get(`partido:${p.muestraPartido || l[0].gameId}`, { type: "json" }); if (m) muestra = { gameId: m.game.id, fecha: m.game.date, week: m.game.week, stage: m.game.stage, teams: m.teams, scores: m.scores, gruposJugador: (m.estadisticasJugadores || []).map(x => `${x.team.name}: ${x.groups.map(g => `${g.name} ${g.players.length}`).join(", ")}`) }; }
+      return json({ cursor, partidosPorTemporada: porTemporada, equipos, planteles, muestra });
+    } catch (e) { return json({ error: e.message }); }
+  }
+  const store = getStore("nfl-historico");
 
   // Diagnóstico temporal — igual que en nfl-backfill.js: si algo falla, que el error
   // diga qué operación fue. Los logs de Netlify están caídos ahora mismo, así que esto

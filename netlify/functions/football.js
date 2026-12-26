@@ -882,6 +882,27 @@ exports.handler = async function (event) {
     // GUARDADOS (partido:{gameId}, ≤ ~17 por equipo) — de un mismo partido salen a la vez las
     // estadísticas propias (lado ofensivo) y lo que le permitió al rival (lado defensivo), así
     // que una sola tanda de lecturas por equipo alcanza para las dos cosas.
+    // Pestaña Jugadores nueva (25/12/2026, opción A elegida por Daniel): una sola acción para NFL
+    // (store nfl-historico) y NCAA (store ncaa-historico, ?liga=2). Por equipo: sus jugadores de ataque
+    // con los últimos 10 partidos que jugaron, y lo que su defensa le permitió a cada posición del rival
+    // en sus últimos 10 (la app elige el WR2, el TE1, etc., y el mercado). Guardado 2 horas.
+    if (action === "americano-jugadores") {
+      if (!params.home || !params.away) return respond(400, { error: "Faltan los parámetros 'home' y/o 'away'." });
+      try {
+        const liga = Number(params.liga) === 2 ? 2 : 1;
+        const store = getStore(liga === 2 ? "ncaa-historico" : "nfl-historico");
+        const clave = `cache-jugadores:${params.home}-${params.away}`;
+        const guardado = !params.fresco && await store.get(clave, { type: "json" }).catch(() => null);
+        if (guardado && Date.now() - guardado.t < 2 * 3600000) return respond(200, guardado.d);
+        const [home, away] = await Promise.all([params.home, params.away].map(id => ladoJugadoresAmericano(store, liga, Number(id), TEMPORADA_ACTUAL_AMERICANO)));
+        const d = { liga, home, away };
+        if (home.partidos || away.partidos) await store.setJSON(clave, { t: Date.now(), d }).catch(() => {});
+        return respond(200, d);
+      } catch (err) {
+        return respond(502, { error: "No se pudo calcular la pestaña Jugadores.", detalle: err.message });
+      }
+    }
+
     if (action === "nfl-matchup-jugadores") {
       if (!params.home || !params.away) return respond(400, { error: "Faltan los parámetros 'home' y/o 'away'." });
       try {
@@ -1314,6 +1335,108 @@ async function imagenesValidasNFL(store, entradas) {
   await Promise.all(tareas);
 
   return resultado;
+}
+
+// ---------- Pestaña Jugadores nueva (americano-jugadores) ----------
+// Estadísticas de un jugador en un partido, de la forma de /games/statistics/players.
+function statsJugadorAmericano(grupos) {
+  const s = { cmp: 0, att: 0, pyd: 0, ptd: 0, int: 0, car: 0, ryd: 0, rtd: 0, tgt: null, rec: 0, recyd: 0, rectd: 0 };
+  const v = (st, n) => { const x = (st || []).find(z => z.name === n); return x ? numDeNFL(x.value) : null; };
+  grupos.forEach(({ name, statistics: st }) => {
+    if (name === "Passing") {
+      const ca = (st.find(z => z.name === "comp att") || {}).value;
+      if (typeof ca === "string" && ca.includes("/")) { const [a, b] = ca.split("/").map(Number); s.cmp = a || 0; s.att = b || 0; }
+      s.pyd = v(st, "yards") || 0; s.ptd = v(st, "passing touch downs") || 0; s.int = v(st, "interceptions") || 0;
+    } else if (name === "Rushing") {
+      s.car = v(st, "total rushes") || 0; s.ryd = v(st, "yards") || 0; s.rtd = v(st, "rushing touch downs") || 0;
+    } else if (name === "Receiving") {
+      s.tgt = v(st, "targets"); s.rec = v(st, "total receptions") || 0; s.recyd = v(st, "yards") || 0; s.rectd = v(st, "receiving touch downs") || 0;
+    }
+  });
+  return s;
+}
+// Jugadores de ataque de un lado de un partido: Map(playerId -> {nombre, foto, s}).
+function ataqueDeLado(lado) {
+  const m = new Map();
+  ((lado && lado.groups) || []).forEach(g => {
+    if (!["Passing", "Rushing", "Receiving"].includes(g.name)) return;
+    (g.players || []).forEach(p => {
+      if (!p.player || !p.player.id) return;
+      const x = m.get(p.player.id) || { nombre: p.player.name, foto: p.player.image || null, grupos: [] };
+      x.grupos.push({ name: g.name, statistics: p.statistics || [] });
+      m.set(p.player.id, x);
+    });
+  });
+  m.forEach(x => { x.s = statsJugadorAmericano(x.grupos); delete x.grupos; });
+  return m;
+}
+const POS_AMERICANO = { QB: "QB", RB: "RB", HB: "RB", FB: "RB", WR: "WR", TE: "TE" };
+const posInferida = s => s.att >= 5 ? "QB" : s.car > s.rec ? "RB" : "WR";
+
+async function ladoJugadoresAmericano(store, liga, teamId, vigente) {
+  const { claveNflIndiceEquipo, claveNflPartido, claveNflPerfilJugador } = require("./lib/nfl-historico");
+  const indice = ((await store.get(claveNflIndiceEquipo(teamId), { type: "json" }).catch(() => null)) || [])
+    .filter(e => Number(e.season) >= vigente - 1).sort((a, b) => new Date(b.fecha) - new Date(a.fecha)).slice(0, 16);
+  const partidos = (await Promise.all(indice.map(e => store.get(claveNflPartido(e.gameId), { type: "json" }).catch(() => null)))).filter(p => p && p.teams);
+  if (!partidos.length) return { partidos: 0, jugadores: [], defensa: [] };
+
+  // Cada partido: el propio ataque y el del rival (lo que permitió la defensa).
+  const filas = partidos.map(p => {
+    const local = Number(p.teams.home.id) === teamId, rival = local ? p.teams.away : p.teams.home;
+    const lados = p.estadisticasJugadores || [], de = id => lados.find(x => x.team && Number(x.team.id) === Number(id));
+    return { g: p.game.id, f: new Date(p.game.date.timestamp * 1000).toISOString(), season: Number(p.league.season), rival, propio: ataqueDeLado(de(teamId)), contra: ataqueDeLado(de(rival.id)), conDatos: lados.length > 0 };
+  }).filter(x => x.conDatos);
+
+  // Posiciones: NFL del perfil de cada jugador; NCAA del plantel de cada equipo y temporada.
+  const pos = new Map();
+  if (liga === 2) {
+    const pares = new Set();
+    filas.forEach(x => { pares.add(`${teamId}:${x.season}`); pares.add(`${x.rival.id}:${x.season}`); });
+    const leidos = await Promise.all([...pares].map(k => store.get(`pos-eq:${k}`, { type: "json" }).catch(() => null)));
+    leidos.forEach(l => l && Object.entries(l.p).forEach(([id, p]) => pos.set(Number(id), p)));
+  } else {
+    const ids = [...new Set(filas.flatMap(x => [...x.propio.keys(), ...x.contra.keys()]))];
+    const perfiles = await Promise.all(ids.map(id => store.get(claveNflPerfilJugador(id), { type: "json" }).catch(() => null)));
+    ids.forEach((id, i) => { if (perfiles[i] && perfiles[i].posicion) pos.set(id, perfiles[i].posicion); });
+  }
+  let inferidas = 0;
+  // Sin posición conocida (o "ATH"), se deduce de lo que hizo; una posición de defensa o especialista
+  // (un pase de truco del pateador, por ejemplo) no entra.
+  const posDe = (id, s) => { const c = pos.get(Number(id)); if (POS_AMERICANO[c]) return POS_AMERICANO[c]; if (c && c !== "ATH") return null; inferidas++; return posInferida(s); };
+  const fila = (x, s) => ({ g: x.g, f: x.f, r: x.rival.logo || null, rn: x.rival.name, s });
+
+  // Ataque propio: últimos 10 partidos que jugó cada uno (del más viejo al más nuevo).
+  const jug = new Map();
+  filas.forEach(x => x.propio.forEach((d, id) => {
+    const j = jug.get(id) || { id, nombre: d.nombre, foto: d.foto, partidos: [], posVotos: {} };
+    if (j.partidos.length < 10) j.partidos.push(fila(x, d.s));
+    const p = posDe(id, d.s); if (p) j.posVotos[p] = (j.posVotos[p] || 0) + 1;
+    jug.set(id, j);
+  }));
+  const recientes = new Set(filas.slice(0, 10).map(x => x.g));
+  const uso = { QB: s => s.att, RB: s => s.car, WR: s => s.recyd, TE: s => s.recyd };
+  let lista = [...jug.values()].map(j => {
+    j.pos = Object.entries(j.posVotos).sort((a, b) => b[1] - a[1]).map(e => e[0])[0] || null;
+    delete j.posVotos;
+    const enRecientes = j.partidos.filter(p => recientes.has(p.g));
+    j._uso = j.pos ? enRecientes.reduce((a, p) => a + uso[j.pos](p.s), 0) : 0;
+    j._jugados = enRecientes.length;
+    j.partidos.reverse();
+    return j;
+  }).filter(j => j.pos && j._jugados >= 2 && j._uso > 0);
+  const TOPE = { QB: 1, RB: 2, WR: 4, TE: 2 };
+  ["QB", "RB", "WR", "TE"].forEach(p => lista.filter(j => j.pos === p).sort((a, b) => b._uso - a._uso).forEach((j, i) => { j.rk = i + 1; }));
+  lista = lista.filter(j => j.rk <= TOPE[j.pos]);
+  const peso = j => j.pos === "QB" ? 1e9 : j.partidos.reduce((a, p) => a + p.s.ryd + p.s.recyd, 0) / j.partidos.length;
+  lista.sort((a, b) => peso(b) - peso(a)).forEach(j => { delete j._uso; delete j._jugados; });
+
+  // Defensa: sus últimos 10 partidos, con el ataque del rival agrupado por posición.
+  const defensa = filas.slice(0, 10).reverse().map(x => {
+    const porPos = { QB: [], RB: [], WR: [], TE: [] };
+    x.contra.forEach((d, id) => { const p = posDe(id, d.s); if (porPos[p]) porPos[p].push(d.s); });
+    return { ...fila(x, null), pos: porPos };
+  });
+  return { partidos: filas.length, jugadores: lista, defensa, inferidas };
 }
 
 // ---------- Pestaña "Jugadores" (matchup QB/RB/WR vs defensa rival) ----------

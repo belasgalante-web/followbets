@@ -177,4 +177,4 @@ async function pedirAmericano(rutaCompleta, headers) {
   } catch (e) { return { errors: [`Fútbol americano: ${e.message}`], response: [] }; }
 }
 
-module.exports = { pedirAmericano, pedirApi, pedirEspn, tablero, tableroNcaa, pedirSemana, SEMANAS, temporadaVigente, FUENTE_NFL, FUENTE_NCAA, ESPN, ESPN_NCAA, TZ };
+module.exports = { pedirAmericano, pedirApi, pedirEspn, leerIdsNcaa, esDivisionI, tablero, tableroNcaa, pedirSemana, SEMANAS, temporadaVigente, FUENTE_NFL, FUENTE_NCAA, ESPN, ESPN_NCAA, TZ };

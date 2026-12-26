@@ -35,7 +35,7 @@ comportamiento de producción.
 - **diagnostico-nfl-eventos-jugador.js** — confirma si a un evento de touchdown le falta el jugador en la API. `?equipo1=&equipo2=&fecha=`
 - **diagnostico-nfl-fecha.js** — confirma si `/games` acepta pedido solo por fecha o necesita league+season.
 - **diagnostico-nfl-h2h-resultados.js** — confirma si `&last=`/`&h2h=` funcionan en la API americana. `?team1=&team2=`
-- **diagnostico-nfl-historico-estado.js** — estado del backfill NFL: cursor, cantidad de claves por tipo, muestra de cada tipo guardado en el store `nfl-historico`.
+- **diagnostico-nfl-historico-estado.js** — estado del backfill NFL: cursor, cantidad de claves por tipo, muestra de cada tipo guardado en el store `nfl-historico`. Desde 25/12, `?liga=ncaa` muestra la base de NCAA (`ncaa-historico`): cursor con el informe de la última corrida, partidos por temporada, planteles y un partido de muestra.
 - **diagnostico-nfl-key.js** — confirma que la API_FOOTBALL_KEY autentica también contra la API americana.
 - **diagnostico-nfl-partido.js** — forma real de un partido americano (eventos, stats equipo/jugador). `?id=` o `?equipo1=&equipo2=`
 - **diagnostico-nfl-posiciones-ncaa.js** — qué campos de conferencia/división trae cada equipo NCAA. `?season=`
@@ -168,3 +168,11 @@ comportamiento de producción.
   de Daniel): eventos y resúmenes nuevos van al store `trackeo-uso-v2`; lo del 01/10 al reinicio queda archivado sin
   tocar en `trackeo-uso` (para volver atrás, leer ese store).
   La pantalla ya no tiene selector Dispositivos/Visitas: muestra dispositivos, y las visitas en su recuadro y el horario.
+- Base propia de NCAA fútbol americano (25/12/2026, pedido de Daniel): store `ncaa-historico`, partidos terminados de
+  Division I desde la temporada 2023 (Daniel: más atrás no suma, los planteles universitarios cambian mucho), todo de
+  ESPN con 1 pedido (summary) por partido. Mismo esquema que `nfl-historico` pero liviano (sin índices por jugador ni
+  buscador: `guardarLotePartidosNFL(store, lista, {liviano:true})`). Posición de cada jugador en `pos-eq:{equipo}:{temporada}`
+  (plantel de ESPN). La carga la hace `ncaa-historico-background` (la dispara `ncaa-historico`, cada 15 min): sigue
+  temporada por temporada y, completa, suma una vez por hora los partidos nuevos de la vigente.
+- Pestaña Jugadores de NFL y NCAA (25/12/2026, opción A): `football?action=americano-jugadores&home=&away=&liga=1|2`
+  lee la base de cada liga (guardado 2 h en `cache-jugadores:`). La vieja `nfl-matchup-jugadores` queda sin uso.

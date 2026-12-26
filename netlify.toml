@@ -42,6 +42,9 @@
 [functions."partidos-backfill"]
   schedule = "*/3 * * * *"
 
+[functions."ncaa-historico"]
+  schedule = "*/15 * * * *"
+
 [functions."nfl-backfill"]
   schedule = "*/3 * * * *"
 

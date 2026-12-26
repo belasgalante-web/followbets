@@ -162,7 +162,10 @@ function extraerLineasJugadores(estadisticasJugadores) {
 // clave partido:{gameId}, y actualiza los índices equipo/jugador/jugador-perfil/liga-temporada
 // — todo en paralelo, leyendo cada índice tocado una sola vez (no una vez por partido), igual
 // que guardarLotePartidos hace para fútbol.
-async function guardarLotePartidosNFL(store, partidos) {
+// opciones.liviano (NCAA, 25/12/2026): guarda solo partido:, equipo: y liga-temporada: — sin índices por
+// jugador ni buscador, que con ~40.000 jugadores universitarios serían enormes. Se pueden armar
+// después releyendo los partido: ya guardados, sin pedir nada a ESPN.
+async function guardarLotePartidosNFL(store, partidos, opciones = {}) {
   const validos = partidos.filter(p => p.game && p.game.id && p.teams);
   if (!validos.length) return { procesados: 0 };
 
@@ -178,7 +181,7 @@ async function guardarLotePartidosNFL(store, partidos) {
     lineasPorPartido.set(p.game.id, extraerLineasJugadores(p.estadisticasJugadores));
   });
   const playerIds = new Set();
-  lineasPorPartido.forEach(lineas => lineas.forEach(l => playerIds.add(l.playerId)));
+  if (!opciones.liviano) lineasPorPartido.forEach(lineas => lineas.forEach(l => playerIds.add(l.playerId)));
 
   const teamIdsArr = [...teamIds].filter(Boolean);
   const playerIdsArr = [...playerIds].filter(Boolean);
@@ -190,7 +193,7 @@ async function guardarLotePartidosNFL(store, partidos) {
     Promise.all(playerIdsArr.map(id => store.get(claveNflPerfilJugador(id), { type: "json" }).catch(() => null))),
     Promise.all(seasonsArr.map(s => store.get(claveNflIndiceTemporada(s), { type: "json" }).catch(() => null))),
     Promise.all(teamIdsArr.map(id => store.get(claveNflIndiceEquipoJugadores(id), { type: "json" }).catch(() => null))),
-    store.get(claveNflIndiceBusquedaJugadores(), { type: "json" }).catch(() => null)
+    opciones.liviano ? null : store.get(claveNflIndiceBusquedaJugadores(), { type: "json" }).catch(() => null)
   ]);
   const indices = new Map(teamIdsArr.map((id, i) => [id, indicesEquipo[i] || []]));
   const indicesJug = new Map(playerIdsArr.map((id, i) => [id, indicesJugador[i] || []]));
@@ -213,7 +216,7 @@ async function guardarLotePartidosNFL(store, partidos) {
     const week = p.game.week || null;
     const homeId = p.teams.home && p.teams.home.id;
     const awayId = p.teams.away && p.teams.away.id;
-    const lineas = lineasPorPartido.get(gameId) || [];
+    const lineas = opciones.liviano ? [] : (lineasPorPartido.get(gameId) || []);
 
     // Índice por equipo: una entrada por partido, en la lista de CADA equipo que jugó.
     [{ teamId: homeId, oponenteId: awayId, esLocal: true }, { teamId: awayId, oponenteId: homeId, esLocal: false }]
@@ -287,7 +290,7 @@ async function guardarLotePartidosNFL(store, partidos) {
     ...[...perfiles.entries()].map(([id, perfil]) => store.setJSON(claveNflPerfilJugador(id), perfil)),
     ...[...indicesTemp.entries()].map(([s, lista]) => { lista.sort(porFechaDesc); return store.setJSON(claveNflIndiceTemporada(s), lista); }),
     ...[...indicesEquipoJug.entries()].map(([id, lista]) => store.setJSON(claveNflIndiceEquipoJugadores(id), lista)),
-    store.setJSON(claveNflIndiceBusquedaJugadores(), [...indiceBusqueda.values()])
+    ...(opciones.liviano ? [] : [store.setJSON(claveNflIndiceBusquedaJugadores(), [...indiceBusqueda.values()])])
   ]);
 
   return { procesados: validos.length, equipos: teamIdsArr.length, jugadores: playerIdsArr.length };
