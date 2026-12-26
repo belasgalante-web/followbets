@@ -4320,8 +4320,9 @@
     .nba-jug-merc{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--bg-elev1); border-radius:999px; padding:3px; margin-bottom:10px; }
     .nba-jug-merc button{ height:38px; padding:0; border:0; border-radius:999px; background:none; font:600 12px 'Inter',sans-serif; color:var(--text-dim); }
     .nba-jug-merc button.on{ background:#fff; color:var(--navy); font-weight:700; }
-    .nba-jug-merc.dp-jug-merc{ grid-template-columns:repeat(4,minmax(0,1fr)); border-radius:22px; row-gap:2px; }
-    .nba-jug-merc.dp-jug-merc button{ height:34px; font-size:11.5px; }
+    .nba-jug-merc.dp-jug-merc{ display:flex; overflow-x:auto; scrollbar-width:none; }
+    .nba-jug-merc.dp-jug-merc::-webkit-scrollbar{ display:none; }
+    .nba-jug-merc.dp-jug-merc button{ flex:none; padding:0 15px; white-space:nowrap; }
   </style>
 </head>
 <body>
@@ -10923,7 +10924,7 @@
       // el primero que sí va, sin pisar la elección: al volver a otro jugador sigue la de antes
       let merc=mercados.find(m=>m[0]===dpJug.mercado)||mercados[0];
       let html=`<div class="nba-jug-top">${sw}<div class="nba-jug-tira" id="nbaJugTira">${plantel.map(x=>`<button class="${x===j?"on":""}" onclick="dpJugElegir(${x.id})">${nbaFoto(x)}<span>${nbaApellido(x.nombre)}</span></button>`).join("")}</div></div>
-        <div class="nba-jug-merc dp-jug-merc">${mercados.map(([k,t])=>`<button class="${k===dpJug.mercado?"on":""}" onclick="dpJugMercado('${k}')">${t}</button>`).join("")}</div>`.replace(`class="" onclick="dpJugMercado('${merc[0]}')"`,`class="on" onclick="dpJugMercado('${merc[0]}')"`);
+        <div class="nba-jug-merc dp-jug-merc" id="dpJugMerc">${mercados.map(([k,t])=>`<button class="${k===dpJug.mercado?"on":""}" onclick="dpJugMercado('${k}')">${t}</button>`).join("")}</div>`.replace(`class="" onclick="dpJugMercado('${merc[0]}')"`,`class="on" onclick="dpJugMercado('${merc[0]}')"`);
       let valores=j.partidos.map(p=>Number(merc[2](p.s))||0);
       if(dpJug.linea===null) dpJug.linea=lnLineaAuto(valores);
       let items=j.partidos.map((p,i)=>({valor:valores[i], logo:p.rival.logo, fecha:lnFechaCorta(p.fecha), onclick:`abrirDetallePartido('${p.fid}', true)`}));
@@ -10934,10 +10935,23 @@
         ${nbaEscalera("Todas las líneas", valores, dpJug.linea, 'dpJugLinea')}
         <p class="ln-nota">${j.nombre}: ${n===1?"último partido que jugó":`últimos ${n} partidos que jugó`} (${j.titular} de titular, ${minProm} min de promedio)${j.sinJugar?` · no jugó ${j.sinJugar===1?"el último":`los últimos ${j.sinJugar}`} de ${(lado==='home'?fx.teams.home:fx.teams.away).name}`:""} · tocá una barra para abrir el partido</p>`;
     }
+    // Al repintar, la tira de jugadores y la fila de mercados quedan donde estaban (no vuelven al
+    // principio) y, si el mercado elegido quedó fuera de la vista, la fila se corre lo justo para verlo.
     function dpJugRepintar(conservar){
       let t=document.getElementById("nbaJugTira"), x=conservar&&t?t.scrollLeft:0;
+      let m=document.getElementById("dpJugMerc"), xm=m?m.scrollLeft:0;
       document.getElementById("dpPanelDinamico").innerHTML=dpRenderJugadores();
       t=document.getElementById("nbaJugTira"); if(t) t.scrollLeft=x;
+      m=document.getElementById("dpJugMerc");
+      if(m){
+        m.scrollLeft=xm;
+        let b=m.querySelector("button.on");
+        if(b){
+          let rb=b.getBoundingClientRect(), rm=m.getBoundingClientRect(), izq=rb.left-rm.left+m.scrollLeft, der=izq+rb.width;
+          if(izq<m.scrollLeft) m.scrollLeft=Math.max(0, izq-12);
+          else if(der>m.scrollLeft+m.clientWidth) m.scrollLeft=der-m.clientWidth+12;
+        }
+      }
     }
     function dpJugEquipo(l){
       dpJug.equipo=l; dpJug.linea=null; dpJugRepintar(false);
