@@ -42,6 +42,9 @@
 [functions."partidos-backfill"]
   schedule = "*/3 * * * *"
 
+[functions."picks-datos-vivo"]
+  schedule = "*/2 * * * *"
+
 [functions."ncaa-historico"]
   schedule = "17 */4 * * *"
 

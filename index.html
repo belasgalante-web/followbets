@@ -4919,6 +4919,7 @@
     const COMPETENCIAS_CONTINENTALES=["Libertadores","Sudamericana","Europa League","Champions League"];
     const FUNCION_FOOTBALL="/.netlify/functions/football";
     const FUNCION_PICKS="/.netlify/functions/picks";
+    const FUNCION_PICKS_DATOS="/.netlify/functions/picks-datos";
     const FUNCION_STATS_DASHBOARD="/.netlify/functions/stats-dashboard";
     const FUNCION_NFL_STATS_DASHBOARD="/.netlify/functions/nfl-stats-dashboard";
     const FUNCION_TRACKEO="/.netlify/functions/trackeo-evento";
@@ -5079,7 +5080,7 @@
       if(tab==='bank') renderBank();
       if(tab==='tipster') picksPintarVistas();
       if(tab==='tipster' && !tipsterCargado) cargarTipsterPicks();
-      else if(tab==='tipster') renderTipster();
+      else if(tab==='tipster'){ renderTipster(); refrescarPicksEnVivo(); }
       if(tab==='tipster' && picksVista==='seguras') segurasAbrir();
       if(tab!=='tipster') segurasDetenerRefresco();
       if(tab==='stats') renderStatsPortada();
@@ -20407,49 +20408,56 @@
       renderTipster();
     }
 
+    // 26/12 (Daniel): Picks se actualiza solo cada 2 minutos con la pestaña Picks a la vista, al volver a
+    // la pestaña y al volver a la app, si hay picks en juego o empezados sin resolver. Lee lo que guardó el
+    // servidor (picks-datos), no consulta la API. También trae los picks nuevos que cargaron las tareas.
+    // No muestra "Cargando…" ni mueve la pantalla.
+    let picksRefrescando=false;
+    function picksHayEnJuego(){
+      let ahora=Date.now();
+      return tipsterPicks.some(pk=>!evaluarPick(pk).finalizado && (pk.legs||[pk]).some(l=>new Date(l.kickoffISO).getTime()<=ahora));
+    }
+    async function refrescarPicksEnVivo(){
+      if(picksRefrescando || !tipsterCargado || tipsterCargando) return;
+      if(document.hidden || document.body.dataset.tab!=='tipster' || picksVista==='seguras') return;
+      if(!picksHayEnJuego()) return;
+      picksRefrescando=true;
+      try{
+        let resp=await fetch(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"});
+        if(resp.ok){ let data=await resp.json(); if(Array.isArray(data.picks)) tipsterPicks=data.picks.filter(pk=>!tipsterOculto(pk) && pickTieneCuota(pk)); }
+        await evaluarTodosLosPicks();
+        if(document.body.dataset.tab==='tipster' && picksVista!=='seguras'){ let y=window.scrollY; renderTipster(); window.scrollTo(0,y); }
+      }catch(e){ /* se reintenta en la próxima vuelta */ }
+      finally{ picksRefrescando=false; }
+    }
+    setInterval(refrescarPicksEnVivo, 120000);
+
+    // 26/12/2026 (Daniel): los datos de los partidos de los picks los guarda el servidor (picks-datos-vivo,
+    // cada 2 minutos mientras hay partidos en juego) y la app solo los lee de picks-datos: todos los usuarios
+    // ven lo mismo y nadie consulta la API por su cuenta. Solo se piden los partidos ya empezados.
     async function evaluarTodosLosPicks(){
-      // Los picks de NFL/NCAA (leg.deporte "americano", 22/12) no se piden a la API de fútbol
-      // (sus ids pueden coincidir): van por fixtures-dia-americano (un pedido por fecha) y, si
-      // hay props de jugador, match-detail-americano con parts=players.
-      let fixtureIds=[...new Set(tipsterPicks.flatMap(pk=>pk.legs?pk.legs.filter(l=>l.deporte!=="americano" && !esBasquetId(l.fixtureId)).map(l=>l.fixtureId):[pk.fixtureId]))];
-      tipsterEvaluaciones={};
-      tipsterEvalAmericano={};
-      tipsterEvalNBA={};
-      let idsNBA=[...new Set(tipsterPicks.flatMap(pk=>(pk.legs||[]).filter(l=>esBasquetId(l.fixtureId) && l.categoria!=="manual" && new Date(l.kickoffISO)<new Date()).map(l=>l.fixtureId)))];
-      let pideNBA=Promise.all(idsNBA.map(async id=>{
-        try{ tipsterEvalNBA[id]=nbaFichaAPartido(await nbaPedir(`action=partido&id=${nbaIdApi(id)}`)); }catch(e){}
+      let ahora=Date.now(), claves=new Set(), fechasAm={};
+      tipsterPicks.forEach(pk=>(pk.legs||[pk]).forEach(l=>{
+        if(!l || !l.fixtureId || l.categoria==='manual' || l.categoria==='futuro' || !(new Date(l.kickoffISO).getTime()<=ahora)) return;
+        if(esBasquetId(l.fixtureId)) claves.add(`nba:${l.fixtureId}`);
+        else if(l.deporte==="americano"){ claves.add(`am:${l.fixtureId}`); fechasAm[String(l.fixtureId)]=new Date(l.kickoffISO).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}); }
+        else claves.add(`fut:${l.fixtureId}`);
       }));
-      let legsAm=tipsterPicks.flatMap(pk=>(pk.legs||[]).filter(l=>l.deporte==="americano" && l.categoria!=="manual"));
-      let fechasAm=[...new Set(legsAm.map(l=>new Date(l.kickoffISO).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'})))];
-      await Promise.all(fechasAm.map(async f=>{
+      let datos={};
+      if(claves.size){
         try{
-          let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=fixtures-dia-americano&date=${f}&_=${Date.now()}`,{cache:"no-store"});
-          let d=await r.json();
-          (d.response||[]).forEach(g=>{ if(g.game) tipsterEvalAmericano[g.game.id]={game:g, players:null}; });
-        }catch(e){}
-      }));
-      let idsJug=[...new Set(legsAm.filter(l=>l.categoria==="jugador").map(l=>l.fixtureId))].filter(id=>{
-        let g=tipsterEvalAmericano[id]; return g && g.game.game.status.short!=='NS';
-      });
-      await Promise.all(idsJug.map(async id=>{
-        try{
-          let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=match-detail-americano&id=${id}&parts=players&_=${Date.now()}`,{cache:"no-store"});
-          let d=await r.json();
-          if(!(d.erroresAPI && d.erroresAPI.length)) tipsterEvalAmericano[id].players=d.players||[];
-        }catch(e){}
-      }));
-      for(let i=0;i<fixtureIds.length;i+=20){
-        let lote=fixtureIds.slice(i,i+20);
-        try{
-          let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
-          let data=await resp.json();
-          lote.forEach(fid=>{
-            let resultado=(data.resultados||{})[fid];
-            if(resultado) tipsterEvaluaciones[fid]=resultado;
-          });
-        }catch(e){ /* si un lote falla, esos picks quedan pendientes de evaluar hasta el próximo refresco */ }
+          let r=await fetchConReintento(FUNCION_PICKS_DATOS,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({claves:[...claves], fechasAm})});
+          datos=(await r.json()).datos||{};
+        }catch(e){ return; /* se deja lo que había: se reintenta en la próxima vuelta */ }
       }
-      await pideNBA;
+      let ev={}, am={}, nba={};
+      Object.entries(datos).forEach(([k,d])=>{
+        let i=k.indexOf(':'), tipo=k.slice(0,i), id=k.slice(i+1);
+        if(tipo==='fut') ev[id]=d;
+        else if(tipo==='am'){ if(d && d.game) am[id]={game:d.game, players:d.players}; }
+        else if(tipo==='nba'){ try{ nba[id]=nbaFichaAPartido(d); }catch(e){} }
+      });
+      tipsterEvaluaciones=ev; tipsterEvalAmericano=am; tipsterEvalNBA=nba;
     }
 
     function pseudoPartidoDesdePick(resultado){
@@ -23480,6 +23488,7 @@
       if(seccionPartidosVisible && seccionPartidosVisible.style.display!=="none" && partidosDia.cargado && !partidosDia.cargando){
         refrescarPartidosDia();
       }
+      refrescarPicksEnVivo();
       // Pequeño margen: el dispositivo puede tardar un instante en restablecer la red al despertar
       setTimeout(intentarReconexion, 600);
     }

@@ -1,0 +1,105 @@
+// Datos de los partidos de los picks de tipsters, guardados en el servidor (26/12/2026, pedido de Daniel):
+// todos los usuarios ven lo mismo y la API no se consulta una vez por usuario. Store "picks-datos":
+//   fut:{id}  → lo que devuelve stats-multi para ese partido (recortado: lo que usa la app para resolver)
+//   am:{id}   → {game, players} de fútbol americano (ESPN)
+//   nba:{id}  → la ficha de nba?action=partido (NBA y NCAA de básquet, ESPN)
+//   indice    → {clave: {t, final}} para saber qué falta sin leer cada partido
+// Cada valor es {t, final, d}. Un partido terminado no se vuelve a pedir nunca.
+// Lo usan picks-datos.js (la app lee) y picks-datos-vivo.js (cada 2 minutos actualiza lo que está en juego).
+const { getStore } = require("@netlify/blobs");
+
+const BASE = () => process.env.URL || "https://followbets.netlify.app";
+const FINAL_FUT = ["FT", "AET", "PEN", "AWD", "WO", "CANC", "ABD"];
+const FINAL_AM = ["FT", "AOT", "CANC"];
+const FINAL_NBA = ["FT", "CANC"];
+const store = () => getStore("picks-datos");
+
+async function pedirJson(ruta) {
+  const r = await fetch(`${BASE()}/.netlify/functions/${ruta}`, { headers: { "User-Agent": "followbets-picks-datos" } });
+  if (!r.ok) throw new Error(`${ruta.split("?")[0]} respondió ${r.status}`);
+  return r.json();
+}
+
+// Recorta un partido de stats-multi a lo que usa la app (evaluarLegPick, statJugadorFutbol, regla de
+// sustitución): sin esto cada partido pesa ~60 KB.
+function recortarFutbol(res) {
+  const it = res.fixture || {};
+  const players = (res.players || []).map(g => ({
+    team: g.team,
+    players: (g.players || []).map(j => {
+      const s = (j.statistics || [])[0] || {};
+      return { player: { id: j.player.id, name: j.player.name }, statistics: [{
+        games: { minutes: s.games && s.games.minutes, position: s.games && s.games.position, substitute: s.games && s.games.substitute },
+        goals: s.goals, shots: s.shots, fouls: s.fouls, cards: s.cards, passes: s.passes, tackles: s.tackles }] };
+    })
+  }));
+  const events = (it.events || []).filter(e => ["subst", "Goal", "Card"].includes(e.type));
+  return {
+    statistics: res.statistics || [], players,
+    fixture: { fixture: it.fixture, league: it.league && { id: it.league.id, name: it.league.name }, teams: it.teams, goals: it.goals, score: it.score, events },
+    statistics1h: res.statistics1h, statistics2h: res.statistics2h
+  };
+}
+
+// claves: ["fut:123", "am:456", "nba:basquet-789"]. Devuelve {clave: {t, final, d}} con lo que se pudo pedir.
+async function pedirClaves(claves, fechasAm) {
+  const out = {};
+  const fut = claves.filter(c => c.startsWith("fut:")).map(c => c.slice(4));
+  for (let i = 0; i < fut.length; i += 20) {
+    const lote = fut.slice(i, i + 20);
+    try {
+      const d = await pedirJson(`football?action=stats-multi&fixtures=${lote.join("-")}`);
+      lote.forEach(id => {
+        const r = (d.resultados || {})[id];
+        if (!r) return;
+        const est = r.fixture && r.fixture.fixture && r.fixture.fixture.status && r.fixture.fixture.status.short;
+        out[`fut:${id}`] = { t: Date.now(), final: FINAL_FUT.includes(est), d: recortarFutbol(r) };
+      });
+    } catch (e) { /* ese lote se reintenta en la próxima vuelta */ }
+  }
+  const am = claves.filter(c => c.startsWith("am:")).map(c => c.slice(3));
+  if (am.length) {
+    const juegos = {};
+    const fechas = [...new Set(am.map(id => (fechasAm || {})[id]).filter(Boolean))];
+    await Promise.all(fechas.map(async f => {
+      try { (await pedirJson(`football?action=fixtures-dia-americano&date=${f}`)).response.forEach(g => { if (g.game) juegos[g.game.id] = g; }); } catch (e) {}
+    }));
+    await Promise.all(am.map(async id => {
+      const g = juegos[id];
+      if (!g) return;
+      let players = null;
+      if (g.game.status.short !== "NS") {
+        try { const d = await pedirJson(`football?action=match-detail-americano&id=${id}&parts=players`); if (!(d.erroresAPI && d.erroresAPI.length)) players = d.players || []; } catch (e) {}
+      }
+      out[`am:${id}`] = { t: Date.now(), final: FINAL_AM.includes(g.game.status.short) && players !== null, d: { game: g, players } };
+    }));
+  }
+  const nba = claves.filter(c => c.startsWith("nba:")).map(c => c.slice(4));
+  await Promise.all(nba.map(async id => {
+    try {
+      const d = await pedirJson(`nba?action=partido&id=${String(id).replace(/^basquet-/, "")}`);
+      out[`nba:${id}`] = { t: Date.now(), final: FINAL_NBA.includes(d.partido && d.partido.estado), d };
+    } catch (e) {}
+  }));
+  return out;
+}
+
+async function guardar(st, nuevos) {
+  const claves = Object.keys(nuevos);
+  if (!claves.length) return;
+  await Promise.all(claves.map(k => st.setJSON(k, nuevos[k])));
+  const indice = (await st.get("indice", { type: "json" }).catch(() => null)) || {};
+  claves.forEach(k => { indice[k] = { t: nuevos[k].t, final: nuevos[k].final }; });
+  await st.setJSON("indice", indice);
+}
+
+// Clave de cada selección de un pick (null si no necesita datos: manual, futuro o sin partido).
+function claveLeg(l) {
+  if (!l || !l.fixtureId || l.categoria === "manual" || l.categoria === "futuro") return null;
+  if (String(l.fixtureId).startsWith("basquet-")) return `nba:${l.fixtureId}`;
+  if (l.deporte === "americano") return `am:${l.fixtureId}`;
+  return `fut:${l.fixtureId}`;
+}
+const fechaBA = iso => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+
+module.exports = { store, pedirClaves, guardar, claveLeg, fechaBA };
