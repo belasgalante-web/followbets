@@ -1413,7 +1413,8 @@ async function ladoJugadoresAmericano(store, liga, teamId, vigente) {
     const p = posDe(id, d.s); if (p) j.posVotos[p] = (j.posVotos[p] || 0) + 1;
     jug.set(id, j);
   }));
-  const recientes = new Set(filas.slice(0, 10).map(x => x.g));
+  // El orden del puesto (QB1, WR2…) sale de los últimos 6 partidos del equipo: refleja a los titulares de hoy.
+  const recientes = new Set(filas.slice(0, 6).map(x => x.g));
   const uso = { QB: s => s.att, RB: s => s.car, WR: s => s.recyd, TE: s => s.recyd };
   let lista = [...jug.values()].map(j => {
     j.pos = Object.entries(j.posVotos).sort((a, b) => b[1] - a[1]).map(e => e[0])[0] || null;
@@ -1423,7 +1424,7 @@ async function ladoJugadoresAmericano(store, liga, teamId, vigente) {
     j._jugados = enRecientes.length;
     j.partidos.reverse();
     return j;
-  }).filter(j => j.pos && j._jugados >= 2 && j._uso > 0);
+  }).filter(j => j.pos && j._jugados >= 1 && j._uso > 0);
   const TOPE = { QB: 1, RB: 2, WR: 4, TE: 2 };
   ["QB", "RB", "WR", "TE"].forEach(p => lista.filter(j => j.pos === p).sort((a, b) => b._uso - a._uso).forEach((j, i) => { j.rk = i + 1; }));
   lista = lista.filter(j => j.rk <= TOPE[j.pos]);
