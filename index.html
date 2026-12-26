@@ -7184,6 +7184,16 @@
         if(ajustado===rival) return {cumple:null, finalizado, anulada:true}; // empate exacto tras aplicar el hándicap
         return {cumple: ajustado>rival, finalizado};
       }
+      // 26/12: margen de victoria ("Aston Villa gana por 3 o más goles · Sí/No"). seleccion =
+      // local/visitante, margen = N, respuesta = si/no. Los goles de ambos suben, así que el
+      // margen puede ir y volver: el veredicto vale con el partido terminado (como el hándicap).
+      if(m.categoria==='margen'){
+        let [mh, ma] = p.games ? golesPeriodo({}, p) : [p.golesHome, p.golesAway];
+        if(mh===null||mh===undefined||ma===null||ma===undefined) return {cumple:null, finalizado};
+        let dif = m.seleccion==='local' ? mh-ma : ma-mh;
+        let gano = dif >= (Number(m.margen)||1);
+        return {cumple: m.respuesta==='no' ? !gano : gano, finalizado};
+      }
       if(m.categoria==='comparacion'){
         let vLocal=valorEquipo(p,m.tipo,'local');
         let vVisitante=valorEquipo(p,m.tipo,'visitante');
@@ -20406,7 +20416,24 @@
     }
 
     let tipsterEvalNBA={};
+    // 26/12: la carga automática de tipsters guarda "X gana por N o más goles · Sí/No" como
+    // mercado manual (texto en label). Si el texto se reconoce y el equipo es uno de los dos del
+    // partido, se resuelve solo como categoría "margen". Lo marcado a mano sigue mandando.
+    function legMargenDesdeLabel(leg){
+      if(!leg || leg.categoria!=='manual' || !leg.label || leg.deporte==='americano' || esBasquetId(leg.fixtureId)) return null;
+      let norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+      let mt=/^(?:handicap\s*·\s*)?(.+?)\s+gana\s+por\s+(\d+)\s+o\s+mas\s+goles?\s*·\s*(si|no)$/.exec(norm(leg.label));
+      if(!mt) return null;
+      let eq=mt[1], h=norm(leg.homeName), a=norm(leg.awayName);
+      let es=n=>n && (n===eq || n.includes(eq) || eq.includes(n));
+      let lado=es(h)&&!es(a)?'local':(es(a)&&!es(h)?'visitante':null);
+      if(!lado) return null;
+      return Object.assign({}, leg, {categoria:'margen', seleccion:lado, margen:Number(mt[2]), respuesta:mt[3]});
+    }
+    // Mercado que de verdad se marca a mano (la app no lo puede resolver sola).
+    function legEsManual(leg){ return !!leg && leg.categoria==='manual' && !legMargenDesdeLabel(leg); }
     function evaluarLegPick(pk){
+      pk=legMargenDesdeLabel(pk)||pk;
       if(esBasquetId(pk.fixtureId)){
         let pp=tipsterEvalNBA[pk.fixtureId];
         if(!pp || pk.categoria==="manual") return {cumple:null, finalizado:Date.now()>new Date(pk.kickoffISO).getTime()+4*3600000 && pk.categoria==="manual"};
@@ -21262,14 +21289,16 @@
       let hora=new Date(k).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
       let hoy=new Date(k).toDateString()===new Date().toDateString();
       let dia=hoy?"":new Date(k).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})+" · ";
+      // 26/12: si ya terminaron todos sus partidos, no puede decir "en juego".
+      let evPk=evaluarPick(pk), terminoPick=k<=Date.now() && evPk.finalizado;
       return `<div class="tpa-card${esCombo?"":" simple"}"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}>
         <div class="tpa-head" style="background:linear-gradient(100deg,${c}33,transparent 70%)" onclick="event.stopPropagation(); abrirPerfilTipster('${t.id}')">${tpaAv(t,38,true)}
           <div style="flex:1;min-width:0"><div class="tpa-nombre">${t.nombre}</div><div style="margin-top:3px">${tpaForma(st.forma)}</div></div>
           <div style="display:flex;gap:12px"><div class="tpa-kv"><span>HISTÓRICO</span><b class="${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</b></div><div class="tpa-kv"><span>30 DÍAS</span><b class="${tpaPctCls(st.d30)}">${tpaPct(st.d30)}</b></div></div>
         </div>
-        <div class="tpa-meta">${esCombo?`<span>Combinada · ${pk.legs.length}</span>`:tpaLigaHtml(leg0)}<span class="hora">● ${k<=Date.now()?"en juego":dia+hora}</span></div>
+        <div class="tpa-meta">${esCombo?`<span>Combinada · ${pk.legs.length}</span>`:tpaLigaHtml(leg0)}<span class="hora"${terminoPick?` style="color:var(--text-faint)"`:""}>● ${terminoPick?"terminó":(k<=Date.now()?"en juego":dia+hora)}</span></div>
         <div class="pick-evento">${encabezadoEventoPick(pk)}</div>
-        ${adminTipsterDesbloqueado && evaluarPick(pk).finalizado && evaluarPick(pk).cumple===null?`<div style="margin:8px 14px 0;padding:7px 10px;border-radius:10px;background:rgba(242,176,30,.14);color:var(--gold);font-size:12.5px;font-weight:600">Terminó · resolvé el resultado a mano</div>`:""}
+        ${adminTipsterDesbloqueado && evPk.finalizado && evPk.cumple===null?`<div style="margin:8px 14px 0;padding:7px 10px;border-radius:10px;background:rgba(242,176,30,.14);color:var(--gold);font-size:12.5px;font-weight:600">Terminó · resolvé el resultado a mano</div>`:""}
         <div class="tpa-pie"><div class="tpa-nums">
           <div class="cuota"><span>CUOTA</span><b>${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</b></div>
           <div><span>STAKE</span><b>${pk.stake||1}</b></div>
