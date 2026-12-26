@@ -70,7 +70,8 @@ comportamiento de producción.
   es un texto fijo escrito por Daniel, en `tpaNotaPie()` (lo usan las dos pantallas; Ranking suma arriba la línea de
   "Ordenado por…"). Si cambia un criterio de `tpaStats`/`tpaMetricas` o de la tarea que carga los picks, avisarle a
   Daniel y actualizar ese texto en la misma tanda.
-  Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`); ROI no va aparte porque con estos datos da igual
+  Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`), por defecto Unidades (Daniel, 26/12); el perfil del
+  tipster dice desde qué fecha hay picks suyos (el `publicadoEn` más viejo de los que cuentan). ROI no va aparte porque con estos datos da igual
   que el Yield. El "+" de nuevo pick se sacó: el admin publica un pick al final del registro de una apuesta
   (`ofrecerPublicarComoPick`), como Belicosis.
   Desde el 25/12/2026 (regla de Daniel): `picks.js` rechaza todo pick sin cuota (>1), suelto o combinada, y las

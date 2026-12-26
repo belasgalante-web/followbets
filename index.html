@@ -3620,6 +3620,7 @@
     .pf-leg i{ flex:none; width:7px; height:7px; border-radius:50%; transform:translateY(-1px); }
     .pf-leg-ev{ color:var(--text); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:55%; }
     .pf-leg-pr{ color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tpa-desde{ font-size:12px; color:var(--text-dim); margin-top:2px; }
     .tpa-cant{ font-size:11.5px; color:var(--text-dim); margin-top:1px; text-align:center; }
     .tpa-cant.izq{ text-align:left; margin-top:2px; }
     .tpa-nota-lista{ text-align:left !important; margin-top:14px !important; }
@@ -21113,7 +21114,7 @@
     // 24/12 (Daniel): el Ranking se puede ordenar por Yield (de entrada), Unidades o % de acierto,
     // y solo se ve el dato del criterio elegido. ROI no va: con stake 1 = 1% del capital, el
     // crecimiento del capital es lo mismo que Unidades (lo decidió Daniel).
-    let tipsterRankOrden="yld";
+    let tipsterRankOrden="u"; // 26/12 (Daniel): por defecto, Unidades; se puede cambiar
     const TPA_ORDENES={
       yld:{chip:"Yield", kv:"YIELD", val:m=>m.yld, txt:m=>tpaYld(m.yld), cls:m=>tpaYldCls(m.yld)},
       u:{chip:"Unidades", kv:"UNIDADES", val:m=>m.u, txt:m=>tpaSigno(m.u)+" u", cls:m=>m.u>=0?"tpa-ok":"tpa-mal"},
@@ -21203,10 +21204,13 @@
       let fin=[];
       tipsterPicks.filter(pk=>idTipster(pk)===id && tpaMedido(pk)).forEach(pk=>{ let r=evaluarPick(pk); if(r.finalizado) fin.push({pk, cumple:r.cumple}); });
       fin.sort((a,b)=>tpaKickUltimo(b.pk)-tpaKickUltimo(a.pk));
+      // 26/12 (Daniel): desde cuándo subimos picks de este tipster (el primero que cuenta para sus números).
+      let fechas=tipsterPicks.filter(pk=>idTipster(pk)===id && tpaMedido(pk)).map(pk=>Date.parse(pk.publicadoEn)).filter(x=>!isNaN(x));
+      let desde=fechas.length?new Date(Math.min(...fechas)).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Argentina/Buenos_Aires'}):null;
       document.getElementById("modalPerfilTipster").innerHTML=`
         <div class="modal-drag"></div>
         <div class="modal-header"><div></div><button class="modal-cerrar" onclick="cerrarPerfilTipster()">✕</button></div>
-        <div class="tpa-perfil-head">${tpaAv(t,52,true)}<div style="min-width:0"><div class="tpa-nombre" style="font-size:20px">${t.nombre}</div><div style="margin-top:4px">${tpaForma(st.forma)}</div></div></div>
+        <div class="tpa-perfil-head">${tpaAv(t,52,true)}<div style="min-width:0"><div class="tpa-nombre" style="font-size:20px">${t.nombre}</div>${desde?`<div class="tpa-desde">Picks en FollowBets desde el ${desde}</div>`:""}<div style="margin-top:4px">${tpaForma(st.forma)}</div></div></div>
         <div class="tpa-perfil-stats">
           <div><span>PICKS</span><b>${st.total}</b></div>
           <div><span>HISTÓRICO</span><b class="${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</b></div>
@@ -21291,7 +21295,7 @@
         let todos=tips.map(t=>{ let st=tpaStats(t.id); return Object.assign({}, t, st, {m:st.per[clave]}); });
         // 23/12: sin mínimo de picks por ahora (Daniel). Los que no tienen picks resueltos en el
         // período van al final, sin posición.
-        let ord=TPA_ORDENES[tipsterRankOrden]||TPA_ORDENES.yld;
+        let ord=TPA_ORDENES[tipsterRankOrden]||TPA_ORDENES.u;
         html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Ordenar por</span>${Object.entries(TPA_ORDENES).map(([v,o])=>`<button class="tpa-chip solo${tipsterRankOrden===v?" on":""}" onclick="tpaOrden('${v}')">${o.chip}</button>`).join("")}</div>`;
         // Desempate: las otras dos métricas y, al final, cuántos picks resueltos tiene.
         let claves=[tipsterRankOrden, ...["yld","u","pct"].filter(k=>k!==tipsterRankOrden)];
