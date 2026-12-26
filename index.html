@@ -4974,7 +4974,8 @@
       {tipo:"Total Shots", label:"Tiros totales"},
       {tipo:"Shots on Goal", label:"Tiros al arco"},
       {tipo:"Cards", label:"Tarjetas"},
-      {tipo:"Fouls", label:"Faltas"},
+      {tipo:"Fouls", label:"Faltas cometidas"},
+      {tipo:"Fouls Drawn", label:"Faltas recibidas"},
       {tipo:"Goalkeeper Saves", label:"Atajadas"}
     ];
     // Fútbol americano: el selector de Jugador ya filtra a QB/RB/WR/TE (ver
@@ -5370,7 +5371,7 @@
     // los controles nuevos) y son los que lee leerLegDesdeFormulario — no cambia qué se guarda.
     const REG_STATS_RIEL=[["Goals","goles","Goles"],["Corner Kicks","corners","Córners"],["Cards","tarjetas","Tarjetas"],["Total Shots","remates","Remates"],["Shots on Goal","alArco","Al arco"],["Fouls","faltas","Faltas"]];
     const REG_STATS_MAS=["Offsides","Yellow Cards","Red Cards","Throwins","Goal Kicks","Goalkeeper Saves"];
-    const REG_ETIQ_STAT={"nba_pts":"Puntos","nba_reb":"Rebotes","nba_ast":"Asistencias","nba_t3":"Triples","nba_pra":"P+R+A","nba_rob":"Robos","nba_tap":"Tapas","nba_per":"Pérdidas","Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos","TD Anotados":"TD anotados","Total Yards":"Yardas totales","Passing Yards":"Yardas de pase","Rushing Yards":"Yardas de carrera","Receiving Yards":"Yardas de recepción","Receptions":"Recepciones","Passing Attempts":"Intentos pase","Rushing Attempts":"Intentos carrera"};
+    const REG_ETIQ_STAT={"nba_pts":"Puntos","nba_reb":"Rebotes","nba_ast":"Asistencias","nba_t3":"Triples","nba_pra":"P+R+A","nba_rob":"Robos","nba_tap":"Tapas","nba_per":"Pérdidas","Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Fouls Drawn":"Faltas recibidas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos","TD Anotados":"TD anotados","Total Yards":"Yardas totales","Passing Yards":"Yardas de pase","Rushing Yards":"Yardas de carrera","Receiving Yards":"Yardas de recepción","Receptions":"Recepciones","Passing Attempts":"Intentos pase","Rushing Attempts":"Intentos carrera"};
     // Línea sugerida [partido, equipo] para arrancar el contador (se puede cambiar con − / +).
     const REG_LINEA_DEF={"Goals":[2.5,1.5],"Corner Kicks":[9.5,4.5],"Total Shots":[22.5,10.5],"Shots on Goal":[7.5,3.5],"Fouls":[22.5,11.5],"Cards":[4.5,2.5],"Yellow Cards":[4.5,1.5],"Red Cards":[0.5,0.5],"Throwins":[40.5,20.5],"Goal Kicks":[16.5,8.5],"Goalkeeper Saves":[5.5,2.5],"Offsides":[3.5,1.5],"Points":[44.5,21.5],"nba_reb":[87.5,43.5],"nba_ast":[52.5,26.5],"nba_t3":[26.5,12.5],"nba_rob":[16.5,8.5],"nba_tap":[9.5,4.5],"nba_per":[27.5,13.5]};
     const REG_PUNTOS_FIBA=[163.5,81.5]; // partidos de 40 minutos
@@ -5378,7 +5379,7 @@
     const REG_PUNTOS_NBA=[228.5,114.5]; // partido completo; por mitad o cuarto se divide
     const REG_STATS_MAS_NBA=["nba_rob","nba_tap","nba_per"];
     function regStatsMas(p){ return p && p._deporte==='basquet' ? REG_STATS_MAS_NBA : REG_STATS_MAS; }
-    const REG_LINEA_DEF_JUG={"nba_pts":17.5,"nba_reb":5.5,"nba_ast":4.5,"nba_t3":1.5,"nba_pra":27.5,"nba_rob":0.5,"nba_tap":0.5,"Goals":0.5,"Assists":0.5,"Total Shots":1.5,"Shots on Goal":0.5,"Cards":0.5,"Fouls":1.5,"Goalkeeper Saves":2.5,"TD Anotados":0.5,"Total Yards":59.5,"Passing Yards":224.5,"Rushing Yards":49.5,"Receiving Yards":44.5,"Receptions":3.5,"Passing Attempts":29.5,"Rushing Attempts":12.5};
+    const REG_LINEA_DEF_JUG={"nba_pts":17.5,"nba_reb":5.5,"nba_ast":4.5,"nba_t3":1.5,"nba_pra":27.5,"nba_rob":0.5,"nba_tap":0.5,"Goals":0.5,"Assists":0.5,"Total Shots":1.5,"Shots on Goal":0.5,"Cards":0.5,"Fouls":1.5,"Fouls Drawn":0.5,"Goalkeeper Saves":2.5,"TD Anotados":0.5,"Total Yards":59.5,"Passing Yards":224.5,"Rushing Yards":49.5,"Receiving Yards":44.5,"Receptions":3.5,"Passing Attempts":29.5,"Rushing Attempts":12.5};
     const REG_SVG=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const REG_ICONOS={
       resultado:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><line x1="8.5" y1="10" x2="8.5" y2="14"/><line x1="15.5" y1="10" x2="15.5" y2="14"/><circle cx="12" cy="10.6" r=".5" fill="currentColor"/><circle cx="12" cy="13.4" r=".5" fill="currentColor"/>',
@@ -7246,6 +7247,7 @@
         if(tipo==='Shots on Goal') return (s.shots&&valorStat(s.shots.on))||0;
         if(tipo==='Cards') return ((s.cards&&valorStat(s.cards.yellow))||0)*1 + ((s.cards&&valorStat(s.cards.red))||0)*2;
         if(tipo==='Fouls') return (s.fouls&&valorStat(s.fouls.committed))||0;
+        if(tipo==='Fouls Drawn') return (s.fouls&&valorStat(s.fouls.drawn))||0;
         if(tipo==='Goalkeeper Saves') return (s.goals&&valorStat(s.goals.saves))||0;
         return null;
       }

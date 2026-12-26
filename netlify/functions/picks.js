@@ -155,6 +155,9 @@ exports.handler = async function (event) {
         const cambios = body.cambios || {};
         if ("resultadoManual" in cambios) existente.resultadoManual = cambios.resultadoManual || null;
         if ("publicadoEn" in cambios && cambios.publicadoEn) existente.publicadoEn = cambios.publicadoEn;
+        // 26/12: corregir las selecciones (ej. pasar un mercado de jugador cargado "a mano" a uno que la
+        // app resuelve sola). Misma cantidad de selecciones: cuota, tipster y origen no cambian.
+        if (Array.isArray(cambios.legs) && cambios.legs.length === (existente.legs || []).length) existente.legs = cambios.legs;
         await store.setJSON(body.id, existente);
         return respond(200, { ok: true, pick: existente });
       }
