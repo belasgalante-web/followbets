@@ -138,7 +138,8 @@ comportamiento de producción.
   `FUENTE_NCAA` = "api" (la API paga quedó apagada, no borrada, por decisión de Daniel). Desde el 26/12/2026 sin respaldo
   automático: si ESPN no contesta, esa liga queda vacía; un partido viejo fuera de las tablas de ids (Division II/III)
   queda sin datos. Escudos de NFL y NCAA y fotos de jugadores también de ESPN (`logoNfl` en `index.html`, `SIGLA` y
-  `fotoDeIdApp` en `lib/nfl-espn.js`); solo quedan imágenes viejas guardadas, del servidor público de API-Sports.
+  `fotoDeIdApp` en `lib/nfl-espn.js`); `football.js` cambia al responder las fotos y escudos guardados en la base con la
+  dirección de API-Sports (`imagenesAEspn`, con las tablas de ids al revés).
   Las únicas que llaman a la API paga son las herramientas manuales `nfl/ncaa-ids-armar-background` y los diagnósticos.
   Ids: partidos, equipos y jugadores conservan el de siempre con las tablas `ids-*` del blob `nfl-espn`. Las arman
   `nfl-ids-armar-background` y `ncaa-ids-armar-background` (?planteles=1), que solo agregan y dejan un informe. Los nuevos
