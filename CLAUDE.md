@@ -183,6 +183,11 @@ comportamiento de producción.
   partidos del equipo; en la defensa se toma, en cada partido del rival, al jugador de ese puesto que quedó en el mismo
   lugar en el mercado elegido. Sin posición conocida se deduce de lo que hizo (no distingue WR de TE). La vieja
   `nfl-matchup-jugadores` queda sin uso.
+- Pestaña Jugadores de fútbol (26/12/2026, pedido de Daniel): después de Líneas, solo antes del partido, formato de NBA
+  sin datos del rival. No pide nada nuevo: arma el plantel con los últimos 20 partidos que ya trae Líneas
+  (`dpCargarLineas2`, `players` de stats-multi); por jugador, sus últimos 10 jugados. Mercados `DP_JUG_MERCADOS`: Goles,
+  Asistencias, Tarjetas (amarillas + rojas), Remates, Al arco, Faltas recibidas y cometidas; Atajadas solo para
+  arqueros (van al final de la tira). Funciones `dpJug*` / `dpRenderJugadores`.
 - Estadísticas → Jugadores (26/12/2026, pedido de Daniel): selector Equipos | Jugadores en Estadísticas de fútbol
   (opción B: Ataque, Pases, Defensa, Disciplina; arquero aparte; punto verde = en cancha, sale de los cambios) y de
   NFL/NCAA (opción A: Pases, Carreras, Recepciones, Defensa, Pateo). Funciones `dpSt*` (estado por partido en
