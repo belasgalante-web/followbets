@@ -12988,7 +12988,7 @@
       let miDatos=dpDatos;
       if(!miDatos || miDatos._nfl.jugadoresCargando) return;
       miDatos._nfl.jugadoresCargando=true;
-      let fx=miDatos.fixture, liga=fx.league && Number(fx.league.id)===2 ? 2 : 1;
+      let fx=miDatos.fixture, liga=fx.league && String(fx.league.id).replace('americano-','')==='2' ? 2 : 1;
       let homeIdApi=String(fx.teams.home.id).replace('americano-',''), awayIdApi=String(fx.teams.away.id).replace('americano-','');
       try{
         let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=americano-jugadores&liga=${liga}&home=${homeIdApi}&away=${awayIdApi}&_=${Date.now()}`,{cache:"no-store"});
@@ -13022,7 +13022,7 @@
       let escudo=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="nflJEquipo('${l}')"><img src="${t.logo}" alt=""></button>`;
       let sw=`<div class="ln-eq-switch nba-jug-eq" role="group" aria-label="Cambiar de equipo">${escudo('home',fx.teams.home)}${escudo('away',fx.teams.away)}</div>`;
       let plantel=(d[lado]&&d[lado].jugadores)||[];
-      if(!plantel.length) return sw+nbaMensaje(d.liga===2 && !(d[lado]&&d[lado].partidos) ? "Todavía estamos cargando el historial de este equipo. Volvé a mirar en un rato." : "No hay partidos anteriores de este equipo.");
+      if(!plantel.length) return `<div class="nba-jug-top">${sw}</div>`+nbaMensaje(d.liga===2 && !(d[lado]&&d[lado].partidos) ? "Todavía estamos cargando el historial de este equipo. Volvé a mirar en un rato." : "No hay partidos anteriores de este equipo.");
       n.jugId=n.jugId||{};
       let j=plantel.find(x=>x.id===n.jugId[lado])||plantel[0];
       let mercados=nflJMercados(j);
@@ -14022,7 +14022,7 @@
       let n=dpDatos._nba, fx=dpDatos.fixture, lado=n.jugEquipo, plantel=n.previa.plantel[lado];
       let escudo=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="nbaJugEquipo('${l}')"><img src="${t.logo}" alt=""></button>`;
       let sw=`<div class="ln-eq-switch nba-jug-eq" role="group" aria-label="Cambiar de equipo">${escudo('home',fx.teams.home)}${escudo('away',fx.teams.away)}</div>`;
-      if(!plantel.length) return sw+nbaMensaje("No hay partidos anteriores de este plantel.");
+      if(!plantel.length) return `<div class="nba-jug-top">${sw}</div>`+nbaMensaje("No hay partidos anteriores de este plantel.");
       let j=plantel.find(x=>x.id===n.jugId[lado])||plantel[0];
       let html=`<div class="nba-jug-top">${sw}<div class="nba-jug-tira" id="nbaJugTira">${plantel.map(x=>`<button class="${x===j?"on":""}" onclick="nbaJugElegir(${x.id})">${nbaFoto(x)}<span>${nbaApellido(x.nombre)}</span></button>`).join("")}</div></div>
         <div class="nba-jug-merc">${NBA_JUG_MERCADOS.map(([k,t])=>`<button class="${k===n.jugMercado?"on":""}" onclick="nbaJugMercado('${k}')">${t}</button>`).join("")}</div>`;
