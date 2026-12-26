@@ -1429,6 +1429,15 @@ async function ladoJugadoresAmericano(store, liga, teamId, vigente) {
   lista = lista.filter(j => j.rk <= TOPE[j.pos]);
   const peso = j => j.pos === "QB" ? 1e9 : j.partidos.reduce((a, p) => a + p.s.ryd + p.s.recyd, 0) / j.partidos.length;
   lista.sort((a, b) => peso(b) - peso(a)).forEach(j => { delete j._uso; delete j._jugados; });
+  // Fotos: NFL, las ya validadas (la API paga devuelve un cartel "sin imagen"); NCAA, la de ESPN.
+  if (liga === 1) {
+    const ok = await imagenesValidasNFL(store, lista.map(j => ({ playerId: j.id, imagen: j.foto }))).catch(() => new Map());
+    lista.forEach(j => { j.foto = ok.get(j.id) || null; });
+  } else {
+    const ids = await require("./lib/nfl-fuente").leerIdsNcaa().catch(() => null);
+    const espnDe = ids ? Object.fromEntries(Object.entries(ids.j).map(([e, a]) => [a, e])) : {};
+    lista.forEach(j => { const e = j.id >= 2e9 ? j.id - 2e9 : espnDe[j.id]; j.foto = e ? `https://a.espncdn.com/i/headshots/college-football/players/full/${e}.png` : null; });
+  }
 
   // Defensa: sus últimos 10 partidos, con el ataque del rival agrupado por posición.
   const defensa = filas.slice(0, 10).reverse().map(x => {

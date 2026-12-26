@@ -11,7 +11,7 @@
 // https://followbets.netlify.app/.netlify/functions/diagnostico-nfl-historico-estado?liga=ncaa
 const { connectLambda, getStore } = require("@netlify/blobs");
 const T = require("./lib/nfl-espn");
-const { pedirEspn, tableroNcaa, temporadaVigente, ESPN_NCAA, leerIdsNcaa, esDivisionI } = require("./lib/nfl-fuente");
+const { pedirEspn, temporadaVigente, ESPN_NCAA, leerIdsNcaa, esDivisionI } = require("./lib/nfl-fuente");
 const { guardarLotePartidosNFL, fusionarPartido, claveNflIndiceTemporada } = require("./lib/nfl-historico");
 
 const DESDE = 2023;                 // Daniel: los planteles universitarios cambian mucho, más atrás no suma
@@ -25,12 +25,14 @@ const clavePos = (eq, t) => `pos-eq:${eq}:${t}`;
 async function enTandas(lista, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < lista.length) { const x = lista[i++]; await fn(x); } })); }
 async function conReintento(fn) { for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, 800 * (i + 1))); } } }
 
-// Partidos terminados de una temporada, semana por semana (ESPN no acepta rangos de fechas).
+// Partidos terminados de una temporada, semana por semana (ESPN no acepta rangos de fechas). FBS (grupo 80)
+// y FCS (grupo 81) por separado: el grupo 90 que usa la lista del día trae casi solo FBS.
 async function listaTemporada(t, ids) {
   const m = new Map(), fallas = [];
   await enTandas(SEMANAS, 5, async s => {
     try {
-      (await conReintento(() => tableroNcaa(`dates=${t}&${s}`))).forEach(e => {
+      const r = await Promise.all([80, 81].map(gr => conReintento(() => pedirEspn(`${ESPN_NCAA}/scoreboard?groups=${gr}&limit=500&dates=${t}&${s}`)).then(d => d.events || [])));
+      r.flat().forEach(e => {
         const g = T.partido(e, ids);
         if (g && Number(g.league.season) === t && FINAL.includes(g.game.status.short) && esDivisionI(g, ids)) m.set(g.game.id, { g, espn: e.id });
       });
@@ -72,6 +74,8 @@ exports.handler = async function (event) {
   const inicio = Date.now(), hayTiempo = () => Date.now() - inicio < LIMITE_MS;
   const store = getStore("ncaa-historico");
   const cursor = (await store.get(claveCursor, { type: "json" }).catch(() => null)) || { idx: 0, terminado: false };
+  // ?reiniciar=1: vuelve a revisar todas las temporadas (lo ya guardado no se vuelve a pedir).
+  if ((event.queryStringParameters || {}).reiniciar && !cursor.corriendo) { cursor.idx = 0; cursor.terminado = false; }
   if (cursor.corriendo && Date.now() - cursor.corriendo < 15 * 60 * 1000) return { statusCode: 200 };
   const temporadas = []; for (let t = DESDE; t <= temporadaVigente(); t++) temporadas.push(t);
   if (cursor.terminado && cursor.idx < temporadas.length) cursor.terminado = false; // arrancó una temporada nueva

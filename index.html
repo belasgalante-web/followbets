@@ -4294,6 +4294,20 @@
     .nba-jug-tira .nba-foto{ width:50px; height:50px; }
     .nba-jug-tira .on{ color:var(--text); }
     .nba-jug-tira .on .nba-foto{ box-shadow:0 0 0 2px #fff; }
+    .nflj-fw{ position:relative; display:inline-block; }
+    .nflj-fw i{ position:absolute; right:-5px; bottom:-3px; padding:1px 5px; border-radius:7px; background:var(--bg-elev3); color:var(--gold, #F2B01E); font:800 9.5px 'Inter',sans-serif; font-style:normal; }
+    .nflj-def-cab{ display:flex; align-items:center; gap:9px; margin-bottom:6px; }
+    .nflj-def-esc{ width:26px; height:26px; flex:none; display:grid; place-items:center; }
+    .nflj-def-esc img{ max-width:26px; max-height:26px; }
+    .nflj-def-tit{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+    .nflj-def-tit b{ font-size:13.5px; }
+    .nflj-def-tit small{ font-size:11.5px; color:var(--text-dim); line-height:1.3; }
+    .nflj-def-n{ text-align:right; flex:none; }
+    .nflj-def-n b{ font-family:'Bricolage Grotesque','Inter',sans-serif; font-size:22px; }
+    .nflj-def-n span{ color:var(--text-dim); font-weight:700; }
+    .nflj-def-n small{ display:block; font-size:11px; color:var(--text-dim); }
+    .nflj-def-pie{ margin-top:8px; font-size:12px; color:var(--text-dim); text-align:center; }
+    .nflj-def-pie b{ color:var(--text); }
     .nba-jug-merc{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--bg-elev1); border-radius:999px; padding:3px; margin-bottom:10px; }
     .nba-jug-merc button{ height:38px; padding:0; border:0; border-radius:999px; background:none; font:600 12px 'Inter',sans-serif; color:var(--text-dim); }
     .nba-jug-merc button.on{ background:#fff; color:var(--navy); font-weight:700; }
@@ -10616,7 +10630,7 @@
         if(i.partes){
           cuerpo=i.partes.slice().reverse().map((pt,k,arr)=>`<i style="height:${Math.max(0,(pt.v/maxV)*alto).toFixed(1)}px;background:${pt.color};border-radius:${k===0?"6px 6px 0 0":"0"}${k===arr.length-1?";border-bottom-left-radius:3px;border-bottom-right-radius:3px":""};"></i>`).join("");
         } else {
-          cuerpo=`<i style="height:${Math.max(3,(i.valor/maxV)*alto).toFixed(1)}px;background:${paso?"var(--menta)":"var(--red)"};border-radius:6px 6px 3px 3px;"></i>`;
+          cuerpo=`<i style="height:${Math.max(3,(i.valor/maxV)*alto).toFixed(1)}px;background:${paso?(opciones.colorSi||"var(--menta)"):(opciones.colorNo||"var(--red)")};border-radius:6px 6px 3px 3px;"></i>`;
         }
         return `<div class="ln-barra"${i.onclick?` onclick="${i.onclick}"`:""}>${pocos?`<b style="color:${i.partes?colorNum:"var(--text)"}">${lnFmt(i.valor)}</b>`:""}${cuerpo}</div>`;
       }).join("");
@@ -12953,16 +12967,31 @@
       }
     }
 
-    // ---------- Pestaña Jugadores (matchup QB/RB/WR vs defensa rival, partidos no iniciados) ----------
+    // ---------- Pestaña Jugadores (NFL y NCAA), 25/12/2026, opción A elegida por Daniel ----------
+    // Mismo formato que la de NBA (escudos, tira de jugadores, mercados, línea con − y +, últimos 10) y
+    // abajo un segundo gráfico: lo que la defensa rival le permitió al jugador del mismo puesto y orden
+    // (WR2 contra el WR2 de cada rival) en sus últimos 10 partidos. Datos: football?action=americano-jugadores.
+    const NFLJ_MERCADOS={
+      QB:[["pyd","Yds pase"],["cmp","Completos"],["ptd","TD pase"],["ryd","Yds carrera"]],
+      RB:[["ryd","Yds carrera"],["car","Acarreos"],["rec","Recep."],["recyd","Yds rec."],["td","TD"]],
+      WR:[["rec","Recep."],["recyd","Yds rec."],["tgt","Targets"],["td","TD"]],
+      TE:[["rec","Recep."],["recyd","Yds rec."],["tgt","Targets"],["td","TD"]]
+    };
+    const NFLJ_YARDAS=["pyd","ryd","recyd"];
+    function nflJVal(st, k){ return k==='td' ? (st.rtd||0)+(st.rectd||0) : (st[k]||0); }
+    function nflJLineaAuto(valores, k){
+      let prom=valores.reduce((a,b)=>a+b,0)/(valores.length||1);
+      return NFLJ_YARDAS.includes(k) ? Math.max(4.5, Math.round(prom/5)*5-0.5) : lnLineaAuto(valores);
+    }
 
     async function nflCargarJugadores(){
       let miDatos=dpDatos;
       if(!miDatos || miDatos._nfl.jugadoresCargando) return;
       miDatos._nfl.jugadoresCargando=true;
-      let fx=miDatos.fixture;
-      let homeIdApi=fx.teams.home.id.replace('americano-',''), awayIdApi=fx.teams.away.id.replace('americano-','');
+      let fx=miDatos.fixture, liga=fx.league && Number(fx.league.id)===2 ? 2 : 1;
+      let homeIdApi=String(fx.teams.home.id).replace('americano-',''), awayIdApi=String(fx.teams.away.id).replace('americano-','');
       try{
-        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-matchup-jugadores&home=${homeIdApi}&away=${awayIdApi}&_=${Date.now()}`,{cache:"no-store"});
+        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=americano-jugadores&liga=${liga}&home=${homeIdApi}&away=${awayIdApi}&_=${Date.now()}`,{cache:"no-store"});
         let data=await resp.json();
         if(data.error) throw new Error(data.error);
         miDatos._nfl.jugadores=data;
@@ -12975,144 +13004,67 @@
       }
     }
 
-    function nflCambiarEquipoJugadores(lado){
-      dpDatos._nfl.jugadoresEquipo=lado;
-      document.getElementById("dpPanelDinamico").innerHTML=nflRenderJugadores();
-    }
-
-    function nflToggleJugadoresRef(key){
-      let exp=dpDatos._nfl.jugadoresExpandido;
-      exp[key]=!exp[key];
-      document.getElementById("dpPanelDinamico").innerHTML=nflRenderJugadores();
-    }
-
-    const ICONO_SILUETA_JUGADORES_NFL=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.3"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>`;
-
-    const JUG_BLOQUES_NFL=[
-      {clave:'qb', pos:'QB', grupo:'Passing'},
-      {clave:'rb', pos:'RB', grupo:'Rushing'},
-      {clave:'wr', pos:'WR', grupo:'Receiving'}
-    ];
-
-    // Escudo pequeño con fallback silencioso (si no hay logo, no se muestra nada) — para usar
-    // inline junto a nombres de equipo en la pestaña Jugadores (rivales, defensa, etc.).
+    // Escudo pequeño con fallback silencioso (si no hay logo, no se muestra nada).
     function nflEscudoChico(clase, logo, alt){
       if(!logo) return "";
       return `<span class="${clase}"><img src="${logo}" alt="${alt||''}" onerror="this.parentElement.style.display='none';"></span>`;
     }
 
+    function nflJMercados(j){
+      let lista=NFLJ_MERCADOS[j.pos]||NFLJ_MERCADOS.WR;
+      return lista.filter(([k])=>k!=='tgt' || j.partidos.some(p=>p.s.tgt!==null && p.s.tgt!==undefined));
+    }
     function nflRenderJugadores(){
-      let n=dpDatos._nfl, fx=dpDatos.fixture;
-      let d=n.jugadores;
-      if(!d) return `<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudo conectar con el servicio de estadísticas.</p>`;
-      let lado=n.jugadoresEquipo;
-      let equipoActivo=lado==='home'?fx.teams.home:fx.teams.away;
-      let equipoRival=lado==='home'?fx.teams.away:fx.teams.home;
-      let datosLado=d[lado];
-
-      let html=`<div class="jug-picker-eq">${nflBotonPickerJugadores('home',fx.teams.home,lado==='home')}${nflBotonPickerJugadores('away',fx.teams.away,lado==='away')}</div>`;
-      html+=`<div class="jug-subtitulo-eq">Producción de ${nombreCortoAny(equipoActivo.name,equipoActivo.id)} vs. defensa de ${nombreCortoAny(equipoRival.name,equipoRival.id)} (máximas yardas permitidas a un mismo rival por partido)</div>`;
-
-      if(!datosLado){
-        html+=`<p class="jug-sin-datos-eq">No hay datos suficientes para este equipo.</p>`;
-        return html;
+      let n=dpDatos._nfl, fx=dpDatos.fixture, d=n.jugadores;
+      if(!d) return nbaMensaje("No se pudo conectar con el servicio de estadísticas.");
+      let lado=n.jugadoresEquipo, otro=lado==='home'?'away':'home';
+      let propio=lado==='home'?fx.teams.home:fx.teams.away, rival=lado==='home'?fx.teams.away:fx.teams.home;
+      let escudo=(l,t)=>`<button class="ln-eq-btn${l===lado?" activo":""}" aria-label="Ver ${t.name}" onclick="nflJEquipo('${l}')"><img src="${t.logo}" alt=""></button>`;
+      let sw=`<div class="ln-eq-switch nba-jug-eq" role="group" aria-label="Cambiar de equipo">${escudo('home',fx.teams.home)}${escudo('away',fx.teams.away)}</div>`;
+      let plantel=(d[lado]&&d[lado].jugadores)||[];
+      if(!plantel.length) return sw+nbaMensaje(d.liga===2 && !(d[lado]&&d[lado].partidos) ? "Todavía estamos cargando el historial de este equipo. Volvé a mirar en un rato." : "No hay partidos anteriores de este equipo.");
+      n.jugId=n.jugId||{};
+      let j=plantel.find(x=>x.id===n.jugId[lado])||plantel[0];
+      let mercados=nflJMercados(j);
+      if(!mercados.some(m=>m[0]===n.jugMercado)) { n.jugMercado=mercados[0][0]; n.jugLinea=null; }
+      let k=n.jugMercado, nomMerc=mercados.find(m=>m[0]===k)[1];
+      let rol=`${j.pos}${j.rk}`;
+      let html=`<div class="nba-jug-top">${sw}<div class="nba-jug-tira" id="nbaJugTira">${plantel.map(x=>`<button class="${x===j?"on":""}" onclick="nflJElegir(${x.id})"><span class="nflj-fw">${nbaFoto({nombre:x.nombre, foto:x.foto||""})}<i>${x.pos}</i></span><span>${nbaApellido(x.nombre)}</span></button>`).join("")}</div></div>
+        <div class="nba-jug-merc" style="grid-template-columns:repeat(${mercados.length},minmax(0,1fr));">${mercados.map(([mk,t])=>`<button class="${mk===k?"on":""}" onclick="nflJMercado('${mk}')">${t}</button>`).join("")}</div>`;
+      let valores=j.partidos.map(p=>nflJVal(p.s,k));
+      if(n.jugLinea===null || n.jugLinea===undefined) n.jugLinea=nflJLineaAuto(valores, k);
+      let linea=n.jugLinea;
+      let items=j.partidos.map((p,i)=>({valor:valores[i], fecha:lnFechaCorta(p.f), logo:p.r, onclick:`abrirDetallePartido('americano-${p.g}', true)`}));
+      html+=`<div class="ln-card">${nbaCabeceraLinea(linea, valores.filter(v=>v>linea).length, valores.length, 'nflJPaso', 'por encima')}
+          ${lnBarrasHtml(items, linea, {alto:130})}${nbaResumenSerie(valores, linea)}
+          ${d.liga!==2?`<div style="text-align:center;"><button class="pl-ficha" onclick="abrirPantallaJugadorAmericano(${j.id})">Ver ficha del jugador →</button></div>`:""}</div>`;
+      // Defensa rival: en cada uno de sus últimos 10, el jugador de ese puesto que quedó en el mismo orden.
+      let def=(d[otro]&&d[otro].defensa)||[];
+      if(def.length){
+        let vd=def.map(p=>{ let l=(p.pos[j.pos]||[]).map(st=>nflJVal(st,k)).sort((a,b)=>b-a); return l[j.rk-1]||0; });
+        let itemsD=def.map((p,i)=>({valor:vd[i], fecha:lnFechaCorta(p.f), logo:p.r, onclick:`abrirDetallePartido('americano-${p.g}', true)`}));
+        let arriba=vd.filter(v=>v>linea).length, pct=Math.round(arriba/vd.length*100), col=pct>=50?"var(--menta-ink)":"#FF8A9C";
+        let prom=vd.reduce((a,b)=>a+b,0)/vd.length;
+        html+=`<div class="ln-card nflj-def">
+          <div class="nflj-def-cab">${nflEscudoChico('nflj-def-esc', rival.logo, rival.name)}
+            <div class="nflj-def-tit"><b>Defensa de ${nombreCortoAny(rival.name,rival.id)} vs ${rol}</b><small>${nomMerc} que le permitió al ${rol} de cada rival · últimos ${vd.length}</small></div>
+            <div class="nflj-def-n"><div><b style="color:${col};">${arriba}</b><span> / ${vd.length}</span></div><small>por encima</small></div></div>
+          ${lnBarrasHtml(itemsD, linea, {alto:100, colorSi:'#6FA8FF', colorNo:'#56637A'})}
+          <div class="nflj-def-pie">Promedio permitido: <b>${lnFmt(Math.round(prom*10)/10)}</b></div></div>`;
       }
-      let nombreDefensa=`${nombreCortoAny(equipoRival.name,equipoRival.id)} Defense`;
-      JUG_BLOQUES_NFL.forEach(b=>{ html+=nflRenderBloqueJugadores(datosLado[b.clave], b, lado, equipoActivo, equipoRival, nombreDefensa); });
+      let jugados=j.partidos.length;
+      html+=`<p class="ln-nota">${j.nombre} (${rol} de ${nombreCortoAny(propio.name,propio.id)}): ${jugados===1?"último partido que jugó":`últimos ${jugados} partidos que jugó`}. El orden del puesto (${rol}) sale de cuánto juega en su equipo; abajo, en cada partido del rival, el jugador de ese puesto que quedó en el mismo lugar.</p>`;
       return html;
     }
-
-    function nflBotonPickerJugadores(lado, equipo, activo){
-      let sigla=(equipo.name||'').replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase()||'—';
-      return `<button class="jug-picker-btn-eq${activo?" activo":""}" onclick="nflCambiarEquipoJugadores('${lado}')" aria-label="${nombreCortoAny(equipo.name,equipo.id)}">
-        ${equipo.logo?`<img class="jug-picker-escudo-eq" src="${equipo.logo}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`:""}
-        <span class="jug-picker-sigla-eq" style="display:${equipo.logo?"none":"flex"};">${sigla}</span>
-      </button>`;
+    function nflJRepintar(conservar){
+      let t=document.getElementById("nbaJugTira"), x=conservar&&t?t.scrollLeft:0;
+      document.getElementById("dpPanelDinamico").innerHTML=nflRenderJugadores();
+      t=document.getElementById("nbaJugTira"); if(t) t.scrollLeft=x;
     }
-
-    function nflRenderBloqueJugadores(p, b, lado, equipoActivo, equipoRival, nombreDefensa){
-      if(!p){
-        return `<div class="jug-bloque-eq">
-          <div class="jug-bloque-tag-eq"><span class="jug-pos-pill-eq">${b.pos}</span><span class="jug-grupo-lbl-eq">${b.grupo}</span></div>
-          <p class="jug-sin-datos-eq">Sin datos suficientes en esta categoría.</p>
-        </div>`;
-      }
-      let scale=Math.max(p.matchup.playerValue, p.matchup.defValue)||1;
-      let playerPct=Math.round((p.matchup.playerValue/scale)*100);
-      let defPct=Math.round((p.matchup.defValue/scale)*100);
-      let keyPlayer=`${lado}-${b.clave}-player`, keyDef=`${lado}-${b.clave}-def`;
-      let exp=dpDatos._nfl.jugadoresExpandido;
-      let expPlayer=!!exp[keyPlayer], expDef=!!exp[keyDef];
-      let playerRefs=p.playerRefs||[], defRefs=p.defRefs||[];
-      let playerRefsMostrar=expPlayer?playerRefs:playerRefs.slice(0,3);
-      let defRefsMostrar=expDef?defRefs:defRefs.slice(0,3);
-      // "Últimos rivales" del JUGADOR: escudo + nombre corto del equipo rival de ese partido.
-      let filaRivalEquipo=r=>`<div class="jug-rivales-fila-eq">
-        <span class="jug-rivales-opp-eq">${nflEscudoChico('jug-rivales-opp-escudo-eq', r.oppLogo, r.opp)}<span class="txt">${nombreCortoAny(r.opp, r.oppId!=null?('americano-'+r.oppId):null)}</span></span>
-        <span class="jug-rivales-val-eq">${r.val}</span>
-      </div>`;
-      // "Últimos rivales" de la DEFENSA: escudo del equipo rival + nombre del JUGADOR puntual
-      // al que le permitió esas yardas ese partido (no el nombre del equipo).
-      let filaRivalJugador=r=>`<div class="jug-rivales-fila-eq">
-        <span class="jug-rivales-opp-eq">${nflEscudoChico('jug-rivales-opp-escudo-eq', r.oppLogo, r.opp)}<span class="txt">${r.jugadorRival || nombreCortoAny(r.opp, r.oppId!=null?('americano-'+r.oppId):null)}</span></span>
-        <span class="jug-rivales-val-eq">${r.val}</span>
-      </div>`;
-
-      return `<div class="jug-bloque-eq">
-        <div class="jug-bloque-tag-eq"><span class="jug-pos-pill-eq">${b.pos}</span><span class="jug-grupo-lbl-eq">${b.grupo}</span></div>
-        <div class="jug-header-eq">
-          <div class="jug-header-identidad-eq" onclick="abrirPantallaJugadorAmericano('${p.player.playerId}')" style="cursor:pointer;">
-            <span class="jug-header-escudo-eq">${equipoActivo.logo?`<img src="${equipoActivo.logo}" alt="">`:""}</span>
-            <div class="jug-foto-wrap-eq">
-              ${p.player.imagen?`<img class="jug-foto-eq" src="${p.player.imagen}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`:""}
-              <div class="jug-foto-silueta-eq" style="display:${p.player.imagen?"none":"flex"};">${ICONO_SILUETA_JUGADORES_NFL}</div>
-            </div>
-            <div class="jug-header-nombre-eq">${p.player.nombre}</div>
-          </div>
-          <div class="jug-header-stats-eq">
-            ${p.statCols.map(s=>`<div class="jug-header-stat-eq"><div class="jug-header-stat-valor-eq${s.highlight?" destacado":""}">${s.value}</div><div class="jug-header-stat-lbl-eq">${s.label}</div></div>`).join("")}
-          </div>
-        </div>
-        <div class="jug-matchup-eq">
-          <div class="jug-matchup-lado-eq">
-            <div class="jug-matchup-nombre-eq" onclick="abrirPantallaJugadorAmericano('${p.player.playerId}')" style="cursor:pointer;"><span class="txt">${p.player.nombre}</span></div>
-            <div class="jug-matchup-num-eq jugador">${p.matchup.playerValue}</div>
-            <div class="jug-matchup-unidad-eq">${p.matchup.playerUnit}</div>
-          </div>
-          <div class="jug-matchup-vs-eq"><span class="jug-matchup-vs-txt-eq">VS</span></div>
-          <div class="jug-matchup-lado-eq">
-            <div class="jug-matchup-nombre-eq">${nflEscudoChico('jug-matchup-escudo-eq', equipoRival.logo, nombreDefensa)}<span class="txt">${nombreDefensa}</span></div>
-            <div class="jug-matchup-num-eq defensa">${p.matchup.defValue}</div>
-            <div class="jug-matchup-unidad-eq">${p.matchup.defUnit}</div>
-          </div>
-        </div>
-        <div class="jug-barras-eq">
-          <div class="jug-barra-fila-eq">
-            <div class="jug-barra-pista-eq"><div class="jug-barra-rellena-eq jugador" style="width:${playerPct}%;"></div></div>
-            <div class="jug-barra-valor-eq jugador">${p.matchup.playerValue}</div>
-          </div>
-          <div class="jug-barra-fila-eq">
-            <div class="jug-barra-pista-eq"><div class="jug-barra-rellena-eq defensa" style="width:${defPct}%;"></div></div>
-            <div class="jug-barra-valor-eq defensa">${p.matchup.defValue}</div>
-          </div>
-        </div>
-        <div class="jug-rivales-eq">
-          <div class="jug-rivales-titulo-eq">Últimos rivales</div>
-          <div class="jug-rivales-cols-eq">
-            <div class="jug-rivales-col-eq">
-              <div class="jug-rivales-col-titulo-eq"><span class="txt">${p.player.nombre} vs rivales</span></div>
-              ${playerRefsMostrar.map(filaRivalEquipo).join("")}
-              ${playerRefs.length>3?`<button class="jug-rivales-toggle-eq" onclick="nflToggleJugadoresRef('${keyPlayer}')">${expPlayer?"Ver menos":"Ver todos →"}</button>`:""}
-            </div>
-            <div class="jug-rivales-col-eq">
-              <div class="jug-rivales-col-titulo-eq">${nflEscudoChico('jug-matchup-escudo-eq', equipoRival.logo, nombreDefensa)}<span class="txt">${nombreDefensa} vs rivales</span></div>
-              ${defRefsMostrar.map(filaRivalJugador).join("")}
-              ${defRefs.length>3?`<button class="jug-rivales-toggle-eq" onclick="nflToggleJugadoresRef('${keyDef}')">${expDef?"Ver menos":"Ver todos →"}</button>`:""}
-            </div>
-          </div>
-        </div>
-      </div>`;
-    }
+    function nflJEquipo(l){ let n=dpDatos._nfl; n.jugadoresEquipo=l; n.jugLinea=null; nflJRepintar(false); }
+    function nflJElegir(id){ let n=dpDatos._nfl; n.jugId=n.jugId||{}; n.jugId[n.jugadoresEquipo]=id; n.jugLinea=null; nflJRepintar(true); }
+    function nflJMercado(k){ let n=dpDatos._nfl; n.jugMercado=k; n.jugLinea=null; nflJRepintar(true); }
+    function nflJPaso(d){ let n=dpDatos._nfl, paso=NFLJ_YARDAS.includes(n.jugMercado)?5:1; n.jugLinea=Math.max(0.5, n.jugLinea+d*paso); nflJRepintar(true); }
 
     // Envuelve nflValorMercado con las stats de H2H ya cargadas (dpDatos._nfl.h2hStatsPorFixture).
     function nflH2HValor(f, equipoId, mercado){
