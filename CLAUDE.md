@@ -208,4 +208,9 @@ comportamiento de producción.
   (Goals, Assists, Total Shots, Shots on Goal, Cards, Fouls = cometidas, Fouls Drawn = recibidas, Goalkeeper Saves).
   "Ambos equipos reciben tarjeta" va como `ambos_equipos` con tipo `Cards`. `picks.js` (`update`) acepta `cambios.legs`
   con la misma cantidad de selecciones, para corregir picks ya cargados.
+- Regla de sustitución (26/12/2026, pedido de Daniel, como Betsson/Bet365/Betano): en mercados de jugador de fútbol de
+  tiros, tiros al arco, faltas cometidas/recibidas y tarjetas (`TIPOS_SIGUE_SUPLENTE`), si el jugador sale, lo de su
+  reemplazo (y del reemplazo del reemplazo) se suma. `adjuntarCambiosFutbol(players, events)` deja en cada grupo de
+  players `.cambios=[{sale, entra}]` (el que entra se reconoce por games.substitute); lo usan `aplicarResultadoAFixture`
+  (Bets) y `pseudoPartidoDesdePick` (picks). Goles, asistencias y atajadas, solo del jugador.
 
