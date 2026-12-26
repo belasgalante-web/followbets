@@ -29,6 +29,24 @@ const { TelegramClient, Api } = require("telegram");
 const { StringSession } = require("telegram/sessions");
 const { computeCheck } = require("telegram/Password");
 
+
+// Vista previa de un link (26/12/2026, Daniel): hay tipsters que publican el pick como link a su posteo de X y
+// Telegram arma la vista previa (título, texto e imagen) en sus propios servidores. La leemos con la misma
+// conexión oficial: no se entra a X. La imagen de la vista previa se baja con action=foto, igual que una foto.
+function vistaPrevia(m) {
+  const w = m.media && m.media.webpage;
+  if (!w || !(w.title || w.description || w.photo)) return null;
+  return { sitio: w.siteName || null, url: w.url || null, titulo: w.title || null, texto: w.description || null, foto: !!w.photo };
+}
+function mensajeJson(m, conGrupo) {
+  const prev = vistaPrevia(m);
+  const fotoPropia = !!(m.media && (m.media.photo || (m.media.document && /image/.test(m.media.document.mimeType || ""))));
+  const o = { id: m.id, fecha: new Date(m.date * 1000).toISOString(), texto: m.message || "", foto: fotoPropia || !!(prev && prev.foto) };
+  if (prev) o.vistaPrevia = prev;
+  if (conGrupo) o.grupo = m.groupedId ? String(m.groupedId) : null;
+  return o;
+}
+
 exports.handler = async function (event) {
   connectLambda(event);
   const store = getStore("telegram");
@@ -159,7 +177,7 @@ exports.handler = async function (event) {
         if (!d) { out.push({ id: c.id, titulo: c.titulo, error: "ya no estás unido" }); continue; }
         const desde = nuevos.has(c.id) ? (c.ultimo || 0) : await leerCursor(store, c);
         const msgs = await client.getMessages(d.entity, { limit: nuevos.has(c.id) ? 100 : 40, minId: desde });
-        out.push({ id: c.id, titulo: c.titulo, mensajes: msgs.reverse().map(m => ({ id: m.id, fecha: new Date(m.date * 1000).toISOString(), texto: m.message || "", foto: !!(m.media && (m.media.photo || (m.media.document && /image/.test(m.media.document.mimeType || "")))), grupo: m.groupedId ? String(m.groupedId) : null })) });
+        out.push({ id: c.id, titulo: c.titulo, mensajes: msgs.reverse().map(m => mensajeJson(m, true)) });
       }
       return respond(200, { canales: out });
     }
@@ -169,8 +187,10 @@ exports.handler = async function (event) {
       if (!entidad) return respond(404, { error: "No encontré el canal (¿estás unido?)" });
       if (action === "foto") {
         const [m] = await client.getMessages(entidad, { ids: [Number(p.id)] });
-        if (!m || !m.media) return respond(404, { error: "Ese mensaje no tiene imagen" });
-        const buf = await client.downloadMedia(m.media, {});
+        const w = m && m.media && m.media.webpage;
+        const media = m && m.media && (m.media.photo || m.media.document) ? m.media : (w && w.photo) || null;
+        if (!media) return respond(404, { error: "Ese mensaje no tiene imagen" });
+        const buf = await client.downloadMedia(media, {});
         return { statusCode: 200, headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }, body: Buffer.from(buf).toString("base64"), isBase64Encoded: true };
       }
       const limite = Math.min(Number(p.limite) || 30, 100);
@@ -179,7 +199,7 @@ exports.handler = async function (event) {
       const msgs = await client.getMessages(entidad, opc);
       return respond(200, {
         canal: { id: String(entidad.id), titulo: entidad.title || null },
-        mensajes: msgs.map(m => ({ id: m.id, fecha: new Date(m.date * 1000).toISOString(), texto: m.message || "", foto: !!(m.media && (m.media.photo || (m.media.document && /image/.test(m.media.document.mimeType || "")))) }))
+        mensajes: msgs.map(m => mensajeJson(m, false))
       });
     }
 
