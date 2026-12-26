@@ -135,8 +135,11 @@ comportamiento de producción.
 - Fútbol americano por ESPN (25/12/2026): todo pedido pasa por `pedirAmericano(ruta, headers)` de
   `lib/nfl-fuente.js`, que recibe la ruta de la API paga y contesta con su misma forma, traducida de ESPN en
   `lib/nfl-espn.js` (NFL y NCAA). Nunca llamar directo a api-sports desde otro archivo. Volver atrás: `FUENTE_NFL` o
-  `FUENTE_NCAA` = "api" (la API paga quedó apagada, no borrada, por decisión de Daniel; solo se usa si ESPN no contesta
-  la lista del día o para partidos viejos de Division II/III).
+  `FUENTE_NCAA` = "api" (la API paga quedó apagada, no borrada, por decisión de Daniel). Desde el 26/12/2026 sin respaldo
+  automático: si ESPN no contesta, esa liga queda vacía; un partido viejo fuera de las tablas de ids (Division II/III)
+  queda sin datos. Escudos de NFL y NCAA y fotos de jugadores también de ESPN (`logoNfl` en `index.html`, `SIGLA` y
+  `fotoDeIdApp` en `lib/nfl-espn.js`); solo quedan imágenes viejas guardadas, del servidor público de API-Sports.
+  Las únicas que llaman a la API paga son las herramientas manuales `nfl/ncaa-ids-armar-background` y los diagnósticos.
   Ids: partidos, equipos y jugadores conservan el de siempre con las tablas `ids-*` del blob `nfl-espn`. Las arman
   `nfl-ids-armar-background` y `ncaa-ids-armar-background` (?planteles=1), que solo agregan y dejan un informe. Los nuevos
   usan el de ESPN: NFL partidos ≥ 1e8 y jugadores 1e9 + id; NCAA partidos 1e9 + id, jugadores 2e9 + id, equipos 1e6 + id.

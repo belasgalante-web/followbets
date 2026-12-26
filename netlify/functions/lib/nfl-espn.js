@@ -14,7 +14,13 @@ const EQUIPOS = {
 };
 const ESPN_DE_EQUIPO = Object.fromEntries(Object.entries(EQUIPOS).map(([e, [a]]) => [a, Number(e)]));
 const MEDIA = "https://media.api-sports.io/american-football";
-const equipo = idEspn => { const x = EQUIPOS[idEspn]; return x ? { id: x[0], name: x[1], logo: `${MEDIA}/teams/${x[0]}.png` } : null; };
+// Escudos de ESPN (26/12/2026, Daniel: nada de americano depende de API-Sports). NFL va por la sigla de ESPN.
+const SIGLA = { 22: "ari", 1: "atl", 33: "bal", 2: "buf", 29: "car", 3: "chi", 4: "cin", 5: "cle", 6: "dal", 7: "den", 8: "det", 9: "gb",
+  34: "hou", 11: "ind", 30: "jax", 12: "kc", 13: "lv", 24: "lac", 14: "lar", 15: "mia", 16: "min", 17: "ne", 18: "no", 19: "nyg",
+  20: "nyj", 21: "phi", 23: "pit", 25: "sf", 26: "sea", 27: "tb", 10: "ten", 28: "wsh" };
+const logoNfl = idEspn => `https://a.espncdn.com/i/teamlogos/nfl/500/${SIGLA[idEspn]}.png`;
+const logoNcaa = idEspn => `https://a.espncdn.com/i/teamlogos/ncaa/500/${idEspn}.png`;
+const equipo = idEspn => { const x = EQUIPOS[idEspn]; return x ? { id: x[0], name: x[1], logo: logoNfl(idEspn) } : null; };
 const LIGA = { id: 1, name: "NFL", logo: `${MEDIA}/leagues/1.png`, country: { name: "USA", code: "US", flag: "https://media.api-sports.io/flags/us.svg" } };
 
 // Partidos y jugadores conservan el id de siempre cuando lo tienen (ids = {p:{espn:id}, j:{espn:id}}).
@@ -25,16 +31,19 @@ const BASE_PARTIDO = 1e8, BASE_JUGADOR = 1e9;
 const BASE_PARTIDO_NCAA = 1e9, BASE_JUGADOR_NCAA = 2e9, BASE_EQUIPO_NCAA = 1e6;
 const idPartido = (espn, ids) => (ids.p || {})[espn] || Number(espn) + (ids.ncaa ? BASE_PARTIDO_NCAA : 0);
 const idJugador = (espn, ids) => (ids.j || {})[espn] || (ids.ncaa ? BASE_JUGADOR_NCAA : BASE_JUGADOR) + Number(espn);
-const fotoJugador = id => id >= BASE_JUGADOR_NCAA ? `https://a.espncdn.com/i/headshots/college-football/players/full/${id - BASE_JUGADOR_NCAA}.png`
-  : id >= BASE_JUGADOR ? `https://a.espncdn.com/i/headshots/nfl/players/full/${id - BASE_JUGADOR}.png` : `${MEDIA}/players/${id}.png`;
+const fotoJugador = (idEspn, ids) => `https://a.espncdn.com/i/headshots/${ids && ids.ncaa ? "college-football" : "nfl"}/players/full/${idEspn}.png`;
+// Foto a partir del id que usa la app. Los jugadores viejos (id de la API) necesitan la tabla inversa {idApp: idEspn};
+// sin ella queda la imagen vieja (servidor de imágenes público, no usa la clave).
+const fotoDeIdApp = (id, espnDeApp) => id >= BASE_JUGADOR_NCAA ? fotoJugador(id - BASE_JUGADOR_NCAA, { ncaa: true })
+  : id >= BASE_JUGADOR ? fotoJugador(id - BASE_JUGADOR) : espnDeApp && espnDeApp[id] ? fotoJugador(espnDeApp[id]) : `${MEDIA}/players/${id}.png`;
 const LIGA_NCAA = { ...LIGA, id: 2, name: "NCAA", logo: `${MEDIA}/leagues/2.png` };
 function equipoDe(t, ids) {
   if (!t || !t.id) return null;
   if (!ids || !ids.ncaa) return equipo(t.id);
   const x = (ids.e || {})[t.id];
-  if (x) return { id: x[0], name: x[1], logo: `${MEDIA}/teams/${x[0]}.png` };
+  if (x) return { id: x[0], name: x[1], logo: logoNcaa(t.id) };
   if (Number(t.id) <= 0) return null; // "por definirse"
-  return { id: BASE_EQUIPO_NCAA + Number(t.id), name: t.location || t.displayName || "", logo: `https://a.espncdn.com/i/teamlogos/ncaa/500/${t.id}.png` };
+  return { id: BASE_EQUIPO_NCAA + Number(t.id), name: t.location || t.displayName || "", logo: logoNcaa(t.id) };
 }
 const DIVISION = { FBS: "FBS (Division I-A)", FCS: "FCS (Division I-AA)" };
 
@@ -149,7 +158,7 @@ function estadisticasJugadores(s, ids) {
       const [name, campos] = GRUPOS[g.name];
       return { name, players: g.athletes.map(a => {
         const id = idJugador(a.athlete.id, ids);
-        return { player: { id, name: a.athlete.displayName, image: fotoJugador(id) },
+        return { player: { id, name: a.athlete.displayName, image: fotoJugador(a.athlete.id, ids) },
           statistics: [...campos.map(([n, k]) => { const i = g.keys.indexOf(k), v = i < 0 ? null : a.stats[i]; return { name: n, value: v === undefined || v === "--" || v === "" ? null : v }; }), ...(name === "Defensive" ? [{ name: "ff", value: String(ff[inicialApellido(a.athlete.displayName)] || 0) }] : [])] };
       }) };
     })
@@ -178,8 +187,8 @@ function plantel(d, ids) {
     const id = idJugador(a.id, ids);
     return { id, name: a.displayName, age: a.age || null, height: a.displayHeight || null, weight: a.displayWeight || null, college: (a.college && a.college.name) || null,
       group: GRUPO_PLANTEL[g.position] || null, position: (a.position && a.position.abbreviation) || null, number: num(a.jersey), salary: null,
-      experience: a.experience && a.experience.years !== undefined ? a.experience.years : null, image: fotoJugador(id) };
+      experience: a.experience && a.experience.years !== undefined ? a.experience.years : null, image: fotoJugador(a.id, ids) };
   }));
 }
 
-module.exports = { EQUIPOS, ESPN_DE_EQUIPO, BASE_PARTIDO, BASE_JUGADOR, BASE_PARTIDO_NCAA, BASE_JUGADOR_NCAA, BASE_EQUIPO_NCAA, equipoDe, equipo, partido, eventos, estadisticasEquipos, estadisticasJugadores, posiciones, plantel, fotoJugador };
+module.exports = { fotoDeIdApp, EQUIPOS, ESPN_DE_EQUIPO, BASE_PARTIDO, BASE_JUGADOR, BASE_PARTIDO_NCAA, BASE_JUGADOR_NCAA, BASE_EQUIPO_NCAA, equipoDe, equipo, partido, eventos, estadisticasEquipos, estadisticasJugadores, posiciones, plantel, fotoJugador };

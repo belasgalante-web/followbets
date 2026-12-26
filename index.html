@@ -8003,7 +8003,7 @@
       if(!g.teams || !g.teams.home || !g.teams.away || !g.teams.home.name || !g.teams.away.name) return null;
       let corto=g.game.status.short;
       let finalizado=corto==='FT' || corto==='AOT';
-      let equipo=t=>({id:'americano-'+t.id, name:t.name, logo:t.logo});
+      let equipo=t=>({id:'americano-'+t.id, name:t.name, logo:/media\.api-sports\.io\/american-football\/teams\//.test(t.logo||'')?logoNfl(t.id):t.logo}); // datos guardados con el escudo viejo → el de ESPN
       let totalH=g.scores && g.scores.home ? g.scores.home.total : null;
       let totalA=g.scores && g.scores.away ? g.scores.away.total : null;
       return {
@@ -16575,7 +16575,7 @@
     }
     function plFuenteNFL(merc){
       let partidos=(equipoDatos.rosterPartidos||[]).map(p=>({id:String(p.gameId), local:!!p.esLocal, fecha:p.fecha, liga:null,
-        logo:`https://media.api-sports.io/american-football/teams/${p.oponenteId}.png`, onclick:`abrirDesdeEquipo('americano-${p.gameId}')`}));
+        logo:logoNfl(p.oponenteId), onclick:`abrirDesdeEquipo('americano-${p.gameId}')`}));
       let jugadores=(equipoDatos.rosterJugadores||[]).map(j=>{
         let pp={}; (j.porPartido||[]).forEach(x=>{ pp[String(x.gameId)]={v:Number(x.v && x.v[merc.id])||0, sup:false}; });
         return {id:String(j.playerId), nombre:j.nombre, porPartido:pp, ficha:`abrirPantallaJugadorAmericano('${j.playerId}')`};
@@ -20812,7 +20812,11 @@
     ];
     const SEG_CHIP_DE={}; SEG_MERCADOS_CHIP.forEach(c=>c.m.forEach(m=>{ SEG_CHIP_DE[m]=c.k; }));
     const SEG_DEPORTES=[{k:"futbol",t:"Fútbol"},{k:"nfl",t:"NFL"},{k:"nba",t:"NBA"},{k:"ncaa",t:"NCAA Básquet"}];
-    function segLogo(deporte,id){ if(deporte==="nba"||deporte==="ncaa") return nbaEquipo(id).logo; return deporte==="nfl"?`https://media.api-sports.io/american-football/teams/${id}.png`:`https://media.api-sports.io/football/teams/${id}.png`; }
+    // Escudo de NFL por el id de equipo que usa la app, desde ESPN (26/12/2026: nada de americano depende de API-Sports).
+    // Un id que no es de NFL (NCAA) queda con la imagen vieja, que es pública y no usa la clave.
+    const NFL_SIGLA_ESPN={1:"lv",2:"jax",3:"ne",4:"nyg",5:"bal",6:"ten",7:"det",8:"atl",9:"cle",10:"cin",11:"ari",12:"phi",13:"nyj",14:"sf",15:"gb",16:"chi",17:"kc",18:"wsh",19:"car",20:"buf",21:"ind",22:"pit",23:"sea",24:"tb",25:"mia",26:"hou",27:"no",28:"den",29:"dal",30:"lac",31:"lar",32:"min"};
+    function logoNfl(id){ let s=NFL_SIGLA_ESPN[id]; return s?`https://a.espncdn.com/i/teamlogos/nfl/500/${s}.png`:`https://media.api-sports.io/american-football/teams/${id}.png`; }
+    function segLogo(deporte,id){ if(deporte==="nba"||deporte==="ncaa") return nbaEquipo(id).logo; return deporte==="nfl"?logoNfl(id):`https://media.api-sports.io/football/teams/${id}.png`; }
     function segNombre(eq,deporte){ if(deporte==="nba"||deporte==="ncaa") return nbaEquipo(eq.id).corto; return deporte==="nfl"?nflNombreCorto(eq.nombre):nombreCorto(eq.nombre, eq.id); }
     function segAnillo(pct, res){
       let r=22, C=2*Math.PI*r, d=C*pct/100;

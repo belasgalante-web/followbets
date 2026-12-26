@@ -26,8 +26,8 @@ const { getStore } = require("@netlify/blobs");
 const { LIGAS_OBJETIVO, claveFixture, claveIndiceLiga } = require("./partidos-comun");
 const { claveNflPartido, claveNflIndiceTemporada, TEMPORADAS_OBJETIVO, ETAPAS_OBJETIVO, extraerLineasJugadores } = require("./nfl-historico");
 const { partidosFutbolDelDia, partidosNflDelDia } = require("./seguras-generar");
-const { pedirAmericano } = require("./nfl-fuente");
-const { fotoJugador } = require("./nfl-espn");
+const { pedirAmericano, leerIds } = require("./nfl-fuente");
+const { fotoDeIdApp } = require("./nfl-espn");
 const { wilson, etiquetaRival } = require("./seguras-comun");
 const { LIGAS, ligaDe, partidoDeFicha, partidoDeLista, diaArgentina, sumarDias } = require("./nba-comun");
 
@@ -413,9 +413,11 @@ async function generarExtra(fecha, headers, presupuestoMs) {
     historicoNfl(ix, sumar);
     await seguras.setJSON(`bt:jug:nfl:v${VERSION}`, { generado: new Date().toISOString(), h });
     resumen.nfl = { partidosLeidos: doc.hechos.length, completa };
+    // foto de ESPN también para los jugadores viejos (tabla de ids de nfl-espn, al revés)
+    const espnDeApp = completa ? await leerIds().then(t => Object.fromEntries(Object.entries(t.j).map(([e, a]) => [a, e]))).catch(() => null) : null;
     if (completa) (await partidosNflDelDia(fecha, headers)).forEach(g => {
       const info = { deporte: "nfl", id: g.game.id, kickoff: new Date(g.game.date.timestamp * 1000).toISOString(), liga: { id: 1, nombre: "NFL", logo: g.league.logo }, home: equipo(g.teams.home), away: equipo(g.teams.away) };
-      partidos[`n-${g.game.id}`] = { info, candidatos: candidatosNflJugadores(ix, doc.nombres, info, fotoJugador, h) };
+      partidos[`n-${g.game.id}`] = { info, candidatos: candidatosNflJugadores(ix, doc.nombres, info, id => fotoDeIdApp(id, espnDeApp), h) };
     });
   } catch (e) { resumen.errorNfl = e.message; }
 

@@ -1,7 +1,8 @@
 // Única puerta de entrada a los datos de fútbol americano. Recibe la misma ruta de siempre
 // ("/games?id=…", "/games/statistics/players?id=…") y devuelve {response, errors} con la misma forma:
-// NFL y NCAA salen de ESPN (gratis). La API paga (API-Sports) quedó apagada, no borrada: solo se usa si
-// ESPN no contesta la lista del día o si faltan las tablas de ids.
+// NFL y NCAA salen de ESPN (gratis). La API paga (API-Sports) quedó apagada, no borrada.
+// Desde el 26/12/2026 (Daniel: desconectarse del todo antes de que venza) ya no hay respaldo automático:
+// si ESPN no contesta o un partido viejo no está en las tablas de ids, se devuelve vacío con el error.
 //
 // Para volver a la API paga: FUENTE_NFL o FUENTE_NCAA = "api". El código anterior queda entero.
 const { getStore } = require("@netlify/blobs");
@@ -156,12 +157,15 @@ async function pedirAmericano(rutaCompleta, headers) {
       const t = plano(q.search), nfl = Object.keys(T.EQUIPOS).map(T.equipo).filter(e => plano(e.name).includes(t));
       const ids = espnPrendido(2) && await leerIdsNcaa().catch(() => null);
       if (ids) return { errors: [], response: [...nfl, ...Object.keys(ids.e).filter(id => ids.e[id][2]).map(id => T.equipoDe({ id }, ids)).filter(e => plano(e.name).includes(t)).sort((a, b) => a.name.length - b.name.length)] };
+      if (espnPrendido(2)) return { errors: [], response: nfl }; // sin la tabla de NCAA, solo los de NFL
       const d = await pedirApi(rutaCompleta, headers).catch(() => ({ response: [] }));
       return { errors: [], response: [...nfl, ...(d.response || []).filter(x => !esEquipoNfl((x.team || x).id))] };
     }
-    if (ruta === "/games" && q.date) { // un día trae las dos ligas juntas; la que falle sale de la API paga
-      const [nfl, ncaa] = await Promise.all([[1, leerIds], [2, leerIdsNcaa]].map(([l, leer]) => espnPrendido(l) ? leer().then(ids => deEspn(ruta, q, ids)).catch(e => { console.log("nfl-fuente", l, e.message); return null; }) : null));
-      if (nfl && ncaa) return { errors: [], response: [...nfl, ...ncaa] };
+    if (ruta === "/games" && q.date) { // un día trae las dos ligas juntas; si ESPN falla en una, esa queda vacía
+      const fallas = [];
+      const [nfl, ncaa] = await Promise.all([[1, leerIds], [2, leerIdsNcaa]].map(([l, leer]) => espnPrendido(l) ? leer().then(ids => deEspn(ruta, q, ids)).catch(e => { console.log("nfl-fuente", l, e.message); fallas.push(`${l === 1 ? "NFL" : "NCAA"}: ${e.message}`); return []; }) : null));
+      if (nfl && ncaa) return { errors: fallas.length === 2 ? fallas : [], response: [...nfl, ...ncaa] };
+      // solo si alguna liga se volvió a poner a mano en "api"
       const api = await pedirApi(rutaCompleta, headers), de = l => (api.response || []).filter(g => g.league && Number(g.league.id) === l);
       const response = [...(nfl || de(1)), ...(ncaa || de(2))];
       return { errors: sinErrores(api) || response.length ? [] : api.errors, response };
@@ -171,10 +175,12 @@ async function pedirAmericano(rutaCompleta, headers) {
     let liga = q.league ? Number(q.league) : eq ? (esEquipoNfl(eq) ? 1 : 2) : id >= T.BASE_PARTIDO_NCAA ? 2 : id >= T.BASE_PARTIDO || (ids && ids.deApi[id]) ? 1 : 2;
     const tabla = !espnPrendido(liga) ? null : liga === 1 ? ids : await leerIdsNcaa().catch(() => null);
     const espn = !q.id || !tabla ? null : liga === 1 ? (id >= T.BASE_PARTIDO ? id : tabla.deApi[id]) : (id >= T.BASE_PARTIDO_NCAA ? id - T.BASE_PARTIDO_NCAA : tabla.deApi[id]);
-    // Un partido viejo que no está en la tabla (Division II/III de NCAA) solo lo conoce la API paga.
-    if (!tabla || (q.id && !espn) || (liga === 2 && ruta === "/games" && q.season && !q.team)) return pedirApi(rutaCompleta, headers);
+    if (!espnPrendido(liga)) return pedirApi(rutaCompleta, headers); // solo si se volvió a poner a mano en "api"
+    if (!tabla) return { errors: [`Fútbol americano: no se pudo leer la tabla de ids de ${liga === 1 ? "NFL" : "NCAA"}`], response: [] };
+    // Un partido viejo que no está en la tabla (Division II/III de NCAA) solo lo conocía la API paga: queda sin datos.
+    if ((q.id && !espn) || (liga === 2 && ruta === "/games" && q.season && !q.team)) return { errors: [], response: [] };
     return { errors: [], response: await deEspn(ruta, q, tabla, espn) };
   } catch (e) { return { errors: [`Fútbol americano: ${e.message}`], response: [] }; }
 }
 
-module.exports = { pedirAmericano, pedirApi, pedirEspn, leerIdsNcaa, esDivisionI, tablero, tableroNcaa, pedirSemana, SEMANAS, temporadaVigente, FUENTE_NFL, FUENTE_NCAA, ESPN, ESPN_NCAA, TZ };
+module.exports = { pedirAmericano, leerIds, pedirApi, pedirEspn, leerIdsNcaa, esDivisionI, tablero, tableroNcaa, pedirSemana, SEMANAS, temporadaVigente, FUENTE_NFL, FUENTE_NCAA, ESPN, ESPN_NCAA, TZ };
