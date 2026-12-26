@@ -8687,6 +8687,12 @@
       if(esPartidoAmericano()){ dpDatos._nfl.fallo={}; dpDatos._nfl.posFallo=false; }
       if(esPartidoBasquet()){ dpDatos._nba.previaFallo=false; dpDatos._nba.posFallo=false; }
       renderDetallePartido();
+      // Americano en vivo: el ciclo de cada minuto solo trae la pestaña abierta, así que al volver
+      // a Resumen o Estadísticas lo guardado podía estar viejo (26/12: 7-0 y "no hay eventos").
+      if(esPartidoAmericano() && DP_ESTADOS_EN_VIVO.includes(dpDatos.fixture.fixture.status.short)){
+        let parte={resumen:"events", stats:"teams"}[tab];
+        if(parte && dpDatos._nfl[parte]!==null) nflActualizarEnVivo();
+      }
     }
 
     function dpEsFinalizado(estado){ return ['FT','AET','PEN'].includes(estado); }
@@ -12480,6 +12486,18 @@
           let mKicker=c.match(/\(([^()]+?)\s+KICK\)/i);
           let kicker=mKicker ? mKicker[1].trim() : null;
           let dos=/(two|2)[\s-]*(point|pt)/i.test(c) && !/fail|no good|unsuccessful/i.test(c);
+          // TD de la defensa o de equipos especiales (26/12: un fumble devuelto salía como
+          // "Carrera" y sin nombre). Si el relato no dice quién lo anotó, va la jugada de título.
+          let corrida=/\brun\b/i.test(c) && !/return|fumble|intercept/i.test(c);
+          let especial=(esPase && /pass (to .+ for|from)/i.test(c)) || corrida || tipo==='rush' ? null
+            : /intercept/i.test(c) ? "Intercepción devuelta" : /fumble/i.test(c) ? "Fumble recuperado"
+            : /block/i.test(c) ? "Patada bloqueada" : /punt/i.test(c) ? "Devolución de punt" : /kick(off)? return/i.test(c) ? "Devolución de kickoff" : null;
+          if(especial){
+            let mD=c.match(/^(.+?)\s+\d+\s*yds?\s+(?:interception|fumble|punt|kick|blocked|return)/i);
+            let nomD=mD ? mD[1].trim() : null;
+            if(nomD && !nomD.includes('.')) nomD=dpNombreInicialApellido(nomD);
+            return franja('TD', nomD||especial, nomD?especial:"", kicker?`XP ${kicker}`:(dos?"Conversión de 2":""));
+          }
           return franja('TD', jugadorTD, esPase?"Pase":"Carrera", kicker?`XP ${kicker}`:(dos?"Conversión de 2":""));
         }
         if(tipo==='fg'){

@@ -150,6 +150,9 @@ comportamiento de producción.
   equipo (`ncaa-eq1:{equipo}:{temporada}`). La temporada es la del año en que arranca hasta julio (`temporadaVigente`).
   Los fumbles forzados salen del relato. NCAA: solo Division I (FBS y FCS); no tiene historial de jugadores ni Predictor.
   Los 49 partidos de NFL con alargue de 2022 a 2024 se cargaron a mano el 25/12/2026 y se recalculó el Elo.
+- **Ficha de americano en vivo** (26/12/2026): el ciclo de cada minuto trae solo la pestaña abierta; al cambiar a
+  Resumen o Estadísticas, `dpIrATab` pide los datos en el momento. Los TD de defensa y equipos especiales dicen la
+  jugada (fumble recuperado, intercepción devuelta…); si ESPN no da el nombre, la jugada va de título.
 - Líneas bankers: dos listas que `seguras.js` junta. Equipos de fútbol y NFL: `lib/seguras-generar.js`
   (`dia:{fecha}`). NBA (partido, equipo, jugador) y jugadores de fútbol y NFL: `lib/bankers-extra.js`
   (`dia-extra:v{VERSION}:{fecha}`), que arma la función de fondo `bankers-extra-background.js`; la dispara
