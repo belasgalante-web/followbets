@@ -2,9 +2,10 @@
 // partidos de los picks que están en juego, para que la app de todos los usuarios lea lo mismo sin
 // consultar la API cada uno (ver lib/picks-datos-comun.js). Si ningún pick tiene un partido empezado y
 // sin terminar, no pide nada. Un partido que lleva más de 8 horas sin figurar terminado se vuelve a
-// mirar como mucho una vez por hora; uno terminado no se vuelve a pedir.
+// mirar como mucho una vez por hora; uno terminado se sigue pidiendo 10 minutos más (datos del final
+// que la API publica tarde) y después no se vuelve a pedir.
 const { connectLambda } = require("@netlify/blobs");
-const { store, pedirClaves, guardar, claveLeg, fechaBA } = require("./lib/picks-datos-comun");
+const { store, pedirClaves, guardar, claveLeg, fechaBA, cerrado } = require("./lib/picks-datos-comun");
 
 exports.handler = async function (event) {
   try { connectLambda(event); } catch (e) {}
@@ -19,7 +20,7 @@ exports.handler = async function (event) {
       const k = claveLeg(l), ko = Date.parse(l.kickoffISO);
       if (!k || !(ko <= ahora)) return;
       const x = indice[k];
-      if (x && x.final) return;
+      if (cerrado(x, ahora)) return;
       if (x && ko < ahora - 8 * 3600000 && ahora - x.t < 3600000) return;
       falta.add(k);
       if (k.startsWith("am:")) fechasAm[String(l.fixtureId)] = fechaBA(l.kickoffISO);

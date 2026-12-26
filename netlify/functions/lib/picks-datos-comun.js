@@ -4,7 +4,7 @@
 //   am:{id}   → {game, players} de fútbol americano (ESPN)
 //   nba:{id}  → la ficha de nba?action=partido (NBA y NCAA de básquet, ESPN)
 //   indice    → {clave: {t, final}} para saber qué falta sin leer cada partido
-// Cada valor es {t, final, d}. Un partido terminado no se vuelve a pedir nunca.
+// Cada valor es {t, final, d}. Un partido terminado se sigue pidiendo 10 minutos más (CIERRE_MS) y después ya no.
 // Lo usan picks-datos.js (la app lee) y picks-datos-vivo.js (cada 2 minutos actualiza lo que está en juego).
 const { getStore } = require("@netlify/blobs");
 
@@ -84,12 +84,22 @@ async function pedirClaves(claves, fechasAm) {
   return out;
 }
 
+const CIERRE_MS = 10 * 60000;
+// Terminado hace 10 minutos o más: ya no se pide. Los guardados antes de esta regla (sin fin) cuentan como cerrados.
+function cerrado(x, ahora) { return !!(x && x.final && (!x.fin || ahora - x.fin >= CIERRE_MS)); }
+
 async function guardar(st, nuevos) {
   const claves = Object.keys(nuevos);
   if (!claves.length) return;
   await Promise.all(claves.map(k => st.setJSON(k, nuevos[k])));
   const indice = (await st.get("indice", { type: "json" }).catch(() => null)) || {};
-  claves.forEach(k => { indice[k] = { t: nuevos[k].t, final: nuevos[k].final }; });
+  // fin = primera vez que se lo vio terminado. Se sigue pidiendo 10 minutos más (pedido de Daniel, 26/12/2026):
+  // remates, offsides o tarjetas del final a veces la API los publica unos minutos después.
+  claves.forEach(k => {
+    const prev = indice[k] || {};
+    const fin = nuevos[k].final ? (prev.fin || nuevos[k].t) : null;
+    indice[k] = { t: nuevos[k].t, final: nuevos[k].final, fin };
+  });
   await st.setJSON("indice", indice);
 }
 
@@ -102,4 +112,4 @@ function claveLeg(l) {
 }
 const fechaBA = iso => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 
-module.exports = { store, pedirClaves, guardar, claveLeg, fechaBA };
+module.exports = { store, pedirClaves, guardar, claveLeg, fechaBA, cerrado };
