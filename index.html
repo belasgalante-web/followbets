@@ -14315,7 +14315,7 @@
       gamesPicksPidiendo=true;
       fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"})
         .then(r=>r.json())
-        .then(d=>{ gamesPicks=(d.picks||[]).filter(pk=>!TIPSTERS_OCULTOS.includes(pk.tipster) && pickTieneCuota(pk)); })
+        .then(d=>{ gamesPicks=(d.picks||[]).filter(pk=>!tipsterOculto(pk) && pickTieneCuota(pk)); })
         .catch(()=>{ gamesPicks=gamesPicks||[]; })
         .finally(()=>{ gamesPicksHora=Date.now(); gamesPicksPidiendo=false; actividadGamesCache=null; renderPartidosDia(); });
     }
@@ -20299,7 +20299,17 @@
     // Tipsters ocultos (24/12, pedido de Daniel): sus picks quedan guardados pero la app no los
     // muestra en ningún lado (lista, chips, Picks ni Ranking). Casa Calcio: no tiene Telegram y no
     // se cargan sus picks a mano.
-    const TIPSTERS_OCULTOS=["tg-casa-calcio"];
+    // 26/12: Blessed Fijas también (pedido de Daniel). Se compara además por nombre, porque el
+    // id "tg-…" lo arma la carga automática y así queda oculto con cualquier id.
+    const TIPSTERS_OCULTOS=["tg-casa-calcio","tg-blessed-fijas"];
+    const TIPSTERS_OCULTOS_NOMBRE=["casacalcio","blessedfijas"];
+    function normNombreTipster(t){ return String(t||"").normalize("NFD").replace(/[^\p{L}\p{N}]/gu,"").toLowerCase(); }
+    function tipsterOculto(pk){
+      if(!pk) return false;
+      if(TIPSTERS_OCULTOS.includes(pk.tipster)) return true;
+      let n=normNombreTipster(pk.tipsterNombre), id=normNombreTipster(String(pk.tipster||"").replace(/^tg-/,""));
+      return TIPSTERS_OCULTOS_NOMBRE.some(x=>n.includes(x) || id.includes(x));
+    }
     // Fotos de perfil de los tipsters (22/12): las guarda telegram-bot.js (action=avatar-set) y
     // se sirven desde ahí. tipsterFotos = {tipsterId: versión} de los que tienen foto.
     const FUNCION_TG_BOT="/.netlify/functions/telegram-bot";
@@ -20321,7 +20331,7 @@
         let pAv=fetch(`${FUNCION_TG_BOT}?action=avatares&_=${Date.now()}`,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
         let resp=await fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"});
         let data=await resp.json();
-        tipsterPicks=(data.picks||[]).filter(pk=>!TIPSTERS_OCULTOS.includes(pk.tipster) && pickTieneCuota(pk));
+        tipsterPicks=(data.picks||[]).filter(pk=>!tipsterOculto(pk) && pickTieneCuota(pk));
         let av=await pAv;
         tipsterFotos=(av&&av.avatares)||{};
       }catch(e){
