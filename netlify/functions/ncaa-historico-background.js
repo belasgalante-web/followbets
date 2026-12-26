@@ -7,16 +7,17 @@
 //
 // Función de fondo (15 min). La dispara ncaa-historico.js cada 15 minutos: mientras falte historial,
 // carga temporada por temporada desde donde quedó; cuando termina, una vez por hora suma los partidos
-// nuevos de la temporada vigente. Por partido, 1 solo pedido a ESPN (summary). Estado:
+// nuevos de la temporada vigente. Por partido, 1 solo pedido a ESPN (summary). ?reindexar=1 rearma los
+// índices desde los partidos guardados; ?reiniciar=1 vuelve a revisar todas las temporadas. Estado:
 // https://followbets.netlify.app/.netlify/functions/diagnostico-nfl-historico-estado?liga=ncaa
 const { connectLambda, getStore } = require("@netlify/blobs");
 const T = require("./lib/nfl-espn");
 const { pedirEspn, temporadaVigente, ESPN_NCAA, leerIdsNcaa, esDivisionI } = require("./lib/nfl-fuente");
-const { guardarLotePartidosNFL, fusionarPartido, claveNflIndiceTemporada } = require("./lib/nfl-historico");
+const { fusionarPartido, claveNflIndiceTemporada, claveNflIndiceEquipo, claveNflPartido } = require("./lib/nfl-historico");
 
 const DESDE = 2023;                 // Daniel: los planteles universitarios cambian mucho, más atrás no suma
 const LIMITE_MS = 13 * 60 * 1000;   // las de fondo cortan a los 15 min
-const LOTE = 24, SIMULTANEOS = 6;
+const LOTE = 48, SIMULTANEOS = 8;
 const SEMANAS = [...Array.from({ length: 17 }, (_, i) => `seasontype=2&week=${i + 1}`), "seasontype=3&week=1", "seasontype=3&week=999"];
 const FINAL = ["FT", "AOT"];
 const claveCursor = "cursor-ncaa";
@@ -39,6 +40,43 @@ async function listaTemporada(t, ids) {
     } catch (e) { fallas.push(`${s}: ${e.message}`); }
   });
   return { lista: [...m.values()], fallas };
+}
+
+// Índices en memoria durante toda la corrida (equipo: y liga-temporada:), escritos al final de cada
+// temporada. Releerlos después de cada lote no sirve: Blobs puede devolver la versión de antes de la
+// última escritura y se pierden partidos (pasó en la primera carga, 25/12).
+function indices(store, deCero) {
+  const eq = new Map(), temp = new Map(), tocados = new Set();
+  const leer = (m, k) => m.has(k) ? m.get(k) : m.set(k, deCero ? Promise.resolve([]) : store.get(k, { type: "json" }).catch(() => null).then(x => x || [])).get(k);
+  return {
+    temporada: t => leer(temp, claveNflIndiceTemporada(t)),
+    async sumar(p) {
+      const id = p.game.id, fecha = new Date(p.game.date.timestamp * 1000).toISOString(), season = p.league.season, stage = p.game.stage || null, week = p.game.week || null;
+      const h = p.teams.home.id, a = p.teams.away.id;
+      for (const [t, o, loc] of [[h, a, true], [a, h, false]]) {
+        const k = claveNflIndiceEquipo(t), l = await leer(eq, k), e = { gameId: id, fecha, season, stage, week, oponenteId: o, esLocal: loc };
+        const i = l.findIndex(x => x.gameId === id); if (i < 0) l.push(e); else l[i] = e; tocados.add(k);
+      }
+      const kt = claveNflIndiceTemporada(season), lt = await leer(temp, kt);
+      if (!lt.some(x => x.gameId === id)) lt.push({ gameId: id, fecha, stage, week, homeId: h, awayId: a });
+      tocados.add(kt);
+    },
+    async escribir() {
+      const orden = (x, y) => new Date(y.fecha) - new Date(x.fecha);
+      await enTandas([...tocados], 20, async k => { const l = await (eq.get(k) || temp.get(k)); l.sort(orden); await store.setJSON(k, l); });
+      tocados.clear();
+    }
+  };
+}
+
+// ?reindexar=1: arma de cero equipo: y liga-temporada: releyendo todos los partido: guardados.
+async function reindexar(store, inf) {
+  const claves = []; let c;
+  do { const pg = await store.list({ prefix: "partido:", cursor: c }); claves.push(...pg.blobs.map(x => x.key)); c = pg.cursor; } while (c);
+  const ix = indices(store, true);
+  await enTandas(claves, 40, async k => { const p = await store.get(k, { type: "json" }).catch(() => null); if (p && p.game && p.teams) await ix.sumar(p); });
+  await ix.escribir();
+  inf.reindexados = claves.length;
 }
 
 async function procesarPartido({ g, espn }, ids) {
@@ -85,22 +123,28 @@ exports.handler = async function (event) {
 
   const inf = { inicio: new Date(inicio).toISOString(), guardados: 0, sinJugadores: 0, planteles: 0, errores: [], temporadas: {} };
   try {
-    const ids = await leerIdsNcaa();
+    const q = event.queryStringParameters || {};
+    if (q.reindexar) await reindexar(store, inf);
+    const ids = await leerIdsNcaa(), ix = indices(store);
     const aRevisar = cursor.terminado ? [temporadaVigente()] : temporadas.slice(cursor.idx);
     for (const t of aRevisar) {
       if (!hayTiempo()) break;
       const { lista, fallas } = await listaTemporada(t, ids);
-      const ya = new Set(((await store.get(claveNflIndiceTemporada(t), { type: "json" }).catch(() => null)) || []).map(e => e.gameId));
+      const ya = new Set((await ix.temporada(t)).map(e => e.gameId));
       const pend = lista.filter(x => !ya.has(x.g.game.id));
       const it = inf.temporadas[t] = { terminados: lista.length, yaGuardados: ya.size, pendientes: pend.length, semanasConFalla: fallas };
       while (pend.length && hayTiempo()) {
-        const lote = pend.splice(0, LOTE), listos = [];
+        const lote = pend.splice(0, LOTE);
         await enTandas(lote, SIMULTANEOS, async x => {
-          try { const p = await procesarPartido(x, ids); if (!p.estadisticasJugadores.length) inf.sinJugadores++; listos.push(p); }
-          catch (e) { if (inf.errores.length < 30) inf.errores.push(`partido ${x.g.game.id} (ESPN ${x.espn}): ${e.message}`); }
+          try {
+            const p = await procesarPartido(x, ids);
+            if (!p.estadisticasJugadores.length) inf.sinJugadores++;
+            await store.setJSON(claveNflPartido(p.game.id), p);
+            await ix.sumar(p); inf.guardados++;
+          } catch (e) { if (inf.errores.length < 30) inf.errores.push(`partido ${x.g.game.id} (ESPN ${x.espn}): ${e.message}`); }
         });
-        if (listos.length) { await guardarLotePartidosNFL(store, listos, { liviano: true }); inf.guardados += listos.length; }
       }
+      await ix.escribir();
       it.quedan = pend.length;
       const equipos = [...new Set(lista.flatMap(x => [x.g.teams.home.id, x.g.teams.away.id]))].filter(i => (ids.e[ids.eDeApi[i]] || [])[2]);
       it.plantelesFaltantes = hayTiempo() ? await planteles(store, t, equipos, ids, hayTiempo, inf) : null;
