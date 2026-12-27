@@ -902,6 +902,11 @@
     .pick-combo-leg span{ flex:1; min-width:0; }
     .pick-combo-quitar{ flex-shrink:0; background:none; border:none; color:var(--text-faint); font-size:0.9em; padding:0.2em; }
     .pick-combo-legs{ margin-top:0.3em; }
+    .pick-combo-grupo{ padding:0.35em 0; border-bottom:1px dashed var(--border); font-size:0.78em; min-width:0; }
+    .pick-combo-grupo:last-child{ border-bottom:none; }
+    .pick-combo-ev, .pick-combo-pr{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .pick-combo-ev{ color:var(--text-dim); }
+    .pick-combo-pr{ color:var(--gold); font-weight:600; margin-top:0.1em; }
     .pick-combo-legs .pick-combo-leg{ display:flex; justify-content:space-between; gap:0.5em; font-size:0.78em; padding:0.3em 0; border-bottom:1px dashed var(--border); }
     .pick-combo-legs .pick-combo-leg:last-child{ border-bottom:none; }
     .pick-combo-legs .pick-combo-leg span:first-child{ color:var(--text-dim); }
@@ -20703,10 +20708,21 @@
       renderTipster();
     }
 
+    // 27/12 (pedido de Daniel): en las combinadas, arriba el partido y abajo el pronóstico, una línea
+    // cada uno; si hay varias selecciones del mismo partido, el partido va una sola vez.
+    function gruposLegsPorPartido(legs){
+      let grupos=[], porClave={};
+      legs.forEach(l=>{
+        let k=l.fixtureId?("f"+l.fixtureId):("t"+(l.homeName||"")+"|"+(l.awayName||"")+"|"+(l.liga||""));
+        if(!l.fixtureId && !l.homeName) k="u"+grupos.length;
+        if(porClave[k]) porClave[k].push(l); else { porClave[k]=[l]; grupos.push(porClave[k]); }
+      });
+      return grupos;
+    }
     function encabezadoEventoPick(pk){
       if(pk.legs && pk.legs.length>1){
         return `<div class="pick-equipos">Combinada · ${pk.legs.length} selecciones</div>
-          <div class="pick-combo-legs">${pk.legs.map(l=>`<div class="pick-combo-leg"><span>${textoAlcanceLeg(l, l.homeName, l.awayName)}</span><span>${textoPronosticoLeg(l)}</span></div>`).join("")}</div>`;
+          <div class="pick-combo-legs">${gruposLegsPorPartido(pk.legs).map(g=>`<div class="pick-combo-grupo"><div class="pick-combo-ev">${textoAlcanceLeg(g[0], g[0].homeName, g[0].awayName)}</div>${g.map(l=>`<div class="pick-combo-pr">${textoPronosticoLeg(l)}</div>`).join("")}</div>`).join("")}</div>`;
       }
       let leg=pk.legs?pk.legs[0]:pk;
       return `<div class="pick-equipos">${textoAlcanceLeg(leg, leg.homeName, leg.awayName)}</div>
@@ -21361,9 +21377,9 @@
     // Evento y pronóstico en una sola línea cada uno: si el texto no entra, se achica la letra
     // de a medio punto hasta un mínimo; si igual no entra, se corta con "…".
     function tpaAjustarLineas(raiz){
-      (raiz||document).querySelectorAll('.tpa-card.simple .pick-equipos, .tpa-card.simple .pick-pronostico').forEach(el=>{
+      (raiz||document).querySelectorAll('.tpa-card.simple .pick-equipos, .tpa-card.simple .pick-pronostico, .pick-combo-ev, .pick-combo-pr').forEach(el=>{
         el.style.fontSize="";
-        let tam=parseFloat(getComputedStyle(el).fontSize), min=el.classList.contains('pick-equipos')?11:13;
+        let tam=parseFloat(getComputedStyle(el).fontSize), min=el.classList.contains('pick-equipos')?11:(el.classList.contains('pick-combo-ev')||el.classList.contains('pick-combo-pr'))?10.5:13;
         while(el.scrollWidth>el.clientWidth+1 && tam>min){ tam-=0.5; el.style.fontSize=tam+"px"; }
       });
     }

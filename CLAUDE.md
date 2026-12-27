@@ -78,6 +78,8 @@ comportamiento de producción.
   selecciones de tipsters `tg-` sin partido (homeName/awayName, salvo `futuro`). Los sin cuota guardados antes se
   ocultan en la app (`pickTieneCuota`). En cada línea de un pick va siempre el partido a la izquierda (`textoAlcanceLeg`,
   también para jugador; si falta, `equiposDeLeg` lo toma del partido ya pedido) y el pronóstico a la derecha.
+  En las combinadas (27/12, Daniel): una línea arriba con el partido y otra abajo con el pronóstico; varias
+  selecciones del mismo partido llevan el partido una sola vez (`gruposLegsPorPartido`).
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Cuando se agrega, borra o cambia un diagnóstico, actualizar el inventario de este archivo
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
