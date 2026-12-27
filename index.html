@@ -3627,6 +3627,9 @@
     .tpa-rank-nota.tpa-nota-pie{ margin:26px 8px 8px; font-size:12px; text-align:center; color:var(--text-faint); }
     .tpa-escalon{ width:100%; margin-top:8px; border-radius:14px 14px 0 0; display:flex; justify-content:center; padding-top:8px; font-family:var(--font-display); font-size:26px; font-weight:800; background:linear-gradient(var(--bg-elev3),var(--bg-elev1)); color:var(--text-dim); }
     .tpa-escalon.oro{ background:linear-gradient(var(--gold),var(--bg-elev1)); color:var(--navy); }
+    /* 27/12 (Daniel): podio olímpico — 2º plata, 3º bronce */
+    .tpa-escalon.plata{ background:linear-gradient(#C9D1DC,var(--bg-elev1)); color:var(--navy); }
+    .tpa-escalon.bronce{ background:linear-gradient(#C8814A,var(--bg-elev1)); color:var(--navy); }
     .tpa-fila{ margin-top:10px; padding:12px 14px; border-radius:16px; background:var(--bg-elev1); display:flex; align-items:center; gap:10px; }
     .tpa-fila .pos{ color:var(--text-faint); width:16px; font-weight:800; }
     .tpa-nota{ margin-top:14px; padding:13px; border-radius:16px; border:1px dashed var(--border); color:var(--text-dim); font-size:12.5px; line-height:1.45; }
@@ -21523,7 +21526,7 @@
         let resto=rk;
         if(rk.length>=3){
           let orden=[[rk[1],2,96],[rk[0],1,122],[rk[2],3,80]];
-          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="tpa-cant">${tpaCantAp(t.m.n)}</div><div class="tpa-escalon${p===1?" oro":""}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
+          html+=`<div class="tpa-podio">${orden.map(([t,p,hh])=>`<div onclick="abrirPerfilTipster('${t.id}')">${tpaAv(t,p===1?54:44,true)}<div class="nom">${t.nombre}</div><div class="pct ${ord.cls(t.m)}">${ord.txt(t.m)}</div><div class="tpa-cant">${tpaCantAp(t.m.n)}</div><div class="tpa-escalon ${["","oro","plata","bronce"][p]}" style="height:${hh}px">${p}</div></div>`).join("")}</div>`;
           resto=rk.slice(3);
         }
         html+=resto.map((t,i)=>`<div class="tpa-fila" onclick="abrirPerfilTipster('${t.id}')"><span class="pos">${rk.length>=3?i+4:i+1}</span>${tpaAv(t,34,false)}
