@@ -21421,7 +21421,7 @@
 
       // ---- Picks ----
       let esTodos=tipsterSeleccionado==='todos';
-      html+=`<div class="tpa-chips"><button class="tpa-chip${esTodos?" on":""}" onclick="dpCambiarTipsterSeleccionado('todos')"><span class="tpa-av" style="width:24px;height:24px;font-size:12px;background:var(--navy)">★</span>Todos</button>${tips.map(t=>`<button class="tpa-chip${tipsterSeleccionado===t.id?" on":""}" onclick="dpCambiarTipsterSeleccionado('${t.id}')">${tpaAv(t,24,false)}${t.nombre}</button>`).join("")}</div>`;
+      html+=`<div class="tpa-chips tpa-sel-tipster"><button class="tpa-chip${esTodos?" on":""}" onclick="dpCambiarTipsterSeleccionado('todos')"><span class="tpa-av" style="width:24px;height:24px;font-size:12px;background:var(--navy)">★</span>Todos</button>${tips.map(t=>`<button class="tpa-chip${tipsterSeleccionado===t.id?" on":""}" onclick="dpCambiarTipsterSeleccionado('${t.id}')">${tpaAv(t,24,false)}${t.nombre}</button>`).join("")}</div>`;
       let picksVista=esTodos?tipsterPicks:tipsterPicks.filter(pk=>idTipster(pk)===tipsterSeleccionado);
       let activos=[], finalizados=[];
       picksVista.forEach(pk=>{
@@ -21451,7 +21451,12 @@
       html+=tpaNotaPie();
       // 22/12: los picks finalizados ya no se muestran (pedido de Daniel); siguen contando en
       // las estadísticas y el ranking.
+      // 27/12 (pedido de Daniel): el selector de tipsters queda donde el usuario lo dejó al elegir uno
+      // o al refrescarse la lista (antes volvía al comienzo y el elegido quedaba fuera de vista).
+      const selViejo=cont.querySelector(".tpa-sel-tipster"), selX=selViejo?selViejo.scrollLeft:0;
       cont.innerHTML=html;
+      const selNuevo=cont.querySelector(".tpa-sel-tipster");
+      if(selNuevo && selX) selNuevo.scrollLeft=selX;
       tpaAjustarLineas(cont);
     }
 
