@@ -8,7 +8,8 @@
 const C = require("./basquet-ligas-comun");
 const LIGAS_CARGA = [18, 117, 26]; // Argentina, España, Brasil: en este orden
 const TEMPORADA_BASE = "2024-2025"; // la última que el plan gratis da por liga: de ahí salen los equipos
-const DESDE = "2022-07-01", TOPE_CARGA = 85, POR_VUELTA = 5, MAX_EQUIPO = 250;
+// TOPE_CARGA: el resto del cupo diario queda para el vivo de las ligas prendidas.
+const DESDE = "2022-07-01", TOPE_CARGA = 45, POR_VUELTA = 5, MAX_EQUIPO = 250;
 
 const pares = ids => { const l = [...ids].sort((a, b) => a - b); return l.flatMap((a, i) => l.slice(i + 1).map(b => `${a}-${b}`)); };
 

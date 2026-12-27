@@ -116,8 +116,10 @@ comportamiento de producción.
   plan GRATIS: 100 pedidos por día y solo ayer/hoy/mañana (ids desde 2.000.000.000). Nunca agregar pedidos
   sin pasar por `pedirApi`, que lleva la cuenta (`?action=estado`).
   Historial y clubes del buscador se arman con lo que va apareciendo desde el 23/12/2026. En sus estadísticas
-  los tiros de campo vienen sin los triples: `estadisticasApi` los suma. Sin jugadores, por decisión de Daniel. APAGADAS desde el
-  24/12/2026 (`MOSTRAR_LIGAS_API`): no se muestra ninguna liga sin historial.
+  los tiros de campo vienen sin los triples: `estadisticasApi` los suma. Sin jugadores, por decisión de Daniel. Se
+  prenden de a una con su historial completo: `LIGAS_VISIBLES` en `basquet-ligas.js` y `LIGAS_API_VISIBLES` +
+  `BASQUET_SELECTOR` en `index.html`. Ojo: los clubes ascendidos después de 2024-25 no están en la lista base; comparar
+  los equipos y los partidos jugados con la tabla oficial antes de dar una liga por completa (27/12/2026).
   `basquet-historial.js` lo va juntando (Argentina, España y Brasil) con los cruces de cada par de equipos;
   avance en `basquet-ligas?action=estado`. Prender una liga solo con su historial completo y OK de Daniel.
 - MLB publicada pero OCULTA (`BEISBOL_VISIBLE=false`; `mlb-guardar` comentada en netlify.toml) hasta que se confirme la temporada 2027.
