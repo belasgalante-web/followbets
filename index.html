@@ -3608,6 +3608,11 @@
     .tpa-card .pick-evento{ padding:6px 14px 0; }
     .tpa-card .pick-equipos{ font-size:15px; }
     .tpa-card .pick-pronostico{ font-family:var(--font-display); font-size:21px; font-weight:800; color:var(--menta-ink); margin-top:4px; }
+    /* 27/12 (Daniel): en las combinadas, el pronóstico con el mismo estilo que el de una simple (verde, letra
+       de títulos, gruesa), solo que algo más chico; el partido como en la simple, un poco más chico. */
+    .tpa-card .pick-combo-grupo{ font-size:inherit; padding:0.5em 0; }
+    .tpa-card .pick-combo-ev{ font-size:14px; color:var(--text); font-weight:600; }
+    .tpa-card .pick-combo-pr{ font-family:var(--font-display); font-size:17px; font-weight:800; color:var(--menta-ink); margin-top:2px; }
     /* 24/12 (Daniel): tarjetón simple = evento en una línea + pronóstico en otra, misma altura
        siempre (las combinadas quedan como estaban). Si no entra, tpaAjustarLineas achica la letra. */
     .tpa-card.simple .pick-equipos, .tpa-card.simple .pick-pronostico{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -21466,7 +21471,7 @@
     function tpaAjustarLineas(raiz){
       (raiz||document).querySelectorAll('.tpa-card.simple .pick-equipos, .tpa-card.simple .pick-pronostico, .pick-combo-ev, .pick-combo-pr').forEach(el=>{
         el.style.fontSize="";
-        let tam=parseFloat(getComputedStyle(el).fontSize), min=el.classList.contains('pick-equipos')?11:(el.classList.contains('pick-combo-ev')||el.classList.contains('pick-combo-pr'))?10.5:13;
+        let tam=parseFloat(getComputedStyle(el).fontSize), min=el.classList.contains('pick-equipos')?11:el.classList.contains('pick-combo-ev')?11:el.classList.contains('pick-combo-pr')?13:13;
         while(el.scrollWidth>el.clientWidth+1 && tam>min){ tam-=0.5; el.style.fontSize=tam+"px"; }
       });
     }
