@@ -1932,6 +1932,20 @@
       padding:8px 16px; font-size:11px; color:var(--gold); font-weight:700;
       text-transform:uppercase; letter-spacing:0.02em; margin:0 16px 12px; border-radius:6px;
     }
+    .adm-res{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:6px 0 4px; }
+    .adm-res-btn{ display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 4px 9px; border-radius:14px; border:1.5px solid var(--border); background:var(--surface-2,rgba(255,255,255,.04)); color:var(--text); font:inherit; cursor:pointer; min-width:0; }
+    .adm-res-btn b{ font-size:13px; font-weight:700; }
+    .adm-res-btn small{ font-size:10.5px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+    .adm-res-ic{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; background:rgba(255,255,255,.06); }
+    .adm-res-btn.ok .adm-res-ic{ color:var(--green,#2fd18b); background:rgba(47,209,139,.14); }
+    .adm-res-btn.no .adm-res-ic{ color:var(--red,#f06a7a); background:rgba(240,106,122,.14); }
+    .adm-res-btn.nula .adm-res-ic{ color:var(--gold); background:rgba(242,183,5,.14); }
+    .adm-res-btn.on{ border-color:var(--text); background:rgba(255,255,255,.08); }
+    .adm-res-btn.ok.on{ border-color:var(--green,#2fd18b); }
+    .adm-res-btn.no.on{ border-color:var(--red,#f06a7a); }
+    .adm-res-btn.nula.on{ border-color:var(--gold); }
+    .adm-res-nota{ font-size:12px; color:var(--text-dim); margin:6px 2px 10px; min-height:1.2em; }
+    #admResGuardar:disabled{ opacity:.45; cursor:default; }
     .modal-liga-nombre{ display:inline-flex; align-items:center; gap:6px; min-width:0; }
     .modal-liga-nombre .liga-bandera-icono{ width:15px; height:15px; margin:0; font-size:11px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
     .modal-liga-fecha{ color:var(--text-dim); font-weight:600; font-family:var(--font-display); font-size:10px; text-transform:none; }
@@ -21581,20 +21595,47 @@
       return `
         <div class="modal-seccion">
           <p class="modal-seccion-titulo">Corregir pick</p>
-          <label for="selectResultadoManualPick">Resultado</label>
-          <select id="selectResultadoManualPick">
-            <option value="" ${!pk.resultadoManual?"selected":""}>Automático (según la API)</option>
-            <option value="ganada" ${pk.resultadoManual==='ganada'?"selected":""}>Ganada</option>
-            <option value="perdida" ${pk.resultadoManual==='perdida'?"selected":""}>Perdida</option>
-            <option value="anulada" ${pk.resultadoManual==='anulada'?"selected":""}>Anulada</option>
-          </select>
+          <input type="hidden" id="selectResultadoManualPick" value="${pk.resultadoManual||""}">
+          <div class="adm-res" role="radiogroup" aria-label="Resultado">${admResOpciones(pk).map(o=>`<button type="button" class="adm-res-btn ${o.cls}${(pk.resultadoManual||"")===o.v?" on":""}" data-v="${o.v}" onclick="admResElegir(this,'${pk.id}')"><span class="adm-res-ic">${o.ic}</span><b>${o.tx}</b><small>${o.det}</small></button>`).join("")}</div>
+          <p class="adm-res-nota" id="admResNota">${admResNota(pk, pk.resultadoManual||"")}</p>
           <input type="hidden" id="inputPublicadoEnPick" value="${isoALocalInput(pk.publicadoEn)}">
           <div class="modal-botones">
-            <button class="modal-confirmar" style="width:100%;" onclick="guardarCambiosAdminPick('${pk.id}')">Guardar cambios</button>
+            <button class="modal-confirmar" id="admResGuardar" style="width:100%;" disabled onclick="guardarCambiosAdminPick('${pk.id}')">Sin cambios</button>
           </div>
           <button class="tip-eliminar-pick-btn" style="margin-top:0.8em;" onclick="eliminarPick('${pk.id}')">🗑 Eliminar pick</button>
         </div>
       `;
+    }
+
+    // 27/12 (pedido de Daniel): el resultado se elige con 4 botones en vez de un desplegable. Debajo de
+    // "Automático" se ve qué dice hoy la API; "Guardar" se prende solo si cambió algo.
+    function admResAuto(pk){
+      let ev=evaluarPick(Object.assign({}, pk, {resultadoManual:null}));
+      if(!ev.finalizado) return {tx:"Pendiente", cls:""};
+      return ev.cumple===true?{tx:"Ganada", cls:"ok"}:ev.cumple===false?{tx:"Perdida", cls:"no"}:{tx:"Sin dato", cls:""};
+    }
+    function admResOpciones(pk){
+      let a=admResAuto(pk);
+      return [
+        {v:"", ic:"⚙\uFE0E", tx:"Auto", det:a.tx, cls:"auto"},
+        {v:"ganada", ic:"✓", tx:"Ganada", det:"a mano", cls:"ok"},
+        {v:"perdida", ic:"✕", tx:"Perdida", det:"a mano", cls:"no"},
+        {v:"anulada", ic:"↺", tx:"Anulada", det:"se devuelve", cls:"nula"}
+      ];
+    }
+    function admResNota(pk, v){
+      let actual=pk.resultadoManual||"";
+      if(v===actual) return actual?`Guardado: ${actual} a mano.`:`Guardado: lo resuelve la API sola (hoy dice ${admResAuto(pk).tx.toLowerCase()}).`;
+      return v?`Vas a marcarlo como ${v}. La API deja de decidir este pick.`:"Vas a volver a automático: decide la API.";
+    }
+    function admResElegir(btn, id){
+      let pk=tipsterPicks.find(p=>p.id===id); if(!pk) return;
+      let v=btn.dataset.v;
+      document.getElementById("selectResultadoManualPick").value=v;
+      btn.parentNode.querySelectorAll(".adm-res-btn").forEach(b=>b.classList.toggle("on", b===btn));
+      let n=document.getElementById("admResNota"); if(n) n.textContent=admResNota(pk, v);
+      let g=document.getElementById("admResGuardar");
+      if(g){ let cambio=v!==(pk.resultadoManual||""); g.disabled=!cambio; g.textContent=cambio?"Guardar cambios":"Sin cambios"; }
     }
 
     async function guardarCambiosAdminPick(id){
