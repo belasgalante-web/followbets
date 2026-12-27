@@ -21347,13 +21347,21 @@
       let pct=l=>l.length?Math.round(l.filter(x=>x.cumple).length/l.length*100):null;
       let hace30=Date.now()-30*86400000, hace7=Date.now()-7*86400000;
       let r30=res.filter(x=>x.t>=hace30), r7=res.filter(x=>x.t>=hace7);
+      // 27/12 (Daniel): período "Hoy" = picks resueltos en el día, en hora de Argentina. No hay hora de
+      // resolución guardada: cuenta el día (ART) en que arrancó el último partido del pick.
+      let hoyArt=tpaDiaArt(Date.now()), rHoy=res.filter(x=>tpaDiaArt(x.t)===hoyArt);
       // 23/12 (Daniel): el ranking ordena por Yield (ganancia en unidades / unidades apostadas)
       // del período elegido; % de acierto y cantidad de picks quedan como datos secundarios.
-      return {total:picks.length, resueltos:res.length, hist:pct(res), d30:pct(r30), d7:pct(r7), per:{hist:tpaMetricas(res), d30:tpaMetricas(r30), d7:tpaMetricas(r7)}, listas:{hist:res, d30:r30, d7:r7}, forma:res.slice(-10).map(x=>x.cumple)};
+      return {total:picks.length, resueltos:res.length, hist:pct(res), d30:pct(r30), d7:pct(r7), per:{hist:tpaMetricas(res), d30:tpaMetricas(r30), d7:tpaMetricas(r7), hoy:tpaMetricas(rHoy)}, listas:{hist:res, d30:r30, d7:r7, hoy:rHoy}, forma:res.slice(-10).map(x=>x.cumple)};
     }
     // Métricas de una lista de picks resueltos: n, % de acierto, unidades ganadas y Yield.
     // Mismo cálculo que statsTipsterDe: un pick sin stake cuenta 1 u; sin cuota, gana 0.
     const TPA_MIN_RANKING=1;
+    // 27/12 (Daniel): ordenando por Yield o % de acierto solo entran al ranking los tipsters con al
+    // menos 4 apuestas resueltas en el período; los demás van al final, sin posición.
+    const TPA_MIN_RANKING_TASA=4;
+    const tpaMinRanking=orden=>(orden==="yld"||orden==="pct")?TPA_MIN_RANKING_TASA:TPA_MIN_RANKING;
+    const tpaDiaArt=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'});
     function tpaMetricas(lista){
       let apost=0, gan=0, ok=0;
       lista.forEach(({pk,cumple})=>{
@@ -21545,20 +21553,22 @@
       let tips=listaTipsters();
 
       if(tipsterSubtab==='ranking'){
-        html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Período</span>${[["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
-        let clave={"7":"d7","30":"d30"}[tipsterRankPeriodo]||"hist";
+        html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Período</span>${[["hoy","Hoy"],["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
+        let clave={"hoy":"hoy","7":"d7","30":"d30"}[tipsterRankPeriodo]||"hist";
+        // 27/12 (Daniel): el ranking de Hoy se muestra solo por Unidades (sin chips de orden).
+        let esHoy=tipsterRankPeriodo==="hoy", ordenVista=esHoy?"u":tipsterRankOrden, minRk=tpaMinRanking(ordenVista);
         let todos=tips.map(t=>{ let st=tpaStats(t.id); return Object.assign({}, t, st, {m:st.per[clave]}); });
-        // 23/12: sin mínimo de picks por ahora (Daniel). Los que no tienen picks resueltos en el
-        // período van al final, sin posición.
-        let ord=TPA_ORDENES[tipsterRankOrden]||TPA_ORDENES.u;
-        html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Ordenar por</span>${Object.entries(TPA_ORDENES).map(([v,o])=>`<button class="tpa-chip solo${tipsterRankOrden===v?" on":""}" onclick="tpaOrden('${v}')">${o.chip}</button>`).join("")}</div>`;
+        // Mínimo para tener posición: 1 apuesta resuelta por Unidades, 4 por Yield o % de acierto
+        // (27/12, Daniel). Los que no llegan van al final, sin posición.
+        let ord=TPA_ORDENES[ordenVista]||TPA_ORDENES.u;
+        if(!esHoy) html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Ordenar por</span>${Object.entries(TPA_ORDENES).map(([v,o])=>`<button class="tpa-chip solo${tipsterRankOrden===v?" on":""}" onclick="tpaOrden('${v}')">${o.chip}</button>`).join("")}</div>`;
         // Desempate: las otras dos métricas y, al final, cuántos picks resueltos tiene.
-        let claves=[tipsterRankOrden, ...["yld","u","pct"].filter(k=>k!==tipsterRankOrden)];
-        let rk=todos.filter(t=>t.m.n>=TPA_MIN_RANKING).sort((a,b)=>{
+        let claves=[ordenVista, ...["yld","u","pct"].filter(k=>k!==ordenVista)];
+        let rk=todos.filter(t=>t.m.n>=minRk).sort((a,b)=>{
           for(let k of claves){ let d=(TPA_ORDENES[k].val(b.m)||0)-(TPA_ORDENES[k].val(a.m)||0); if(d) return d; }
           return b.m.n-a.m.n;
         });
-        let enEval=todos.filter(t=>t.m.n<TPA_MIN_RANKING).sort((a,b)=>b.total-a.total);
+        let enEval=todos.filter(t=>t.m.n<minRk).sort((a,b)=>(b.m.n-a.m.n)||(b.total-a.total));
         // 24/12 (Daniel): solo se ve el dato del criterio elegido; nada de métricas secundarias.
         let resto=rk;
         if(rk.length>=3){
@@ -21578,7 +21588,9 @@
           yld:`Ordenado por <b>Yield</b>: lo que ganás por cada 100 unidades apostadas siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button>`,
           u:`Ordenado por <b>Unidades</b>: lo ganado o perdido en unidades siguiendo sus picks con su stake.`,
           pct:`Ordenado por <b>% de acierto</b>: picks ganados sobre picks resueltos.`
-        }[tipsterRankOrden];
+        }[ordenVista];
+        if(minRk>1) explica+=` Entran los tipsters con al menos ${minRk} apuestas resueltas en el período; el resto va al final, sin posición.`;
+        if(esHoy) explica+=` Hoy: solo picks resueltos en el día (hora de Argentina).`;
         html+=`<p class="tpa-rank-nota tpa-nota-pie">${explica}</p>${tpaNotaPie()}`;
         cont.innerHTML=html;
         return;

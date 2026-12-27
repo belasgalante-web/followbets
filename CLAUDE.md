@@ -73,7 +73,10 @@ comportamiento de producción.
   Períodos 7 días / 30 días / Histórico (27/12, Daniel) en Ranking y en el perfil (`tpaStats`: `per.d7/d30/hist` y `listas`).
   Perfil = opción C del lienzo (27/12): selector de período, unidades en grande con curva (`tpaCurva`), acierto y Yield con
   barrita (`tpaPerfilNumeros`) e historial en línea de tiempo con las unidades de cada pick (`tpaPerfilFilaHist`).
-  Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`), por defecto Unidades (Daniel, 26/12); el perfil del
+  Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`), por defecto Unidades (Daniel, 26/12);
+  desde el 27/12 por Yield o % de acierto solo tienen posición los tipsters con 4+ apuestas resueltas en el período
+  (`TPA_MIN_RANKING_TASA`), y hay período "Hoy" (picks resueltos hoy en hora ARG, por el inicio del último partido;
+  `per.hoy`) que se muestra solo por Unidades; el perfil del
   tipster dice desde qué fecha hay picks suyos (el `publicadoEn` más viejo de los que cuentan). ROI no va aparte porque con estos datos da igual
   que el Yield. El "+" de nuevo pick se sacó: el admin publica un pick al final del registro de una apuesta
   (`ofrecerPublicarComoPick`), como Belicosis.
