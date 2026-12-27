@@ -20,9 +20,11 @@ const { MAX_EQUIPO } = require("./lib/basquet-historial-comun");
 
 const API = "https://v1.basketball.api-sports.io", EURO = "https://api-live.euroleague.net", EURO_VIVO = "https://live.euroleague.net/api";
 const TOPE_DIARIO = 95, RESERVA_FICHAS = 20; // los últimos 20 pedidos del día quedan para la lista de partidos
-// Solo se muestran ligas con historial (Daniel, 24/12/2026). Las de API-Basketball quedan apagadas, sin
-// borrar nada, hasta conseguirlo: para volver a mostrarlas, true acá y el selector en index.html.
-const MOSTRAR_LIGAS_API = false;
+// Solo se muestran ligas con historial completo (Daniel, 24/12/2026). De API-Basketball se prenden de a
+// una: id de LIGAS_API acá, y su clave en LIGAS_API_VISIBLES de index.html.
+const LIGAS_VISIBLES = [18]; // Argentina
+const visible = x => LIGAS_VISIBLES.some(id => x.liga.id === `api-${id}`);
+const apiVisibles = async fecha => LIGAS_VISIBLES.length ? (await apiDelDia(fecha)).filter(visible) : [];
 const MIN = 60000, HORA = 60 * MIN;
 
 exports.handler = async function (event) {
@@ -31,10 +33,10 @@ exports.handler = async function (event) {
   try {
     if (p.action === "dia") {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p.fecha || "")) return error(400, "Falta el parámetro 'fecha' (AAAA-MM-DD).");
-      const listas = await Promise.all([euroDelDia("E", p.fecha), euroDelDia("U", p.fecha), MOSTRAR_LIGAS_API ? apiDelDia(p.fecha) : []].map(x => Promise.resolve(x)).map(x => x.catch(e => { console.error("basquet-ligas", e.message); return null; })));
+      const listas = await Promise.all([euroDelDia("E", p.fecha), euroDelDia("U", p.fecha), apiVisibles(p.fecha)].map(x => Promise.resolve(x)).map(x => x.catch(e => { console.error("basquet-ligas", e.message); return null; })));
       if (listas.every(l => l === null)) throw new Error("sin fuentes");
       // Al abrir hoy se cierra también ayer (un pedido, si algo quedó sin terminar): si no, faltaría en el historial.
-      if (MOSTRAR_LIGAS_API && p.fecha === hoyArgentina()) await apiDelDia(sumarDias(p.fecha, -1)).catch(() => {});
+      if (LIGAS_VISIBLES.length && p.fecha === hoyArgentina()) await apiDelDia(sumarDias(p.fecha, -1)).catch(() => {});
       const partidos = listas.flatMap(l => l || []).sort((a, b) => a.inicio.localeCompare(b.inicio));
       const activo = partidos.some(x => C.enJuego(x.estado) || (x.estado === "NS" && Math.abs(Date.parse(x.inicio) - Date.now()) < 15 * MIN));
       return ok({ partidos }, activo ? 20 : p.fecha >= hoyArgentina() ? 300 : 1800);
@@ -75,7 +77,7 @@ exports.handler = async function (event) {
       return ok({ grupos: C.tablaEuro(copa, await pedir(`${EURO}/v3/competitions/${copa.clave}/seasons/${copa.clave}${anio}/rounds/${ronda}/basicstandings`)) }, 600);
     }
     if (p.action === "clubes") {
-      const [e, u, otros] = await Promise.all([temporada("E", anioActual()), temporada("U", anioActual()), MOSTRAR_LIGAS_API ? clubesVistos() : {}]);
+      const [e, u, otros] = await Promise.all([temporada("E", anioActual()), temporada("U", anioActual()), clubesVisibles()]);
       return ok({ equipos: { ...otros, ...u.clubes, ...e.clubes } }, 3 * 3600);
     }
     if (p.action === "estado") return ok({ usados: await usados(), tope: TOPE_DIARIO, carga: await leer("carga") }, 0);
@@ -148,7 +150,8 @@ async function apiDelDia(fecha) {
   const g = await leer(`dia:${fecha}`), hoy = hoyArgentina(), ahora = Date.now();
   if (fecha < sumarDias(hoy, -1) || fecha > sumarDias(hoy, 1)) return g ? g.partidos : [];
   if (g) {
-    const movido = g.partidos.some(x => C.enJuego(x.estado) || (x.estado === "NS" && Date.parse(x.inicio) < ahora));
+    // El vivo sigue solo a las ligas prendidas: las demás se cierran al día siguiente, sin gastar pedidos.
+    const movido = g.partidos.some(x => visible(x) && (C.enJuego(x.estado) || (x.estado === "NS" && Date.parse(x.inicio) < ahora)));
     const cerrado = !g.partidos.some(x => C.enJuego(x.estado) || x.estado === "NS");
     const vale = movido ? (await usados() > 70 ? 15 : 8) * MIN : fecha < hoy && cerrado ? Infinity : fecha > hoy ? 6 * HORA : 3 * HORA;
     if (ahora - g.ts < vale) return g.partidos;
@@ -177,6 +180,21 @@ async function anotarClubes(partidos) {
 async function clubesVistos() {
   const hoy = hoyArgentina();
   return (await leer("clubes")) || anotarClubes((await Promise.all([-1, 0, 1].map(n => leer(`dia:${sumarDias(hoy, n)}`)))).flatMap(g => (g && g.partidos) || []));
+}
+// Para el buscador: solo los equipos de las ligas prendidas (los que juntó basquet-historial).
+async function clubesVisibles() {
+  if (!LIGAS_VISIBLES.length) return {};
+  const [vistos, ...ligas] = await Promise.all([clubesVistos(), ...LIGAS_VISIBLES.map(id => leer(`liga:${id}`))]);
+  const out = {};
+  await Promise.all([...new Set(ligas.flatMap(l => l || []))].map(async n => {
+    const id = C.BASE_API + n;
+    // Sin partidos esta temporada no se ofrece; el que todavía no apareció en una lista del día sale de su historial.
+    const u = ((await leer(`eq:${id}`)) || [])[0];
+    if (!u || Date.now() - Date.parse(u.inicio) > 200 * 24 * HORA) return;
+    const e = u.local.id === id ? u.local : u.visitante;
+    out[id] = vistos[id] || { nombre: e.nombre, corto: e.corto, abr: e.abr, logo: e.logo, pais: u.liga.pais };
+  }));
+  return out;
 }
 async function archivar(nuevos) {
   const porEquipo = new Map();

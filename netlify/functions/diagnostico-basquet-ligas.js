@@ -9,6 +9,8 @@ exports.handler = async function (event) {
   const pedir = async r => (await fetch(BASE + r, { headers: h })).json();
   const salir = o => ({ statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(o) });
   if (p.catalogo) { const d = await pedir("/leagues"); return salir((d.response || []).filter(l => new RegExp(p.catalogo, "i").test(`${l.country.name} ${l.name}`)).map(l => `${l.id} ${l.country.name} · ${l.name} ${Math.max(...l.seasons.map(s => parseInt(s.season, 10)))}`)); }
+  // ?buscar=lanus: equipos por nombre, con su id (un pedido).
+  if (p.buscar) { const d = await pedir(`/teams?search=${encodeURIComponent(p.buscar)}`); return salir({ errores: d.errors, equipos: (d.response || []).map(t => `${t.id} ${t.name} ${t.country && t.country.name}`) }); }
   // ?liga=18&temporada=2025-2026: cuántos partidos de una temporada entera da el plan actual (un pedido).
   if (p.liga) {
     const d = await pedir(`/games?league=${Number(p.liga)}&season=${encodeURIComponent(p.temporada || "")}`), r = d.response || [], g = r[r.length - 1];

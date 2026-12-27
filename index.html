@@ -8824,7 +8824,7 @@
           if(otra && (t==='jugadores' || t==='destacados')) return false;
           if(esTenisId(fx.fixture.id) && (t==='stats' || t==='posiciones')) return false;
           if(t==='stats' && esMlbId(fx.fixture.id)) return false; // hits y errores van en la tabla de entradas
-          if(otra && !esEuroId(fx.fixture.id) && (t==='h2h' || t==='lineas' || t==='posiciones')) return false;
+          if(otra && !esEuroId(fx.fixture.id) && (t==='posiciones' || ((t==='h2h' || t==='lineas') && !LIGAS_API_VISIBLES.includes(fx.league.id)))) return false;
           if(t==='resumen' || t==='stats') return !noArrancado;
           if(t==='destacados') return finalizado;
           if(t==='h2h' || t==='lineas' || t==='jugadores' || t==='resultados') return noArrancado;
@@ -13600,6 +13600,9 @@
     const FUNCION_BASQUET_LIGAS="/.netlify/functions/basquet-ligas";
     function esOtraLigaId(id){ return basquetNum(id)>=2e9; }
     function esEuroId(id){ return basquetNum(id)>=3e9; }
+    // Ligas de API-Basketball prendidas: van con H2H, Líneas y Resultados porque tienen su historial
+    // cargado. Sumar una acá, en BASQUET_SELECTOR y en LIGAS_VISIBLES de basquet-ligas.js.
+    const LIGAS_API_VISIBLES=['basquet-api-18'];
     // MLB (24/12/2026): béisbol usa la misma lista y la misma ficha que estas ligas, con ids desde
     // 4.000.000.000 y la función "mlb". Solo equipos: carreras, primeras 5 entradas y nombre del abridor.
     const FUNCION_MLB="/.netlify/functions/mlb", LIGA_MLB_ID='basquet-mlb';
@@ -13795,6 +13798,7 @@
     async function cargarPartidosDiaBasquet(){
       ncaaMarcarPrincipalPrimeraVez();
       basquetMarcarOtrasPrimeraVez();
+      basquetMarcarArgentinaPrimeraVez();
       let fecha=fechaISOParaIdx(diaSeleccionadoIdx);
       let destino=partidosDiaBasquet;
       destino.cargando=true;
@@ -13860,6 +13864,14 @@
         localStorage.setItem('rt_basquet_otras_estreno','1');
       }catch(e){ return; }
       if(ligasFavoritas.has(LIGA_NBA_ID)){ ['euroliga','eurocup'].forEach(k=>ligasFavoritas.add('basquet-'+k)); guardarEstado(); }
+    }
+    // Y con la Liga Nacional argentina.
+    function basquetMarcarArgentinaPrimeraVez(){
+      try{
+        if(localStorage.getItem('rt_basquet_arg_estreno')) return;
+        localStorage.setItem('rt_basquet_arg_estreno','1');
+      }catch(e){ return; }
+      if(ligasFavoritas.has(LIGA_NBA_ID)){ ligasFavoritas.add('basquet-api-18'); guardarEstado(); }
     }
 
     // ---------- Ficha de partido ----------
@@ -18200,8 +18212,8 @@
     // ligasUnicas()); fútbol americano, al tener un solo país, es directamente un único bloque.
     // Mismos ids que netlify/functions/lib/basquet-ligas-comun.js (LIGAS_API).
     // Solo ligas con historial. Las demás (FIBA y nacionales) están apagadas en basquet-ligas.js
-    // (MOSTRAR_LIGAS_API); sus claves son 'api-'+id de LIGAS_API en lib/basquet-ligas-comun.js.
-    const BASQUET_SELECTOR=[['Europa','eu',[['euroliga','Euroliga'],['eurocup','EuroCup']]]];
+    // (LIGAS_VISIBLES); sus claves son 'api-'+id de LIGAS_API en lib/basquet-ligas-comun.js.
+    const BASQUET_SELECTOR=[['Argentina','ar',[['api-18','Liga Nacional']]],['Europa','eu',[['euroliga','Euroliga'],['eurocup','EuroCup']]]];
     function construirArbolLigas(deporteId){
       if(deporteId==='futbol'){
         let ligas=ligasUnicas();
