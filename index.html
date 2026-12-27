@@ -3635,6 +3635,35 @@
     .tpa-perfil-stats > div{ background:var(--bg-elev2); border-radius:12px; padding:9px 4px; text-align:center; }
     .tpa-perfil-stats span{ display:block; font-size:9.5px; font-weight:700; letter-spacing:.06em; color:var(--text-faint); }
     .tpa-perfil-stats b{ font-family:var(--font-display); font-size:17px; }
+    .tpp-per{ display:flex; padding:4px; border-radius:999px; background:var(--bg); margin:0 0 10px; }
+    .tpp-per button{ flex:1; border:0; background:none; color:var(--text-dim); font:inherit; font-size:13.5px; font-weight:700; padding:8px 0; border-radius:999px; }
+    .tpp-per button.on{ background:#fff; color:var(--navy,#0E1B2C); }
+    .tpp-hero{ padding:14px 14px 6px; border-radius:18px; background:linear-gradient(160deg,rgba(0,212,154,.16),var(--bg-elev2) 60%); }
+    .tpp-hero.neg{ background:linear-gradient(160deg,rgba(255,92,116,.14),var(--bg-elev2) 60%); }
+    .tpp-hero-fila{ display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
+    .tpp-lbl{ display:block; font-size:10.5px; font-weight:800; letter-spacing:.08em; color:var(--text-faint); }
+    .tpp-u{ display:block; font-family:var(--font-display); font-size:40px; line-height:1.05; }
+    .tpp-u small{ font-size:18px; }
+    .tpp-rec{ font-size:12px; color:var(--text-dim); padding-bottom:6px; text-align:right; }
+    .tpp-curva{ display:block; width:100%; height:58px; margin-top:4px; }
+    .tpp-bars{ display:flex; gap:8px; margin:8px 0 16px; }
+    .tpp-bar{ flex:1; padding:11px 12px; border-radius:14px; background:var(--bg-elev2); min-width:0; }
+    .tpp-bar-fila{ display:flex; justify-content:space-between; align-items:baseline; gap:4px; }
+    .tpp-bar-fila b{ font-family:var(--font-display); font-size:19px; }
+    .tpp-bar-pista{ height:6px; border-radius:9px; background:var(--bg); margin-top:8px; overflow:hidden; }
+    .tpp-bar-pista i{ display:block; height:100%; border-radius:9px; }
+    .tpp-tl{ margin-top:2px; }
+    .tpp-item{ display:flex; gap:12px; }
+    .tpp-eje{ display:flex; flex-direction:column; align-items:center; flex:none; width:12px; }
+    .tpp-eje span{ width:12px; height:12px; border-radius:50%; margin-top:3px; flex:none; }
+    .tpp-eje i{ flex:1; width:2px; background:var(--border); display:block; }
+    .tpp-item:last-child .tpp-eje i{ background:transparent; }
+    .tpp-cont{ flex:1; min-width:0; padding-bottom:14px; }
+    .tpp-cab{ display:flex; justify-content:space-between; gap:8px; font-size:11px; font-weight:800; letter-spacing:.04em; color:var(--text-faint); margin-bottom:2px; }
+    .tpp-ev{ font-size:12.5px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px; }
+    .tpp-pr{ font-size:13.5px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:6px; }
+    .tpp-pr i{ width:6px; height:6px; border-radius:50%; flex:none; }
+    .tpp-cuota{ font-size:12px; color:var(--gold); font-weight:800; margin-top:3px; }
     .tpa-hist-tit{ display:flex; justify-content:space-between; align-items:baseline; margin:4px 0 6px; font-size:13px; font-weight:700; color:var(--text-dim); }
     .tpa-ver-perfil{ background:none; border:0; color:var(--menta-ink); font-weight:700; font-size:13px; padding:6px 0 0; }
     .pf-leg{ display:flex; align-items:baseline; gap:6px; font-size:11.5px; line-height:1.35; margin-top:3px; min-width:0; }
@@ -21276,11 +21305,11 @@
       picks.forEach(pk=>{ let r=evaluarPick(pk); if(r.finalizado && r.cumple!==null) res.push({pk, cumple:r.cumple, t:tpaKickUltimo(pk)}); });
       res.sort((a,b)=>a.t-b.t);
       let pct=l=>l.length?Math.round(l.filter(x=>x.cumple).length/l.length*100):null;
-      let hace30=Date.now()-30*86400000;
-      let r30=res.filter(x=>x.t>=hace30);
+      let hace30=Date.now()-30*86400000, hace7=Date.now()-7*86400000;
+      let r30=res.filter(x=>x.t>=hace30), r7=res.filter(x=>x.t>=hace7);
       // 23/12 (Daniel): el ranking ordena por Yield (ganancia en unidades / unidades apostadas)
       // del período elegido; % de acierto y cantidad de picks quedan como datos secundarios.
-      return {total:picks.length, resueltos:res.length, hist:pct(res), d30:pct(r30), per:{hist:tpaMetricas(res), d30:tpaMetricas(r30)}, forma:res.slice(-10).map(x=>x.cumple)};
+      return {total:picks.length, resueltos:res.length, hist:pct(res), d30:pct(r30), d7:pct(r7), per:{hist:tpaMetricas(res), d30:tpaMetricas(r30), d7:tpaMetricas(r7)}, listas:{hist:res, d30:r30, d7:r7}, forma:res.slice(-10).map(x=>x.cumple)};
     }
     // Métricas de una lista de picks resueltos: n, % de acierto, unidades ganadas y Yield.
     // Mismo cálculo que statsTipsterDe: un pick sin stake cuenta 1 u; sin cuota, gana 0.
@@ -21331,14 +21360,54 @@
         <div class="modal-drag"></div>
         <div class="modal-header"><div></div><button class="modal-cerrar" onclick="cerrarPerfilTipster()">✕</button></div>
         <div class="tpa-perfil-head">${tpaAv(t,52,true)}<div style="min-width:0"><div class="tpa-nombre" style="font-size:20px">${t.nombre}</div>${desde?`<div class="tpa-desde">Picks en FollowBets desde el ${desde}</div>`:""}<div style="margin-top:4px">${tpaForma(st.forma)}</div></div></div>
-        <div class="tpa-perfil-stats">
-          <div><span>PICKS</span><b>${st.total}</b></div>
-          <div><span>HISTÓRICO</span><b class="${tpaPctCls(st.hist)}">${tpaPct(st.hist)}</b></div>
-          <div><span>30 DÍAS</span><b class="${tpaPctCls(st.d30)}">${tpaPct(st.d30)}</b></div>
-          <div><span>YIELD</span><b class="${tpaYldCls(st.per.hist.yld)}">${tpaYld(st.per.hist.yld)}</b></div>
-        </div>
+        ${tpaPerfilNumeros(st, fin)}
         <div class="tpa-hist-tit"><span>Historial</span><small>${fin.length} finalizado${fin.length===1?"":"s"}</small></div>
-        ${fin.length?fin.map(({pk,cumple})=>dpFilaPickFinalizado(pk,cumple)).join(""):`<p class="partido-liga" style="text-align:center;padding:1em 0;">Todavía no tiene picks finalizados.</p>`}`;
+        ${fin.length?`<div class="tpp-tl">${fin.map(({pk,cumple})=>tpaPerfilFilaHist(pk,cumple)).join("")}</div>`:`<p class="partido-liga" style="text-align:center;padding:1em 0;">Todavía no tiene picks finalizados.</p>`}`;
+    }
+
+    // 27/12 (Daniel, opción C del lienzo): en el perfil, selector 7 días / 30 días / Histórico; las
+    // unidades ganadas en grande con su curva y, debajo, % de acierto y Yield con una barrita.
+    // El historial es una línea de tiempo con el resultado y las unidades de cada pick.
+    let perfilTipsterPeriodo="30";
+    function tpaPerfilPeriodo(v){ perfilTipsterPeriodo=v; renderPerfilTipster(); }
+    function tpaUnidadesPick(pk, cumple){
+      let st=parseFloat(pk.stake)||1;
+      return cumple===true?st*((Number(pk.cuota)||1)-1):(cumple===false?-st:0);
+    }
+    function tpaCurva(lista){
+      if(lista.length<1) return "";
+      let ac=[0], u=0; lista.forEach(({pk,cumple})=>{ u+=tpaUnidadesPick(pk,cumple); ac.push(u); });
+      let W=320, H=58, mx=Math.max(...ac), mn=Math.min(...ac), rg=(mx-mn)||1;
+      let pts=ac.map((v,i)=>[i*W/(ac.length-1), H-5-(v-mn)/rg*(H-10)]);
+      let d="M"+pts.map(([x,y])=>x.toFixed(1)+","+y.toFixed(1)).join(" L");
+      let col=u>=0?"var(--menta)":"var(--red)", ult=pts[pts.length-1];
+      return `<svg class="tpp-curva" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${W},${H} L0,${H} Z" fill="${col}" opacity=".16"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${ult[0]-3}" cy="${ult[1]}" r="3.5" fill="${col}"/></svg>`;
+    }
+    function tpaPerfilNumeros(st, fin){
+      let k=perfilTipsterPeriodo, clave={"7":"d7","30":"d30"}[k]||"hist";
+      let m=st.per[clave], lista=st.listas[clave];
+      let desdeT={"7":Date.now()-7*86400000,"30":Date.now()-30*86400000}[k]||0;
+      let anul=fin.filter(x=>x.cumple===null && tpaKickUltimo(x.pk)>=desdeT).length;
+      let g=lista.filter(x=>x.cumple).length, p=lista.length-g;
+      let selector=`<div class="tpp-per">${[["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="${k===v?"on":""}" onclick="tpaPerfilPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
+      let uCls=m.u>=0?"tpa-ok":"tpa-mal";
+      let hero=`<div class="tpp-hero${m.u<0?" neg":""}"><div class="tpp-hero-fila"><div><span class="tpp-lbl">UNIDADES GANADAS</span><b class="tpp-u ${m.n?uCls:"tpa-nd"}">${m.n?tpaSigno(m.u):"—"}<small> u</small></b></div><div class="tpp-rec">${m.n+anul} pick${m.n+anul===1?"":"s"} · ${g}-${p}-${anul}</div></div>${tpaCurva(lista)}</div>`;
+      let barra=(t,txt,cls,ancho,col)=>`<div class="tpp-bar"><div class="tpp-bar-fila"><span class="tpp-lbl">${t}</span><b class="${cls}">${txt}</b></div><div class="tpp-bar-pista"><i style="width:${Math.max(0,Math.min(100,ancho||0))}%;background:${col}"></i></div></div>`;
+      let barras=`<div class="tpp-bars">${barra("ACIERTO",tpaPct(m.pct),tpaPctCls(m.pct),m.pct,m.pct!==null&&m.pct>=55?"var(--menta)":"var(--red)")}${barra("YIELD",tpaYld(m.yld),tpaYldCls(m.yld),Math.abs(m.yld||0),(m.yld||0)>=0?"var(--menta)":"var(--red)")}</div>`;
+      return selector+hero+barras;
+    }
+    function tpaPerfilFilaHist(pk, cumple){
+      let col=cumple===true?"var(--menta)":(cumple===false?"var(--red)":"var(--text-faint)");
+      let tx=cumple===true?"GANADA":(cumple===false?"PERDIDA":"ANULADA");
+      let u=tpaUnidadesPick(pk,cumple), uTxt=(u>0?"+":u<0?"−":"")+Math.abs(u).toFixed(2)+" u";
+      let fecha=new Date(tpaKickUltimo(pk)).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
+      let legs=pk.legs&&pk.legs.length?pk.legs:[pk], combo=legs.length>1;
+      let cuerpo=gruposLegsPorPartido(legs).map(gr=>`<div class="tpp-ev">${textoAlcanceLeg(gr[0], gr[0].homeName, gr[0].awayName)}</div>${gr.map(l=>{
+        let r=combo?evaluarLegPick(l):null, pc=r?(r.cumple===true?"var(--menta)":(r.cumple===false?"var(--red)":"var(--text-faint)")):null;
+        return `<div class="tpp-pr">${pc?`<i style="background:${pc}"></i>`:""}${textoPronosticoLeg(l)}</div>`;
+      }).join("")}`).join("");
+      return `<div class="tpp-item"${adminTipsterDesbloqueado?` onclick="abrirDetallePick('${pk.id}')"`:""}><div class="tpp-eje"><span style="background:${col}"></span><i></i></div>
+        <div class="tpp-cont"><div class="tpp-cab"><span>${fecha} · ${combo?`COMBINADA · ${legs.length}`:"SIMPLE"}</span><span style="color:${col}">${tx} ${uTxt}</span></div>${cuerpo}<div class="tpp-cuota">@ ${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</div></div></div>`;
     }
 
     // Bandera de la liga en el tarjetón (24/12, pedido de Daniel): mismo criterio que la barra de
@@ -21436,8 +21505,8 @@
       let tips=listaTipsters();
 
       if(tipsterSubtab==='ranking'){
-        html+=`<div class="tpa-chips">${[["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
-        let clave=tipsterRankPeriodo==="30"?"d30":"hist";
+        html+=`<div class="tpa-chips">${[["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
+        let clave={"7":"d7","30":"d30"}[tipsterRankPeriodo]||"hist";
         let todos=tips.map(t=>{ let st=tpaStats(t.id); return Object.assign({}, t, st, {m:st.per[clave]}); });
         // 23/12: sin mínimo de picks por ahora (Daniel). Los que no tienen picks resueltos en el
         // período van al final, sin posición.

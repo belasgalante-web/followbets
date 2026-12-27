@@ -70,6 +70,9 @@ comportamiento de producción.
   es un texto fijo escrito por Daniel, en `tpaNotaPie()` (lo usan las dos pantallas; Ranking suma arriba la línea de
   "Ordenado por…"). Si cambia un criterio de `tpaStats`/`tpaMetricas` o de la tarea que carga los picks, avisarle a
   Daniel y actualizar ese texto en la misma tanda.
+  Períodos 7 días / 30 días / Histórico (27/12, Daniel) en Ranking y en el perfil (`tpaStats`: `per.d7/d30/hist` y `listas`).
+  Perfil = opción C del lienzo (27/12): selector de período, unidades en grande con curva (`tpaCurva`), acierto y Yield con
+  barrita (`tpaPerfilNumeros`) e historial en línea de tiempo con las unidades de cada pick (`tpaPerfilFilaHist`).
   Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`), por defecto Unidades (Daniel, 26/12); el perfil del
   tipster dice desde qué fecha hay picks suyos (el `publicadoEn` más viejo de los que cuentan). ROI no va aparte porque con estos datos da igual
   que el Yield. El "+" de nuevo pick se sacó: el admin publica un pick al final del registro de una apuesta
@@ -80,6 +83,9 @@ comportamiento de producción.
   también para jugador; si falta, `equiposDeLeg` lo toma del partido ya pedido) y el pronóstico a la derecha.
   En las combinadas (27/12, Daniel): una línea arriba con el partido y otra abajo con el pronóstico; varias
   selecciones del mismo partido llevan el partido una sola vez (`gruposLegsPorPartido`).
+  Bandera de la liga en el tarjetón y el detalle (27/12): si el partido no empezó, sale de la lista de Games del día
+  (`tpaPartidoDeGames`; si ese día no está cargado, `tpaPedirDiaGames` pide fixtures-dia-cache una vez). El selector de
+  tipsters conserva su scroll al re-dibujarse. Admin: el resultado de un pick se corrige con 4 botones (`admResOpciones`).
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Cuando se agrega, borra o cambia un diagnóstico, actualizar el inventario de este archivo
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
