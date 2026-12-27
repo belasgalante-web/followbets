@@ -3585,7 +3585,8 @@
     .tpa-chip.solo{ padding:6px 14px; }
     .tpa-orden{ align-items:center; margin-top:2px; }
     .tpa-orden .tpa-chip.solo{ padding:4px 11px; font-size:12px; }
-    .tpa-orden-lbl{ flex:none; font-size:11px; font-weight:700; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-right:2px; }
+    .tpa-orden-lbl{ flex:none; font-size:11px; font-weight:700; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-right:2px; min-width:92px; }
+    /* 27/12 (Daniel): Período y Ordenar por con el mismo título, alto y letra; los chips arrancan a la misma altura */
     .tpa-av{ flex:none; border-radius:50%; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:800; }
     .tpa-forma{ display:inline-flex; gap:2px; }
     .tpa-forma i{ width:7px; height:7px; border-radius:2px; display:block; }
@@ -21508,7 +21509,7 @@
       let tips=listaTipsters();
 
       if(tipsterSubtab==='ranking'){
-        html+=`<div class="tpa-chips">${[["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
+        html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Período</span>${[["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
         let clave={"7":"d7","30":"d30"}[tipsterRankPeriodo]||"hist";
         let todos=tips.map(t=>{ let st=tpaStats(t.id); return Object.assign({}, t, st, {m:st.per[clave]}); });
         // 23/12: sin mínimo de picks por ahora (Daniel). Los que no tienen picks resueltos en el
