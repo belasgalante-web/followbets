@@ -7551,6 +7551,13 @@
         p.ganaHome=fx.teams && fx.teams.home ? fx.teams.home.winner : null;
         p.ganaAway=fx.teams && fx.teams.away ? fx.teams.away.winner : null;
         if(fx.league && fx.league.round) p.round=fx.league.round;
+        // Ficha reconstruida (ver reconstruirPartidosFaltantes): se completa con lo que trae la API.
+        if(p._reconstruido && fx.teams && fx.teams.home && fx.teams.away){
+          p.homeId=fx.teams.home.id; p.homeName=fx.teams.home.name; p.homeLogo=fx.teams.home.logo||null;
+          p.awayId=fx.teams.away.id; p.awayName=fx.teams.away.name; p.awayLogo=fx.teams.away.logo||null;
+          if(fx.league){ p.liga=fx.league.name; p.leagueId=fx.league.id; p.season=fx.league.season; }
+          delete p._reconstruido;
+        }
       }
       p.ultimaActualizacion=new Date().toISOString();
       aplicarStatsAMercados(fixtureId);
@@ -7787,7 +7794,25 @@
       }catch(e){}
     }
 
+    // 27/12: una apuesta activa cuyo partido ya no está en partidosSeguidos (se borró por error)
+    // quedaba "Sin datos del partido" / "Por arrancar" para siempre, porque solo se actualizan
+    // los partidos que siguen ahí. Se vuelve a crear una ficha mínima de fútbol y la próxima
+    // actualización le completa equipos, liga, horario, marcador y estadísticas.
+    function reconstruirPartidosFaltantes(){
+      let hubo=false;
+      mercados.forEach(m=>{
+        let fid=m.fixtureId;
+        if(fid===null || fid===undefined || m.categoria==='futuro') return;
+        if(partidosSeguidos[fid]) return;
+        if(!/^\d+$/.test(String(fid))) return; // solo fútbol (ids numéricos de la API)
+        partidosSeguidos[fid]={_deporte:'futbol', fixtureId:fid, status:'NS', kickoffISO:null, elapsed:null, stats:[], _reconstruido:true};
+        hubo=true;
+      });
+      return hubo;
+    }
+
     async function pollTodosLosPartidos(){
+      reconstruirPartidosFaltantes();
       refrescarSeriesClasifica();
       let elegibles=Object.keys(partidosSeguidos).filter(fid=>{
         let p=partidosSeguidos[fid];
@@ -7970,6 +7995,11 @@
         // Ahora que ya se resolvieron, liberamos el seguimiento de los partidos que ya no hagan falta
         let fixturesNecesarios=new Set();
         mercados.forEach(m=>fixturesNecesarios.add(String(m.fixtureId)));
+        // 27/12 (bug Betano x3 United–Forest): las selecciones de una combinada en armado todavía
+        // no están en "mercados" — sin esto, su partido se borraba mientras se armaba y la
+        // combinada quedaba "Sin datos del partido" para siempre.
+        (comboEnArmado||[]).forEach(l=>{ if(l.fixtureId!=null) fixturesNecesarios.add(String(l.fixtureId)); });
+        if(wizard && wizard.partidoElegido && wizard.partidoElegido.fixtureId!=null) fixturesNecesarios.add(String(wizard.partidoElegido.fixtureId));
         historialApuestas.forEach(h=>{
           if(h.resultado!=='pendiente') return;
           if(h.pendienteForma) fixturesNecesarios.add(String(h.pendienteForma.fixtureId));
@@ -19682,6 +19712,7 @@
 
       let legsCalc=mercados.map((m,i)=>{
         let p=partidosSeguidos[m.fixtureId];
+        if(p && p._reconstruido) p=undefined; // todavía sin equipos: se muestra cuando llegue la API
         return {m, i, p, ver:derivarVeredicto(m,p)};
       });
 
@@ -23524,6 +23555,7 @@
         let da=localStorage.getItem('rt_deportes_activos');
         if(da) deportesActivos=new Set(JSON.parse(da));
         if(!BEISBOL_VISIBLE) deportesActivos.delete('beisbol');
+        reconstruirPartidosFaltantes();
         if(Object.keys(partidosSeguidos).length){
           intervaloStats=setInterval(pollTodosLosPartidos, 60000);
           pollTodosLosPartidos();
