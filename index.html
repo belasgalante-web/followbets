@@ -1927,6 +1927,8 @@
       padding:8px 16px; font-size:11px; color:var(--gold); font-weight:700;
       text-transform:uppercase; letter-spacing:0.02em; margin:0 16px 12px; border-radius:6px;
     }
+    .modal-liga-nombre{ display:inline-flex; align-items:center; gap:6px; min-width:0; }
+    .modal-liga-nombre .liga-bandera-icono{ width:15px; height:15px; margin:0; font-size:11px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
     .modal-liga-fecha{ color:var(--text-dim); font-weight:600; font-family:var(--font-display); font-size:10px; text-transform:none; }
     .modal-evento{ padding:0 16px; margin-bottom:10px; }
     .modal-equipos{ font-family:var(--font-display); font-weight:700; font-size:19px; color:var(--text); }
@@ -21325,12 +21327,36 @@
         return null;
       }
       let ev=tipsterEvaluaciones[fid], lg=ev && ev.fixture && ev.fixture.league;
-      return lg ? (lg.flag||lg.logo||null) : null;
+      if(lg) return lg.flag||lg.logo||null;
+      // 27/12 (pedido de Daniel): los picks de partidos que no empezaron no tienen el partido pedido;
+      // la bandera sale de la lista de Games de ese día (la misma que dibuja la barra de la liga).
+      let fx=tpaPartidoDeGames(fid);
+      if(fx) return fx.league.flag||fx.league.logo||null;
+      tpaPedirDiaGames(leg);
+      return null;
+    }
+    let tpaDiasGames={}; // fecha -> lista de partidos de fútbol (fixtures-dia-cache) pedida para las banderas
+    function tpaPartidoDeGames(fid){
+      if(!fid) return null;
+      let listas=[partidosDia.lista, ...Object.values(partidosPorDia).map(d=>d&&d.lista), ...Object.values(tpaDiasGames)];
+      for(let l of listas){ let f=(l||[]).find(x=>x.fixture && x.fixture.id==fid); if(f) return f; }
+      return null;
+    }
+    function tpaPedirDiaGames(leg){
+      if(!leg.fixtureId || !leg.kickoffISO || String(leg.fixtureId).includes("-")) return;
+      let fecha=new Date(leg.kickoffISO).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'});
+      if(tpaDiasGames[fecha]) return;
+      tpaDiasGames[fecha]=[];
+      fetchConReintento(`${FUNCION_FOOTBALL}?action=fixtures-dia-cache&date=${fecha}`)
+        .then(r=>r.json()).then(d=>{ tpaDiasGames[fecha]=d.response||[]; renderTipster(); })
+        .catch(()=>{ delete tpaDiasGames[fecha]; });
+    }
+    function tpaLigaIcono(leg){
+      let f=tpaBanderaLiga(leg);
+      return f?`<img src="${f}" class="tpa-liga-bandera" alt="" onerror="this.remove()">`:`<span class="liga-bandera-icono">${iconoLigaSinBandera(leg.liga||"")}</span>`;
     }
     function tpaLigaHtml(leg){
-      let f=tpaBanderaLiga(leg);
-      let ic=f?`<img src="${f}" class="tpa-liga-bandera" alt="" onerror="this.remove()">`:`<span class="liga-bandera-icono">${iconoLigaSinBandera(leg.liga||"")}</span>`;
-      return `<span class="liga">${ic}<span>${leg.liga||""}</span></span>`;
+      return `<span class="liga">${tpaLigaIcono(leg)}<span>${leg.liga||""}</span></span>`;
     }
     // Evento y pronóstico en una sola línea cada uno: si el texto no entra, se achica la letra
     // de a medio punto hasta un mínimo; si igual no entra, se corta con "…".
@@ -21488,7 +21514,7 @@
       return `
         <div class="modal-drag"></div>
         <div class="modal-header"><div></div><button class="modal-cerrar" onclick="cerrarDetallePick()">✕</button></div>
-        <div class="modal-liga-barra"><span>🏆 ${esCombo?"Combinada":(leg0.liga||"")}</span><span class="modal-liga-fecha">${esCombo?`${pk.legs.length} selecciones`:`${fechaTxt} · ${horaTxt}`}</span></div>
+        <div class="modal-liga-barra"><span class="modal-liga-nombre">${esCombo?"🏆 Combinada":`${tpaLigaIcono(leg0)}${leg0.liga||""}`}</span><span class="modal-liga-fecha">${esCombo?`${pk.legs.length} selecciones`:`${fechaTxt} · ${horaTxt}`}</span></div>
         <div class="modal-evento">
           ${esCombo
             ? `<div class="pick-combo-legs" style="margin-top:0;">${pk.legs.map(l=>`<div class="pick-combo-leg"><span>${textoAlcanceLeg(l, l.homeName, l.awayName)}</span><span>${textoPronosticoLeg(l)}</span></div>`).join("")}</div>`
