@@ -3822,6 +3822,12 @@
     .reg-riel-grupo.g-stats, .reg-riel-btn.g-stats{ --g:#3FDDAA; }
     .reg-riel-grupo.g-otros, .reg-riel-btn.g-otros{ --g:#F5BE3E; }
     .reg-riel-grupo.g-jugador, .reg-riel-btn.g-jugador{ --g:#C49BFF; }
+    .modo-ap-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:4px 0 8px; }
+    .modo-ap-btn{ min-height:150px; border-radius:18px; background:var(--bg-elev2); border:1.5px solid #2E4566; color:var(--text); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; font-family:var(--font-display); font-size:20px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .modo-ap-btn:active{ background:var(--bg-elev3); border-color:var(--menta); }
+    .modo-ap-ic{ width:56px; height:56px; border-radius:16px; display:flex; align-items:center; justify-content:center; }
+    .modo-ap-ic.simple{ background:var(--menta-soft); color:var(--menta-ink); }
+    .modo-ap-ic.combinada{ background:var(--gold-soft); color:var(--gold); }
     .reg-riel-btn{ color:#DCE4EE; }
     .reg-riel-btn .ic{ color:var(--g, var(--text-dim)); }
     .reg-riel-btn.activo .ic{ color:var(--navy); }
@@ -5347,6 +5353,9 @@
     function elegirTipoWizard(tipo,label){ wizard.tipo=tipo; wizard.tipoLabel=label; wizard.paso=5; renderWizard(); }
     function volverWizard(){ if(typeof wizard.paso==='number' && wizard.paso>1){ wizard.paso--; wizard.error=""; renderWizard(); } }
 
+    // 28/12 (Daniel, opción A): Simple o Combinada como dos tarjetas grandes lado a lado, sin textos ni datos del partido.
+    const MODO_AP_ICONO_SIMPLE=`<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/></svg>`;
+    const MODO_AP_ICONO_COMBINADA=`<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h11a2 2 0 0 1 2 2v9"/><path d="M3 9a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1.5a2 2 0 0 0 0 4V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3.5a2 2 0 0 0 0-4z"/></svg>`;
     function elegirModoApuesta(modo){
       wizard.modo=modo;
       wizard.paso="form";
@@ -6591,8 +6600,10 @@
       } else if(wizard.paso==="preguntar"){
         html+=`
           <h2>Agregar apuesta</h2>
-          <button class="resultado-equipo" onclick="elegirModoApuesta('simple')">Simple</button>
-          <button class="resultado-equipo" onclick="elegirModoApuesta('combinada')">Combinada</button>
+          <div class="modo-ap-grid">
+            <button type="button" class="modo-ap-btn" onclick="elegirModoApuesta('simple')"><span class="modo-ap-ic simple">${MODO_AP_ICONO_SIMPLE}</span><span>Simple</span></button>
+            <button type="button" class="modo-ap-btn" onclick="elegirModoApuesta('combinada')"><span class="modo-ap-ic combinada">${MODO_AP_ICONO_COMBINADA}</span><span>Combinada</span></button>
+          </div>
           <div class="modal-botones">
             <button class="modal-cancelar" onclick="cerrarWizard()">Cancelar</button>
           </div>
