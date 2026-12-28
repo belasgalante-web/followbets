@@ -16862,7 +16862,7 @@
     }
     function plFuenteNFL(merc){
       let partidos=(equipoDatos.rosterPartidos||[]).map(p=>({id:String(p.gameId), local:!!p.esLocal, fecha:p.fecha, liga:null,
-        logo:logoNfl(p.oponenteId), onclick:`abrirDesdeEquipo('americano-${p.gameId}')`}));
+        logo:p.oponenteLogo||logoNfl(p.oponenteId), onclick:`abrirDesdeEquipo('americano-${p.gameId}')`}));
       let jugadores=(equipoDatos.rosterJugadores||[]).map(j=>{
         let pp={}; (j.porPartido||[]).forEach(x=>{ pp[String(x.gameId)]={v:Number(x.v && x.v[merc.id])||0, sup:false}; });
         return {id:String(j.playerId), nombre:j.nombre, porPartido:pp, ficha:`abrirPantallaJugadorAmericano('${j.playerId}')`};
@@ -17251,7 +17251,8 @@
       document.getElementById("equipoContenido").innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
       try{
         let idApi=String(equipoActual.id).replace('americano-','');
-        let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-roster&team=${idApi}&_=${Date.now()}`,{cache:"no-store"});
+        let esNcaa=String(equipoActual.ligaId)==='2';
+        let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-roster&team=${idApi}${esNcaa?'&liga=2':''}&_=${Date.now()}`,{cache:"no-store"});
         let d=await r.json();
         equipoDatos.rosterJugadores=d.jugadores||[];
         equipoDatos.rosterPartidos=d.partidosEquipo||[];
