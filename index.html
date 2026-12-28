@@ -5396,12 +5396,32 @@
     // Fútbol americano: roster de temporada (nfl-roster, misma fuente que el Roster de la
     // ficha de equipo) filtrado a QB/RB/WR/TE — pedido explícito del usuario, el resto de
     // posiciones no tiene mercados de jugador ofrecidos.
-    async function obtenerJugadoresAmericanoWizard(teamId){
+    // 28/12 (Daniel): nfl-roster solo lee la base de NFL, así que en NCAA el registro decía "No encontramos
+    // jugadores". En NCAA se usan los jugadores principales de cada equipo que arma la pestaña Jugadores
+    // (americano-jugadores&liga=2, base ncaa-historico); sus ids son los mismos del detalle del partido.
+    function esNcaaAmericano(p){
+      if(!p) return false;
+      if(String(p.leagueId==null?'':p.leagueId).replace('americano-','')==='2') return true;
+      return /ncaa|college/i.test(String(p.liga||''));
+    }
+    async function jugadoresNcaaWizard(teamId, p){
+      let id=x=>String(x).replace('americano-','');
+      let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=americano-jugadores&liga=2&home=${id(p.homeId)}&away=${id(p.awayId)}&_=${Date.now()}`, {cache:"no-store"});
+      let data=await resp.json();
+      let lado=id(teamId)===id(p.awayId) ? data.away : data.home;
+      let jugadores=((lado&&lado.jugadores)||[]).filter(j=>j.pos && POSICIONES_JUGADOR_WIZARD_AMERICANO.includes(String(j.pos).toUpperCase()));
+      return ordenarJugadoresPorApellido(jugadores.map(j=>({id:j.id, nombreCompleto:j.nombre, foto:j.foto||null, posicion:j.pos})));
+    }
+    async function obtenerJugadoresAmericanoWizard(teamId, p){
+      if(p && esNcaaAmericano(p)) return jugadoresNcaaWizard(teamId, p);
       let idApi=String(teamId).replace('americano-','');
       let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-roster&team=${idApi}&_=${Date.now()}`, {cache:"no-store"});
       let data=await resp.json();
       let jugadores=(data.jugadores||[]).filter(j=>j.posicion && POSICIONES_JUGADOR_WIZARD_AMERICANO.includes(j.posicion.toUpperCase()));
-      return ordenarJugadoresPorApellido(jugadores.map(j=>({id:j.playerId, nombreCompleto:j.nombre, foto:j.imagen||null, posicion:j.posicion})));
+      let lista=ordenarJugadoresPorApellido(jugadores.map(j=>({id:j.playerId, nombreCompleto:j.nombre, foto:j.imagen||null, posicion:j.posicion})));
+      // Sin datos de liga en el partido y sin plantel de NFL: se prueba con la base de NCAA.
+      if(!lista.length && p && p.leagueId==null){ try{ return await jugadoresNcaaWizard(teamId, p); }catch(e){} }
+      return lista;
     }
 
     // NBA: los que jugaron alguno de los últimos partidos del equipo (mismo plantel de la ficha).
@@ -5421,7 +5441,7 @@
       if(!wizard._jugadoresCache) wizard._jugadoresCache={};
       if(wizard._jugadoresCache[teamId]) return; // ya cargado, cargando, o con error — no repetir
       wizard._jugadoresCache[teamId]={cargando:true, jugadores:[], error:""};
-      let promesa = p._deporte==='basquet' ? obtenerJugadoresBasquetWizard(teamId) : p._deporte==='americano' ? obtenerJugadoresAmericanoWizard(teamId) : obtenerJugadoresFutbolWizard(teamId);
+      let promesa = p._deporte==='basquet' ? obtenerJugadoresBasquetWizard(teamId) : p._deporte==='americano' ? obtenerJugadoresAmericanoWizard(teamId, p) : obtenerJugadoresFutbolWizard(teamId);
       promesa.then(jugadores=>{
         wizard._jugadoresCache[teamId]={cargando:false, jugadores, error: jugadores.length?"":"No encontramos jugadores para este equipo."};
         if(wizard.categoria==='jugador') renderCamposDinamicos();
