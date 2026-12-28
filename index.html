@@ -3814,6 +3814,20 @@
     .reg-grilla button{ height:34px !important; }
     .reg-jug{ padding:7px 10px 7px 7px; }
     .reg-jug-foto{ width:32px; height:32px; }
+    /* 28/12 (Daniel, opción C): grupos del riel marcados y textos más claros */
+    .reg-riel-grupo{ display:flex; flex-direction:column; gap:4px; font-size:9.5px; letter-spacing:0.01em; color:var(--text); margin:6px 0 3px; }
+    .reg-riel-grupo:not(:first-child){ border-top:1px solid #2A3C58; padding-top:12px; margin-top:8px; }
+    .reg-riel-grupo i{ display:block; height:3px; border-radius:3px; background:var(--g, var(--text-faint)); }
+    .reg-riel-grupo.g-partido, .reg-riel-btn.g-partido{ --g:#6FA8FF; }
+    .reg-riel-grupo.g-stats, .reg-riel-btn.g-stats{ --g:#3FDDAA; }
+    .reg-riel-grupo.g-otros, .reg-riel-btn.g-otros{ --g:#F5BE3E; }
+    .reg-riel-btn{ color:#DCE4EE; }
+    .reg-riel-btn .ic{ color:var(--g, var(--text-dim)); }
+    .reg-riel-btn.activo .ic{ color:var(--navy); }
+    .reg-seg button, .reg-tiles button, .reg-sel .seleccion-btn, .reg-lista .seleccion-btn, .reg-seg-sel .seleccion-btn{ color:#DCE4EE; }
+    .reg-seg button.activo, .reg-tiles button.activo, .reg-sel .seleccion-btn.active, .reg-lista .seleccion-btn.active, .reg-seg-sel .seleccion-btn.active{ color:var(--navy); }
+    .modal:has(.reg2col) label{ color:#E3E9F1; }
+    .modal:has(.reg2col) label .opcional-tag{ color:var(--text-dim); }
     /* Games */
     .fp-fav-estrella{ color:#3A4B66; }
     .fp-accion-mas:hover{ background:rgba(0,212,154,0.24); }
@@ -5518,8 +5532,10 @@
       let p=wizard && wizard.partidoElegido;
       if(!riel || !p) return;
       let grupos=regItemsRiel(p);
-      riel.innerHTML=grupos.map(([g,items])=>`<div class="reg-riel-grupo">${g}</div>`+items.map(it=>
-        `<button type="button" class="reg-riel-btn${regItemActivo(it)?' activo':''}" onclick="regElegirMercado('${it.cat}','${it.m||''}')"><span class="ic">${regIcono(it.ic)}</span><span>${it.t}</span></button>`).join("")).join("");
+      // 28/12 (Daniel, opción C): cada grupo arranca con línea, título blanco y barrita de color; el ícono lleva el color del grupo.
+      let claveGrupo=g=>({PARTIDO:'partido','ESTADÍSTICAS':'stats',GAMES:'stats',OTROS:'otros'}[g]||'otros');
+      riel.innerHTML=grupos.map(([g,items])=>`<div class="reg-riel-grupo g-${claveGrupo(g)}"><span>${g}</span><i></i></div>`+items.map(it=>
+        `<button type="button" class="reg-riel-btn g-${claveGrupo(g)}${regItemActivo(it)?' activo':''}" onclick="regElegirMercado('${it.cat}','${it.m||''}')"><span class="ic">${regIcono(it.ic)}</span><span>${it.t}</span></button>`).join("")).join("");
       let act=riel.querySelector('.reg-riel-btn.activo');
       if(act && act.scrollIntoView && !riel.dataset.listo){ riel.dataset.listo="1"; let top=act.offsetTop-riel.offsetTop-60; if(top>0) riel.scrollTop=top; }
     }
