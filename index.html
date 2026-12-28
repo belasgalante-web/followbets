@@ -4069,14 +4069,18 @@
     .ln-acierto div{ font-family:var(--font-display); font-size:28px; font-weight:800; line-height:1; }
     .ln-acierto div span{ font-size:18px; color:var(--text-faint); }
     .ln-acierto small{ display:block; margin-top:4px; font-size:12px; color:var(--text-dim); }
-    .ln-grafico{ position:relative; margin-right:44px; padding-top:20px; }
+    /* 28/12 (Daniel): el gráfico ocupa todo el ancho (antes dejaba 44 px a la derecha para la etiqueta de la línea y
+       las filas de escudos que no respetaban ese margen quedaban corridas). La etiqueta va centrada sobre la línea. */
+    .ln-grafico{ position:relative; padding-top:20px; }
     .ln-barras{ display:flex; align-items:flex-end; gap:4px; position:relative; z-index:1; }
     .ln-barra{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end; height:100%; cursor:pointer; }
     .ln-barra b{ align-self:center; text-align:center; font-size:11px; font-weight:800; margin-bottom:3px; padding:0 3px; border-radius:4px; background:var(--bg-elev1); position:relative; z-index:2; }
     .ln-barra i{ display:block; }
-    .ln-linea{ position:absolute; left:0; right:-44px; border-top:2px dashed var(--gold); z-index:0; margin-top:20px; }
-    .ln-linea span{ position:absolute; right:0; top:-11px; background:var(--gold); color:#2A1C00; font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:6px; }
-    .ln-eje{ display:flex; gap:4px; margin:7px 44px 0 0; }
+    .ln-linea{ position:absolute; left:0; right:0; border-top:2px dashed var(--gold); z-index:0; margin-top:20px; }
+    .ln-linea-tag{ position:absolute; left:50%; transform:translate(-50%,-50%); margin-top:21px; z-index:3; pointer-events:none;
+      background:var(--gold); color:#2A1C00; font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px;
+      box-shadow:0 0 0 3px var(--bg-elev1), 0 2px 6px rgba(0,0,0,.35); white-space:nowrap; }
+    .ln-eje{ display:flex; gap:4px; margin:7px 0 0; }
     .ln-eje span{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; }
     .ln-eje u{ writing-mode:vertical-rl; transform:rotate(180deg); max-height:82px; margin:3px 0 1px; text-align:right; text-decoration:none; font-size:11px; line-height:1.1; font-weight:600; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* tenis: apellido del rival, en vertical */
     .ln-eje u + small{ margin-top:auto; }
@@ -10963,6 +10967,28 @@
     function lnFechaCorta(d){ let x=new Date(d); return `${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}`; }
 
     // Gráfico de barras compartido (Líneas y H2H). items: [{valor, partes:[{v,color}]?, logo, fecha, marca?}]
+    // 28/12: la etiqueta de la línea va lo más al centro posible, pero en una columna donde no tape el número de
+    // ninguna barra (con 12 barras o menos cada una lleva su valor arriba). Ancho de la etiqueta ≈ 46 px.
+    function lnPosEtiqueta(items, linea, maxV, alto, pocos, yLinea){
+      let n=items.length; if(!n) return 50;
+      if(!pocos) return 50;
+      let anchoCol=330/n, medio=Math.ceil(23/anchoCol)-0.5;
+      let choca=k=>{
+        for(let j=Math.max(0,Math.ceil(k-medio)); j<=Math.min(n-1,Math.floor(k+medio)); j++){
+          let topBarra=alto-Math.max(3,(items[j].valor/maxV)*alto);
+          // número de la barra: de topBarra-17 a topBarra; etiqueta: yLinea±11
+          if(topBarra-17 < yLinea+11 && topBarra > yLinea-11) return true;
+        }
+        return false;
+      };
+      let centro=(n-1)/2, cand=[];
+      for(let k=0;k<n;k++) cand.push(k);
+      // también los puntos entre dos barras
+      for(let k=0;k<n-1;k++) cand.push(k+0.5);
+      cand.sort((x,y)=>Math.abs(x-centro)-Math.abs(y-centro));
+      let k=cand.find(c=>!choca(c)); if(k===undefined) k=centro;
+      return ((k+0.5)/n*100).toFixed(2);
+    }
     function lnBarrasHtml(items, linea, opciones){
       opciones=opciones||{};
       let maxV=Math.max(...items.map(i=>i.valor), linea, 1)*1.12;
@@ -10982,7 +11008,8 @@
       }).join("");
       let eje=items.map(i=>`<span>${i.logo?`<img src="${i.logo}" alt="" class="ln-eje-escudo${i.marca?" "+i.marca:""}">`:`<em></em>`}${i.nombre?`<u>${i.nombre}</u>`:""}${pocos?`<small>${i.fecha}</small>`:""}</span>`).join("");
       return `<div class="ln-grafico">
-        <div class="ln-linea" style="top:${yLinea.toFixed(1)}px;"><span>+${lnFmt(linea)}</span></div>
+        <div class="ln-linea" style="top:${yLinea.toFixed(1)}px;"></div>
+        <div class="ln-linea-tag" style="top:${yLinea.toFixed(1)}px;left:${lnPosEtiqueta(items, linea, maxV, alto, pocos, yLinea)}%;">+${lnFmt(linea)}</div>
         <div class="ln-barras" style="height:${alto}px;">${barras}</div>
       </div>
       <div class="ln-eje">${eje}</div>`;
