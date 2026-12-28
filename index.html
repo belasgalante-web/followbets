@@ -5396,12 +5396,32 @@
     // Fútbol americano: roster de temporada (nfl-roster, misma fuente que el Roster de la
     // ficha de equipo) filtrado a QB/RB/WR/TE — pedido explícito del usuario, el resto de
     // posiciones no tiene mercados de jugador ofrecidos.
-    async function obtenerJugadoresAmericanoWizard(teamId){
+    // 28/12 (Daniel): nfl-roster solo lee la base de NFL, así que en NCAA el registro decía "No encontramos
+    // jugadores". En NCAA se usan los jugadores principales de cada equipo que arma la pestaña Jugadores
+    // (americano-jugadores&liga=2, base ncaa-historico); sus ids son los mismos del detalle del partido.
+    function esNcaaAmericano(p){
+      if(!p) return false;
+      if(String(p.leagueId==null?'':p.leagueId).replace('americano-','')==='2') return true;
+      return /ncaa|college/i.test(String(p.liga||''));
+    }
+    async function jugadoresNcaaWizard(teamId, p){
+      let id=x=>String(x).replace('americano-','');
+      let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=americano-jugadores&liga=2&home=${id(p.homeId)}&away=${id(p.awayId)}&_=${Date.now()}`, {cache:"no-store"});
+      let data=await resp.json();
+      let lado=id(teamId)===id(p.awayId) ? data.away : data.home;
+      let jugadores=((lado&&lado.jugadores)||[]).filter(j=>j.pos && POSICIONES_JUGADOR_WIZARD_AMERICANO.includes(String(j.pos).toUpperCase()));
+      return ordenarJugadoresPorApellido(jugadores.map(j=>({id:j.id, nombreCompleto:j.nombre, foto:j.foto||null, posicion:j.pos})));
+    }
+    async function obtenerJugadoresAmericanoWizard(teamId, p){
+      if(p && esNcaaAmericano(p)) return jugadoresNcaaWizard(teamId, p);
       let idApi=String(teamId).replace('americano-','');
       let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-roster&team=${idApi}&_=${Date.now()}`, {cache:"no-store"});
       let data=await resp.json();
       let jugadores=(data.jugadores||[]).filter(j=>j.posicion && POSICIONES_JUGADOR_WIZARD_AMERICANO.includes(j.posicion.toUpperCase()));
-      return ordenarJugadoresPorApellido(jugadores.map(j=>({id:j.playerId, nombreCompleto:j.nombre, foto:j.imagen||null, posicion:j.posicion})));
+      let lista=ordenarJugadoresPorApellido(jugadores.map(j=>({id:j.playerId, nombreCompleto:j.nombre, foto:j.imagen||null, posicion:j.posicion})));
+      // Sin datos de liga en el partido y sin plantel de NFL: se prueba con la base de NCAA.
+      if(!lista.length && p && p.leagueId==null){ try{ return await jugadoresNcaaWizard(teamId, p); }catch(e){} }
+      return lista;
     }
 
     // NBA: los que jugaron alguno de los últimos partidos del equipo (mismo plantel de la ficha).
@@ -5421,7 +5441,7 @@
       if(!wizard._jugadoresCache) wizard._jugadoresCache={};
       if(wizard._jugadoresCache[teamId]) return; // ya cargado, cargando, o con error — no repetir
       wizard._jugadoresCache[teamId]={cargando:true, jugadores:[], error:""};
-      let promesa = p._deporte==='basquet' ? obtenerJugadoresBasquetWizard(teamId) : p._deporte==='americano' ? obtenerJugadoresAmericanoWizard(teamId) : obtenerJugadoresFutbolWizard(teamId);
+      let promesa = p._deporte==='basquet' ? obtenerJugadoresBasquetWizard(teamId) : p._deporte==='americano' ? obtenerJugadoresAmericanoWizard(teamId, p) : obtenerJugadoresFutbolWizard(teamId);
       promesa.then(jugadores=>{
         wizard._jugadoresCache[teamId]={cargando:false, jugadores, error: jugadores.length?"":"No encontramos jugadores para este equipo."};
         if(wizard.categoria==='jugador') renderCamposDinamicos();
@@ -5508,6 +5528,10 @@
       atajada:'<path d="M8 21v-3.500L5 13a1.600 1.600 0 0 1 2.600-1.800L9 13V5.500a1.500 1.500 0 0 1 3 0V11V4a1.500 1.500 0 0 1 3 0v7V6a1.500 1.500 0 0 1 3 0v8.500c0 3-1.500 5-3.500 6.500V21"/>',
       robo:'<circle cx="9" cy="13" r="5.500"/><path d="M13.500 5.500c3.800.6 6.300 3.600 6.500 7.500"/><polyline points="17.300 11.800 20 13.500 21.700 10.800"/>',
       tapa:'<line x1="4" y1="4" x2="20" y2="4"/><line x1="12" y1="4" x2="12" y2="8"/><circle cx="12" cy="14.500" r="5"/>',
+      suma:'<circle cx="12" cy="12" r="8.500"/><line x1="12" y1="7.500" x2="12" y2="16.500"/><line x1="7.500" y1="12" x2="16.500" y2="12"/>',
+      pase:'<path d="M4 18c3-8 9-12 16-12"/><polyline points="15.500 4.500 20 6 18.500 10.500"/>',
+      carrera:'<circle cx="14" cy="5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 4h3"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="2" y1="16" x2="6" y2="16"/>',
+      recepcion:'<ellipse cx="12" cy="8" rx="5" ry="3.200" transform="rotate(-30 12 8)"/><path d="M4 14c2 3 4.500 5 8 5s6-2 8-5"/>',
       perdida:'<circle cx="10" cy="10" r="5.500"/><line x1="15.500" y1="15.500" x2="20.500" y2="20.500"/><line x1="20.500" y1="15.500" x2="15.500" y2="20.500"/>'
     };
     function regIcono(k){ return REG_SVG(REG_ICONOS[k]||REG_ICONOS.mas); }
@@ -5519,6 +5543,22 @@
         else c=nombreCorto(n,id);
       }catch(e){}
       return c;
+    }
+    // 28/12 (Daniel): JUGADOR es un título y debajo van, uno por uno, los mercados de jugador del deporte (sin "Más").
+    const REG_ICONO_JUG={"Goals":"goles","Assists":"asistencia","Total Shots":"remates","Shots on Goal":"alArco","Cards":"tarjetas","Fouls":"faltas","Fouls Drawn":"faltas","Goalkeeper Saves":"atajada",
+      "nba_pts":"basquet","nba_reb":"rebote","nba_ast":"asistencia","nba_t3":"triple","nba_pra":"suma","nba_pa":"suma","nba_ra":"suma","nba_pr":"suma","nba_rob":"robo","nba_tap":"tapa",
+      "TD Anotados":"puntos","Total Yards":"cancha","Passing Yards":"pase","Rushing Yards":"carrera","Receiving Yards":"recepcion","Receptions":"recepcion","Passing Attempts":"pase","Rushing Attempts":"carrera"};
+    const REG_ETIQ_JUG={"Fouls":"Faltas cometidas","Fouls Drawn":"Faltas recibidas","Passing Attempts":"Intentos de pase","Rushing Attempts":"Intentos de carrera"};
+    function regTiposJugador(p){
+      return p && p._deporte==='basquet' ? STAT_TYPES_WIZARD_JUGADOR_BASQUET : p && p._deporte==='americano' ? STAT_TYPES_WIZARD_JUGADOR_AMERICANO : STAT_TYPES_WIZARD_JUGADOR_FUTBOL;
+    }
+    function regItemsJugador(p){
+      return regTiposJugador(p).map(st=>({cat:"jugador", m:st.tipo, ic:REG_ICONO_JUG[st.tipo]||"jugador", t:REG_ETIQ_JUG[st.tipo]||REG_ETIQ_STAT[st.tipo]||st.label}));
+    }
+    // Mercado de jugador elegido (si el guardado no es de este deporte, el primero de la lista).
+    function regMercadoJugadorActual(p){
+      let tipos=regTiposJugador(p).map(st=>st.tipo);
+      return tipos.includes(wizard.mercadoJugador) ? wizard.mercadoJugador : tipos[0];
     }
     function regItemsRiel(p){
       if(esTenisId(p.homeId)) return [
@@ -5532,12 +5572,12 @@
       if(p._deporte==='basquet') return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
         ["ESTADÍSTICAS",REG_STATS_RIEL_NBA.map(([m,ic,t])=>({cat:"linea",m,ic,t}))],
-        ["JUGADOR",esOtraLigaId(p.homeId)?[]:[{cat:"jugador",ic:"jugador",t:"Jugador"}]]
+        ["JUGADOR",esOtraLigaId(p.homeId)?[]:regItemsJugador(p)]
       ].filter(g=>g[1].length);
       if(p._deporte==='americano') return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
         ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"puntos",t:"Puntos"}]],
-        ["JUGADOR",[{cat:"jugador",ic:"jugador",t:"Jugador"}]]
+        ["JUGADOR",regItemsJugador(p)]
       ];
       // 28/12 (Daniel): Jugador va en un grupo propio, ya no dentro de Otros.
       let otros=[{cat:"ambos_equipos",ic:"ambos",t:"Ambos"},{cat:"comparacion",ic:"compara",t:"Compará"}];
@@ -5545,13 +5585,14 @@
       return [
         ["PARTIDO",[{cat:"resultado",ic:"resultado",t:"Resultado"},{cat:"doble_oportunidad",ic:"doble",t:"Doble op."},{cat:"sin_empate",ic:"sinEmpate",t:"Sin empate"},{cat:"handicap",ic:"handicap",t:"Hándicap"},{cat:"handicap_asiatico",ic:"asiatico",t:"Asiático"},{cat:"gana_algun_tiempo",ic:"tiempo",t:"Gana un tiempo"}]],
         ["ESTADÍSTICAS",REG_STATS_RIEL.map(([m,ic,t])=>({cat:"linea",m,ic,t}))],
-        ["JUGADOR",[{cat:"jugador",ic:"jugador",t:"Jugador"}]],
+        ["JUGADOR",regItemsJugador(p)],
         ["OTROS",otros]
       ];
     }
     function regItemActivo(it){
       let pp=wizard.partidoElegido||{};
       if(it.cat!==(wizard.categoria||(esPorCuartos(pp)?'sin_empate':'resultado'))) return false;
+      if(it.cat==='jugador') return !it.m || regMercadoJugadorActual(pp)===it.m;
       if(it.cat!=='linea') return true;
       let m=wizard.mercadoLinea||'Goals';
       return it.m==='mas' ? regStatsMas(pp).includes(m) : it.m===m;
@@ -5576,12 +5617,26 @@
         if(m==='mas') m=mas.includes(wizard.mercadoLinea)?wizard.mercadoLinea:mas[0];
         wizard.mercadoLinea=m;
       }
+      if(cat==='jugador' && m){
+        wizard.mercadoJugador=m;
+        // Ya en Jugador: solo cambia el mercado; el equipo y el jugador elegidos se mantienen.
+        let mer=document.getElementById("selectMercado");
+        if(wizard.categoria==='jugador' && mer){
+          mer.value=m;
+          mer.dispatchEvent(new Event("change"));
+          let tit=document.getElementById("regTitulo");
+          if(tit) tit.textContent=regTituloActual(wizard.partidoElegido);
+          wizardChipsCategoria();
+          return;
+        }
+      }
       cambiarCategoriaForm(cat);
       wizardChipsCategoria();
     }
     function regTituloActual(p){
       for(let [,items] of regItemsRiel(p)) for(let it of items) if(regItemActivo(it)){
         if(it.cat==='linea') return it.m==='mas' ? 'Más estadísticas' : it.t;
+        if(it.cat==='jugador' && it.m) return `Jugador · ${it.t}`;
         return {resultado:'Resultado (1X2)',doble_oportunidad:'Doble oportunidad',sin_empate:(esPorCuartos(p)?'Ganador':'Apuesta sin empate'),handicap:'Hándicap',handicap_asiatico:'Hándicap asiático',gana_algun_tiempo:'Gana algún tiempo',ambos_equipos:'Ambos equipos',comparacion:'¿Quién hace más?',jugador:'Jugadores',clasifica:'Campeón / Clasifica'}[it.cat]||it.t;
       }
       return '';
@@ -5765,9 +5820,11 @@
         regJugadorTarjeta();
         let mer=document.getElementById("selectMercado");
         if(mer){
-          regPonerEtiqueta(mer,'Estadística');
-          if(wizard.mercadoJugador && [...mer.options].some(o=>o.value===wizard.mercadoJugador)) mer.value=wizard.mercadoJugador;
-          regSelectABotones(mer,"reg-chips reg-grilla",o=>/^(Carreras|Games)$/.test(o.textContent)?o.textContent:REG_ETIQ_STAT[o.value]||o.textContent);
+          // 28/12: el mercado se elige en la barra (grupo JUGADOR); el selector queda oculto y sigue mandando.
+          let mj=regMercadoJugadorActual(p);
+          if([...mer.options].some(o=>o.value===mj)) mer.value=mj;
+          wizard.mercadoJugador=mer.value;
+          mer.closest('.campo-mini').classList.add('reg-oculto');
           mer.addEventListener("change",()=>{ wizard.mercadoJugador=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,null,mer.value,true); });
           regPrepararLinea(p,null,mer.value,true);
         }
