@@ -20677,17 +20677,17 @@
     // cada 2 minutos mientras hay partidos en juego) y la app solo los lee de picks-datos: todos los usuarios
     // ven lo mismo y nadie consulta la API por su cuenta. Solo se piden los partidos ya empezados.
     async function evaluarTodosLosPicks(){
-      let ahora=Date.now(), claves=new Set(), fechasAm={};
+      let ahora=Date.now(), claves=new Set(), fechasAm={}, mitades=new Set();
       tipsterPicks.forEach(pk=>(pk.legs||[pk]).forEach(l=>{
         if(!l || !l.fixtureId || l.categoria==='manual' || l.categoria==='futuro' || !(new Date(l.kickoffISO).getTime()<=ahora)) return;
         if(esBasquetId(l.fixtureId)) claves.add(`nba:${l.fixtureId}`);
         else if(l.deporte==="americano"){ claves.add(`am:${l.fixtureId}`); fechasAm[String(l.fixtureId)]=new Date(l.kickoffISO).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}); }
-        else claves.add(`fut:${l.fixtureId}`);
+        else { claves.add(`fut:${l.fixtureId}`); if(usaStatsPorTiempo(l)) mitades.add(String(l.fixtureId)); }
       }));
       let datos={};
       if(claves.size){
         try{
-          let r=await fetchConReintento(FUNCION_PICKS_DATOS,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({claves:[...claves], fechasAm})});
+          let r=await fetchConReintento(FUNCION_PICKS_DATOS,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({claves:[...claves], fechasAm, mitades:[...mitades]})});
           datos=(await r.json()).datos||{};
         }catch(e){ return; /* se deja lo que había: se reintenta en la próxima vuelta */ }
       }
@@ -20712,6 +20712,14 @@
                             // sigue igual: no es parte de lo que se tocó en esta sesión.
         golesHome: fx.goals?fx.goals.home:null,
         golesAway: fx.goals?fx.goals.away:null,
+        // 28/12 (Daniel): picks de 1er y 2do tiempo. Marcador del entretiempo y de los 90' y estadísticas por
+        // tiempo (las guarda picks-datos), igual que en Bets (aplicarResultadoAFixture).
+        golesHomeHT: fx.score && fx.score.halftime ? fx.score.halftime.home : null,
+        golesAwayHT: fx.score && fx.score.halftime ? fx.score.halftime.away : null,
+        golesHomeFT90: fx.score && fx.score.fulltime ? fx.score.fulltime.home : null,
+        golesAwayFT90: fx.score && fx.score.fulltime ? fx.score.fulltime.away : null,
+        stats1h: resultado.statistics1h && resultado.statistics1h.length ? resultado.statistics1h : null,
+        stats2h: resultado.statistics2h && resultado.statistics2h.length ? resultado.statistics2h : null,
         homeId: fx.teams.home.id,
         awayId: fx.teams.away.id
       };

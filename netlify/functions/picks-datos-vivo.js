@@ -5,7 +5,7 @@
 // mirar como mucho una vez por hora; uno terminado se sigue pidiendo 10 minutos más (datos del final
 // que la API publica tarde) y después no se vuelve a pedir.
 const { connectLambda } = require("@netlify/blobs");
-const { store, pedirClaves, guardar, claveLeg, fechaBA, cerrado } = require("./lib/picks-datos-comun");
+const { store, pedirClaves, guardar, claveLeg, fechaBA, cerrado, legNecesitaMitad } = require("./lib/picks-datos-comun");
 
 exports.handler = async function (event) {
   try { connectLambda(event); } catch (e) {}
@@ -13,20 +13,23 @@ exports.handler = async function (event) {
   const r = await fetch(`${process.env.URL || "https://followbets.netlify.app"}/.netlify/functions/picks?action=list`);
   const picks = (await r.json()).picks || [];
   const indice = (await st.get("indice", { type: "json" }).catch(() => null)) || {};
-  const ahora = Date.now(), falta = new Set(), fechasAm = {};
+  const ahora = Date.now(), falta = new Set(), fechasAm = {}, mitades = new Set();
   picks.forEach(pk => {
     if (pk.resultadoManual) return;
     (pk.legs || []).forEach(l => {
       const k = claveLeg(l), ko = Date.parse(l.kickoffISO);
       if (!k || !(ko <= ahora)) return;
       const x = indice[k];
-      if (cerrado(x, ahora)) return;
+      const mitad = legNecesitaMitad(l);
+      if (mitad) mitades.add(String(l.fixtureId));
+      // 28/12: un partido ya cerrado que se guardó sin estadísticas por tiempo se pide una vez más con ellas.
+      if (cerrado(x, ahora) && !(mitad && !x.mit)) return;
       if (x && ko < ahora - 8 * 3600000 && ahora - x.t < 3600000) return;
       falta.add(k);
       if (k.startsWith("am:")) fechasAm[String(l.fixtureId)] = fechaBA(l.kickoffISO);
     });
   });
   if (!falta.size) return { statusCode: 200, body: "nada en juego" };
-  await guardar(st, await pedirClaves([...falta], fechasAm));
+  await guardar(st, await pedirClaves([...falta], fechasAm, [...mitades]));
   return { statusCode: 200, body: `actualizados ${falta.size}` };
 };
