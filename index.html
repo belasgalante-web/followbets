@@ -21574,7 +21574,9 @@
       let k=perfilTipsterPeriodo, clave={"7":"d7","30":"d30"}[k]||"hist";
       let m=st.per[clave], lista=st.listas[clave];
       let desdeT={"7":Date.now()-7*86400000,"30":Date.now()-30*86400000}[k]||0;
-      let anul=fin.filter(x=>x.cumple===null && tpaKickUltimo(x.pk)>=desdeT).length;
+      // 28/12: "anulada" es solo la marcada así a mano; un pick terminado sin resultado (mercado que se marca a mano y
+      // todavía no se marcó, o sin datos de la API) no cuenta acá.
+      let anul=fin.filter(x=>x.cumple===null && x.pk.resultadoManual==='anulada' && tpaKickUltimo(x.pk)>=desdeT).length;
       let g=lista.filter(x=>x.cumple).length, p=lista.length-g;
       let selector=`<div class="tpp-per">${[["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="${k===v?"on":""}" onclick="tpaPerfilPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
       let uCls=m.u>=0?"tpa-ok":"tpa-mal";
@@ -21584,9 +21586,10 @@
       return selector+hero+barras;
     }
     function tpaPerfilFilaHist(pk, cumple){
-      let col=cumple===true?"var(--menta)":(cumple===false?"var(--red)":"var(--text-faint)");
-      let tx=cumple===true?"GANADA":(cumple===false?"PERDIDA":"ANULADA");
-      let u=tpaUnidadesPick(pk,cumple), uTxt=(u>0?"+":u<0?"−":"")+Math.abs(u).toFixed(2)+" u";
+      let sinDato=cumple===null && pk.resultadoManual!=='anulada';
+      let col=cumple===true?"var(--menta)":(cumple===false?"var(--red)":(sinDato?"var(--gold)":"var(--text-faint)"));
+      let tx=cumple===true?"GANADA":(cumple===false?"PERDIDA":(sinDato?"PENDIENTE":"ANULADA"));
+      let u=tpaUnidadesPick(pk,cumple), uTxt=sinDato?"":(u>0?"+":u<0?"−":"")+Math.abs(u).toFixed(2)+" u";
       let fecha=new Date(tpaKickUltimo(pk)).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
       let legs=pk.legs&&pk.legs.length?pk.legs:[pk], combo=legs.length>1;
       let cuerpo=gruposLegsPorPartido(legs).map(gr=>`<div class="tpp-ev">${textoAlcanceLeg(gr[0], gr[0].homeName, gr[0].awayName)}</div>${gr.map(l=>{
@@ -21913,8 +21916,12 @@
         });
         let data=await resp.json();
         if(!resp.ok){ alert(data.error||"No se pudo guardar los cambios."); return; }
+        // 28/12 (Daniel): el cambio se aplica ya en la copia local. Antes cargarTipsterPicks reusaba la lista de
+        // Games (menos de 2 minutos) y, además, el servidor puede devolver la versión vieja un rato: el pick seguía igual.
+        [tipsterPicks, Array.isArray(gamesPicks)?gamesPicks:[]].forEach(l=>l.forEach(p=>{ if(p.id===id){ p.resultadoManual=resultadoManual; if(publicadoEn) p.publicadoEn=publicadoEn; } }));
         cerrarDetallePick();
-        cargarTipsterPicks();
+        renderTipster();
+        if(perfilTipsterAbierto && document.getElementById("overlayPerfilTipster").style.display!=="none") renderPerfilTipster();
       }catch(e){
         alert("No se pudo conectar con el servidor para guardar los cambios.");
       }
