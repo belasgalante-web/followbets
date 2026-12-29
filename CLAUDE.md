@@ -73,7 +73,10 @@ comportamiento de producción.
   Períodos 7 días / 30 días / Histórico (27/12, Daniel) en Ranking y en el perfil (`tpaStats`: `per.d7/d30/hist` y `listas`).
   Perfil = opción C del lienzo (27/12): selector de período, unidades en grande con curva (`tpaCurva`), acierto y Yield con
   barrita (`tpaPerfilNumeros`) e historial en línea de tiempo con las unidades de cada pick (`tpaPerfilFilaHist`).
-  Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`), por defecto Unidades (Daniel, 26/12); el perfil del
+  Ranking ordenable por Yield, Unidades o % de acierto (`TPA_ORDENES`), por defecto Unidades (Daniel, 26/12);
+  desde el 27/12 por Yield o % de acierto solo tienen posición los tipsters con 4+ apuestas resueltas en el período
+  (`TPA_MIN_RANKING_TASA`), y hay período "Hoy" (picks resueltos hoy en hora ARG, por el inicio del último partido;
+  `per.hoy`) que se muestra solo por Unidades; el perfil del
   tipster dice desde qué fecha hay picks suyos (el `publicadoEn` más viejo de los que cuentan). ROI no va aparte porque con estos datos da igual
   que el Yield. El "+" de nuevo pick se sacó: el admin publica un pick al final del registro de una apuesta
   (`ofrecerPublicarComoPick`), como Belicosis.
@@ -235,4 +238,11 @@ comportamiento de producción.
   con POST a `picks-datos` (`evaluarTodosLosPicks`, solo partidos ya empezados); si falta algo, esa función lo pide una
   vez y lo guarda. `refrescarPicksEnVivo` relee cada 2 min con Picks a la vista, al volver a la pestaña o a la app.
   Lógica común en `lib/picks-datos-comun.js` (recorta cada partido de fútbol a lo que usa la app).
+  Picks de 1er y 2do tiempo (28/12, Daniel): `pseudoPartidoDesdePick` lleva el marcador del entretiempo y de los 90' y
+  `stats1h/stats2h`; para las líneas por tiempo que no son goles (`legNecesitaMitad`, como `usaStatsPorTiempo`) el servidor
+  pide stats-multi con `&half=` (índice `mit`; un partido ya cerrado sin esos datos se pide una vez más). Algunas ligas
+  chicas no traen estadísticas por tiempo: esos quedan para marcar a mano.
+  Admin (28/12): arriba de Picks, aviso "N picks para marcar" (`tpaPicksParaMarcar`: terminados sin resultado, sin
+  contar el hándicap que termina en la línea, `tpaLegEsPush`); al guardar una corrección se aplica en la copia local.
+  En el perfil, un pick terminado sin resultado dice PENDIENTE y no cuenta como anulado.
 

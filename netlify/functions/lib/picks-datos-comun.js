@@ -42,18 +42,22 @@ function recortarFutbol(res) {
 }
 
 // claves: ["fut:123", "am:456", "nba:basquet-789"]. Devuelve {clave: {t, final, d}} con lo que se pudo pedir.
-async function pedirClaves(claves, fechasAm) {
+// mitades: ids de fútbol que también necesitan estadísticas por tiempo (picks de 1er o 2do tiempo, 28/12/2026).
+// stats-multi las trae con &half= (un pedido extra por partido, hasta 10 por llamada).
+async function pedirClaves(claves, fechasAm, mitades) {
   const out = {};
+  const conMitad = new Set((mitades || []).map(String));
   const fut = claves.filter(c => c.startsWith("fut:")).map(c => c.slice(4));
-  for (let i = 0; i < fut.length; i += 20) {
-    const lote = fut.slice(i, i + 20);
+  for (let i = 0; i < fut.length; i += 10) {
+    const lote = fut.slice(i, i + 10);
     try {
-      const d = await pedirJson(`football?action=stats-multi&fixtures=${lote.join("-")}`);
+      const half = lote.filter(id => conMitad.has(String(id)));
+      const d = await pedirJson(`football?action=stats-multi&fixtures=${lote.join("-")}${half.length ? `&half=${half.join("-")}` : ""}`);
       lote.forEach(id => {
         const r = (d.resultados || {})[id];
         if (!r) return;
         const est = r.fixture && r.fixture.fixture && r.fixture.fixture.status && r.fixture.fixture.status.short;
-        out[`fut:${id}`] = { t: Date.now(), final: FINAL_FUT.includes(est), d: recortarFutbol(r) };
+        out[`fut:${id}`] = { t: Date.now(), final: FINAL_FUT.includes(est), mit: conMitad.has(String(id)), d: recortarFutbol(r) };
       });
     } catch (e) { /* ese lote se reintenta en la próxima vuelta */ }
   }
@@ -98,7 +102,7 @@ async function guardar(st, nuevos) {
   claves.forEach(k => {
     const prev = indice[k] || {};
     const fin = nuevos[k].final ? (prev.fin || nuevos[k].t) : null;
-    indice[k] = { t: nuevos[k].t, final: nuevos[k].final, fin };
+    indice[k] = { t: nuevos[k].t, final: nuevos[k].final, fin, mit: !!(nuevos[k].mit || (prev.mit && !nuevos[k].final)) };
   });
   await st.setJSON("indice", indice);
 }
@@ -110,6 +114,12 @@ function claveLeg(l) {
   if (l.deporte === "americano") return `am:${l.fixtureId}`;
   return `fut:${l.fixtureId}`;
 }
+// Selección de fútbol de 1er o 2do tiempo que se resuelve con estadísticas por tiempo (corners, tiros, tarjetas…).
+// Los goles por tiempo salen del marcador del entretiempo y no la necesitan (igual que usaStatsPorTiempo de la app).
+function legNecesitaMitad(l) {
+  return !!l && (l.periodo === "1T" || l.periodo === "2T") && l.tipo && l.tipo !== "Goals"
+    && (!l.categoria || l.categoria === "linea") && !String(l.fixtureId).startsWith("basquet-") && l.deporte !== "americano";
+}
 const fechaBA = iso => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 
-module.exports = { store, pedirClaves, guardar, claveLeg, fechaBA, cerrado };
+module.exports = { store, pedirClaves, guardar, claveLeg, fechaBA, cerrado, legNecesitaMitad };

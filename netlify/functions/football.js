@@ -864,6 +864,11 @@ async function manejar(event) {
         // ej. "2026"), no como number — por eso todas las comparaciones de acá usan
         // Number(e.season)===season en vez de === directo, que nunca matchearía.
         let season = params.season ? Number(params.season) : TEMPORADA_ACTUAL_AMERICANO;
+        // 28/12/2026: los ids de equipos de NCAA y NFL pueden coincidir, así que la app avisa la liga (&liga=2).
+        if (String(params.liga) === "2") {
+          const ncaa = await rosterNcaaDesdePartidos(teamId, season, !params.season);
+          return respond(200, ncaa || { season, jugadores: [], partidosEquipo: [] });
+        }
         const listaEquipoJug = (await storeHist.get(claveNflIndiceEquipoJugadores(teamId), { type: "json" }).catch(() => null)) || [];
         let playerIds = [...new Set(listaEquipoJug.filter(e => Number(e.season) === season).map(e => e.playerId))];
 
@@ -1408,6 +1413,49 @@ function ataqueDeLado(lado) {
 }
 const POS_AMERICANO = { QB: "QB", RB: "RB", HB: "RB", FB: "RB", WR: "WR", TE: "TE" };
 const posInferida = s => s.att >= 5 ? "QB" : s.car > s.rec ? "RB" : "WR";
+
+// 28/12/2026 (Daniel): Roster de un equipo de NCAA (fútbol americano). La base universitaria es liviana (sin
+// índices por jugador), así que se arma leyendo los partidos guardados de ese equipo en la temporada (unos 12-15): mismo
+// formato que el de la NFL ({season, jugadores, partidosEquipo}). null si el equipo no está en esa base.
+async function rosterNcaaDesdePartidos(teamId, season, caerAnterior) {
+  const { claveNflIndiceEquipo, claveNflPartido, extraerLineasJugadores } = require("./lib/nfl-historico");
+  const store = getStore("ncaa-historico");
+  const indice = (await store.get(claveNflIndiceEquipo(teamId), { type: "json" }).catch(() => null)) || [];
+  if (!indice.length) return null;
+  let deTemp = indice.filter(e => Number(e.season) === season);
+  if (!deTemp.length && caerAnterior) { season = season - 1; deTemp = indice.filter(e => Number(e.season) === season); }
+  if (!deTemp.length) return { season, jugadores: [], partidosEquipo: [] };
+  deTemp.sort((x, y) => new Date(x.fecha) - new Date(y.fecha));
+  const [partidos, posEq, ids] = await Promise.all([
+    Promise.all(deTemp.map(e => store.get(claveNflPartido(e.gameId), { type: "json" }).catch(() => null))),
+    store.get(`pos-eq:${teamId}:${season}`, { type: "json" }).catch(() => null),
+    require("./lib/nfl-fuente").leerIdsNcaa().catch(() => null)
+  ]);
+  const porJugador = new Map();
+  partidos.forEach((p, i) => {
+    if (!p) return;
+    const e = deTemp[i];
+    extraerLineasJugadores(p.estadisticasJugadores).forEach(l => {
+      if (Number(l.teamId) !== Number(teamId)) return;
+      const j = porJugador.get(l.playerId) || { nombre: l.nombre, entradas: [] };
+      j.entradas.push({ gameId: e.gameId, fecha: e.fecha, season, teamId, oponenteId: e.oponenteId, esLocal: e.esLocal, estadisticas: l.estadisticas });
+      porJugador.set(l.playerId, j);
+    });
+  });
+  const posDe = (posEq && posEq.p) || {};
+  const espnDe = ids && ids.j ? Object.fromEntries(Object.entries(ids.j).map(([esp, app]) => [app, esp])) : {};
+  const foto = id => { const esp = id >= 2e9 ? id - 2e9 : espnDe[id]; return esp ? `https://a.espncdn.com/i/headshots/college-football/players/full/${esp}.png` : null; };
+  const jugadores = [...porJugador.entries()].map(([playerId, j]) => ({
+    playerId, nombre: j.nombre || null, imagen: foto(Number(playerId)), posicion: posDe[playerId] || null,
+    ...calcularStatsRosterJugadorNFL(j.entradas),
+    porPartido: j.entradas.map(e => ({ gameId: e.gameId, v: valoresPartidoNFL(e) }))
+  })).filter(j => j.nombre);
+  const partidosEquipo = deTemp.map((e, i) => {
+    const t = partidos[i] && partidos[i].teams, rival = t ? (Number(t.home.id) === Number(teamId) ? t.away : t.home) : null;
+    return { gameId: e.gameId, fecha: e.fecha, week: e.week, oponenteId: e.oponenteId, esLocal: e.esLocal, oponenteLogo: rival && rival.logo || null };
+  });
+  return { season, jugadores, partidosEquipo, liga: "ncaa" };
+}
 
 async function ladoJugadoresAmericano(store, liga, teamId, vigente) {
   const { claveNflIndiceEquipo, claveNflPartido, claveNflPerfilJugador } = require("./lib/nfl-historico");

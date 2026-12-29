@@ -3644,6 +3644,18 @@
     .tpa-perfil-stats > div{ background:var(--bg-elev2); border-radius:12px; padding:9px 4px; text-align:center; }
     .tpa-perfil-stats span{ display:block; font-size:9.5px; font-weight:700; letter-spacing:.06em; color:var(--text-faint); }
     .tpa-perfil-stats b{ font-family:var(--font-display); font-size:17px; }
+    .tpa-para-marcar{ display:flex; align-items:center; gap:12px; width:100%; margin:0 0 12px; padding:12px 14px; border-radius:16px;
+      border:1.5px solid rgba(242,183,5,.45); background:rgba(242,183,5,.10); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+    .tpa-pm-num{ flex:none; width:34px; height:34px; border-radius:50%; background:var(--gold); color:#2A1C00; font-weight:800; font-size:16px; display:flex; align-items:center; justify-content:center; }
+    .tpa-pm-tx{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+    .tpa-pm-tx b{ font-size:15px; }
+    .tpa-pm-tx small{ font-size:12px; color:var(--text-dim); }
+    .tpa-pm-ir{ font-size:22px; color:var(--gold); flex:none; }
+    .tpa-pm-fila{ display:block; width:100%; text-align:left; font:inherit; color:var(--text); background:var(--bg-elev2); border:0; border-left:3px solid var(--gold); border-radius:14px; padding:10px 12px; margin:0 0 8px; cursor:pointer; }
+    .tpa-pm-cab{ display:flex; justify-content:space-between; gap:8px; font-size:12px; }
+    .tpa-pm-cab span{ color:var(--text-faint); font-weight:700; }
+    .tpa-pm-pie{ display:flex; justify-content:space-between; align-items:center; margin-top:4px; font-size:12.5px; font-weight:800; color:var(--gold); }
+    .tpa-pm-nota{ font-size:11.5px; color:var(--text-faint); margin:10px 2px 0; }
     .tpp-per{ display:flex; padding:4px; border-radius:999px; background:var(--bg); margin:0 0 10px; }
     .tpp-per button{ flex:1; border:0; background:none; color:var(--text-dim); font:inherit; font-size:13.5px; font-weight:700; padding:8px 0; border-radius:999px; }
     .tpp-per button.on{ background:#fff; color:var(--navy,#0E1B2C); }
@@ -3814,6 +3826,27 @@
     .reg-grilla button{ height:34px !important; }
     .reg-jug{ padding:7px 10px 7px 7px; }
     .reg-jug-foto{ width:32px; height:32px; }
+    /* 28/12 (Daniel, opción C): grupos del riel marcados y textos más claros */
+    .reg-riel-grupo{ display:flex; flex-direction:column; gap:4px; font-size:9.5px; letter-spacing:0.01em; color:var(--text); margin:6px 0 3px; }
+    .reg-riel-grupo:not(:first-child){ border-top:1px solid #2A3C58; padding-top:12px; margin-top:8px; }
+    .reg-riel-grupo i{ display:block; height:3px; border-radius:3px; background:var(--g, var(--text-faint)); }
+    .reg-riel-grupo.g-partido, .reg-riel-btn.g-partido{ --g:#6FA8FF; }
+    .reg-riel-grupo.g-stats, .reg-riel-btn.g-stats{ --g:#3FDDAA; }
+    .reg-riel-grupo.g-otros, .reg-riel-btn.g-otros{ --g:#F5BE3E; }
+    .reg-riel-grupo.g-jugador, .reg-riel-btn.g-jugador{ --g:#C49BFF; }
+    .modo-ap-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:4px 0 8px; }
+    .modo-ap-btn{ min-height:150px; border-radius:18px; background:var(--bg-elev2); border:1.5px solid #2E4566; color:var(--text); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; font-family:var(--font-display); font-size:20px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .modo-ap-btn:active{ background:var(--bg-elev3); border-color:var(--menta); }
+    .modo-ap-ic{ width:56px; height:56px; border-radius:16px; display:flex; align-items:center; justify-content:center; }
+    .modo-ap-ic.simple{ background:var(--menta-soft); color:var(--menta-ink); }
+    .modo-ap-ic.combinada{ background:var(--gold-soft); color:var(--gold); }
+    .reg-riel-btn{ color:#DCE4EE; }
+    .reg-riel-btn .ic{ color:var(--g, var(--text-dim)); }
+    .reg-riel-btn.activo .ic{ color:var(--navy); }
+    .reg-seg button, .reg-tiles button, .reg-sel .seleccion-btn, .reg-lista .seleccion-btn, .reg-seg-sel .seleccion-btn{ color:#DCE4EE; }
+    .reg-seg button.activo, .reg-tiles button.activo, .reg-sel .seleccion-btn.active, .reg-lista .seleccion-btn.active, .reg-seg-sel .seleccion-btn.active{ color:var(--navy); }
+    .modal:has(.reg2col) label{ color:#E3E9F1; }
+    .modal:has(.reg2col) label .opcional-tag{ color:var(--text-dim); }
     /* Games */
     .fp-fav-estrella{ color:#3A4B66; }
     .fp-accion-mas:hover{ background:rgba(0,212,154,0.24); }
@@ -4048,14 +4081,18 @@
     .ln-acierto div{ font-family:var(--font-display); font-size:28px; font-weight:800; line-height:1; }
     .ln-acierto div span{ font-size:18px; color:var(--text-faint); }
     .ln-acierto small{ display:block; margin-top:4px; font-size:12px; color:var(--text-dim); }
-    .ln-grafico{ position:relative; margin-right:44px; padding-top:20px; }
+    /* 28/12 (Daniel): el gráfico ocupa todo el ancho (antes dejaba 44 px a la derecha para la etiqueta de la línea y
+       las filas de escudos que no respetaban ese margen quedaban corridas). La etiqueta va centrada sobre la línea. */
+    .ln-grafico{ position:relative; padding-top:20px; }
     .ln-barras{ display:flex; align-items:flex-end; gap:4px; position:relative; z-index:1; }
     .ln-barra{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end; height:100%; cursor:pointer; }
     .ln-barra b{ align-self:center; text-align:center; font-size:11px; font-weight:800; margin-bottom:3px; padding:0 3px; border-radius:4px; background:var(--bg-elev1); position:relative; z-index:2; }
     .ln-barra i{ display:block; }
-    .ln-linea{ position:absolute; left:0; right:-44px; border-top:2px dashed var(--gold); z-index:0; margin-top:20px; }
-    .ln-linea span{ position:absolute; right:0; top:-11px; background:var(--gold); color:#2A1C00; font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:6px; }
-    .ln-eje{ display:flex; gap:4px; margin:7px 44px 0 0; }
+    .ln-linea{ position:absolute; left:0; right:0; border-top:2px dashed var(--gold); z-index:0; margin-top:20px; }
+    .ln-linea-tag{ position:absolute; left:50%; transform:translate(-50%,-50%); margin-top:21px; z-index:3; pointer-events:none;
+      background:var(--gold); color:#2A1C00; font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px;
+      box-shadow:0 0 0 3px var(--bg-elev1), 0 2px 6px rgba(0,0,0,.35); white-space:nowrap; }
+    .ln-eje{ display:flex; gap:4px; margin:7px 0 0; }
     .ln-eje span{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; }
     .ln-eje u{ writing-mode:vertical-rl; transform:rotate(180deg); max-height:82px; margin:3px 0 1px; text-align:right; text-decoration:none; font-size:11px; line-height:1.1; font-weight:600; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* tenis: apellido del rival, en vertical */
     .ln-eje u + small{ margin-top:auto; }
@@ -5060,7 +5097,10 @@
     ];
     const STAT_TYPES_WIZARD_JUGADOR_BASQUET=[
       {tipo:"nba_pts", label:"Puntos"}, {tipo:"nba_reb", label:"Rebotes"}, {tipo:"nba_ast", label:"Asistencias"}, {tipo:"nba_t3", label:"Triples"},
-      {tipo:"nba_pra", label:"Pts + Reb + Ast"}, {tipo:"nba_rob", label:"Robos"}, {tipo:"nba_tap", label:"Tapas"}
+      {tipo:"nba_pra", label:"Pts + Reb + Ast"},
+      // 28/12 (Daniel): más combinaciones además de P+R+A. Se liquidan solas (statJugadorBasquet).
+      {tipo:"nba_pa", label:"Pts + Ast"}, {tipo:"nba_ra", label:"Reb + Ast"}, {tipo:"nba_pr", label:"Pts + Reb"},
+      {tipo:"nba_rob", label:"Robos"}, {tipo:"nba_tap", label:"Tapas"}
     ];
     // Deportes que se juegan por cuartos y sin empate: comparten Ganador, Hándicap y períodos.
     function esPorCuartos(p){ return !!p && (p._deporte==='americano' || p._deporte==='basquet'); }
@@ -5329,6 +5369,9 @@
     function elegirTipoWizard(tipo,label){ wizard.tipo=tipo; wizard.tipoLabel=label; wizard.paso=5; renderWizard(); }
     function volverWizard(){ if(typeof wizard.paso==='number' && wizard.paso>1){ wizard.paso--; wizard.error=""; renderWizard(); } }
 
+    // 28/12 (Daniel, opción A): Simple o Combinada como dos tarjetas grandes lado a lado, sin textos ni datos del partido.
+    const MODO_AP_ICONO_SIMPLE=`<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/></svg>`;
+    const MODO_AP_ICONO_COMBINADA=`<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h11a2 2 0 0 1 2 2v9"/><path d="M3 9a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1.5a2 2 0 0 0 0 4V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3.5a2 2 0 0 0 0-4z"/></svg>`;
     function elegirModoApuesta(modo){
       wizard.modo=modo;
       wizard.paso="form";
@@ -5369,12 +5412,32 @@
     // Fútbol americano: roster de temporada (nfl-roster, misma fuente que el Roster de la
     // ficha de equipo) filtrado a QB/RB/WR/TE — pedido explícito del usuario, el resto de
     // posiciones no tiene mercados de jugador ofrecidos.
-    async function obtenerJugadoresAmericanoWizard(teamId){
+    // 28/12 (Daniel): nfl-roster solo lee la base de NFL, así que en NCAA el registro decía "No encontramos
+    // jugadores". En NCAA se usan los jugadores principales de cada equipo que arma la pestaña Jugadores
+    // (americano-jugadores&liga=2, base ncaa-historico); sus ids son los mismos del detalle del partido.
+    function esNcaaAmericano(p){
+      if(!p) return false;
+      if(String(p.leagueId==null?'':p.leagueId).replace('americano-','')==='2') return true;
+      return /ncaa|college/i.test(String(p.liga||''));
+    }
+    async function jugadoresNcaaWizard(teamId, p){
+      let id=x=>String(x).replace('americano-','');
+      let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=americano-jugadores&liga=2&home=${id(p.homeId)}&away=${id(p.awayId)}&_=${Date.now()}`, {cache:"no-store"});
+      let data=await resp.json();
+      let lado=id(teamId)===id(p.awayId) ? data.away : data.home;
+      let jugadores=((lado&&lado.jugadores)||[]).filter(j=>j.pos && POSICIONES_JUGADOR_WIZARD_AMERICANO.includes(String(j.pos).toUpperCase()));
+      return ordenarJugadoresPorApellido(jugadores.map(j=>({id:j.id, nombreCompleto:j.nombre, foto:j.foto||null, posicion:j.pos})));
+    }
+    async function obtenerJugadoresAmericanoWizard(teamId, p){
+      if(p && esNcaaAmericano(p)) return jugadoresNcaaWizard(teamId, p);
       let idApi=String(teamId).replace('americano-','');
       let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-roster&team=${idApi}&_=${Date.now()}`, {cache:"no-store"});
       let data=await resp.json();
       let jugadores=(data.jugadores||[]).filter(j=>j.posicion && POSICIONES_JUGADOR_WIZARD_AMERICANO.includes(j.posicion.toUpperCase()));
-      return ordenarJugadoresPorApellido(jugadores.map(j=>({id:j.playerId, nombreCompleto:j.nombre, foto:j.imagen||null, posicion:j.posicion})));
+      let lista=ordenarJugadoresPorApellido(jugadores.map(j=>({id:j.playerId, nombreCompleto:j.nombre, foto:j.imagen||null, posicion:j.posicion})));
+      // Sin datos de liga en el partido y sin plantel de NFL: se prueba con la base de NCAA.
+      if(!lista.length && p && p.leagueId==null){ try{ return await jugadoresNcaaWizard(teamId, p); }catch(e){} }
+      return lista;
     }
 
     // NBA: los que jugaron alguno de los últimos partidos del equipo (mismo plantel de la ficha).
@@ -5394,7 +5457,7 @@
       if(!wizard._jugadoresCache) wizard._jugadoresCache={};
       if(wizard._jugadoresCache[teamId]) return; // ya cargado, cargando, o con error — no repetir
       wizard._jugadoresCache[teamId]={cargando:true, jugadores:[], error:""};
-      let promesa = p._deporte==='basquet' ? obtenerJugadoresBasquetWizard(teamId) : p._deporte==='americano' ? obtenerJugadoresAmericanoWizard(teamId) : obtenerJugadoresFutbolWizard(teamId);
+      let promesa = p._deporte==='basquet' ? obtenerJugadoresBasquetWizard(teamId) : p._deporte==='americano' ? obtenerJugadoresAmericanoWizard(teamId, p) : obtenerJugadoresFutbolWizard(teamId);
       promesa.then(jugadores=>{
         wizard._jugadoresCache[teamId]={cargando:false, jugadores, error: jugadores.length?"":"No encontramos jugadores para este equipo."};
         if(wizard.categoria==='jugador') renderCamposDinamicos();
@@ -5429,17 +5492,21 @@
     // (Partido / Estadísticas / Otros); a la derecha solo lo que hace falta del mercado elegido,
     // todo con botones. Los <select>/<input> originales siguen existiendo (ocultos o adentro de
     // los controles nuevos) y son los que lee leerLegDesdeFormulario — no cambia qué se guarda.
-    const REG_STATS_RIEL=[["Goals","goles","Goles"],["Corner Kicks","corners","Córners"],["Cards","tarjetas","Tarjetas"],["Total Shots","remates","Remates"],["Shots on Goal","alArco","Al arco"],["Fouls","faltas","Faltas"]];
+    // 28/12 (Daniel): todas las estadísticas van en la barra; ya no hay botón "Más".
+    const REG_STATS_RIEL=[["Goals","goles","Goles"],["Corner Kicks","corners","Córners"],["Cards","tarjetas","Tarjetas"],["Total Shots","remates","Remates"],["Shots on Goal","alArco","Al arco"],["Fouls","faltas","Faltas"],
+      ["Offsides","offside","Offsides"],["Yellow Cards","amarilla","Amarillas"],["Red Cards","roja","Rojas"],["Throwins","lateral","Laterales"],["Goal Kicks","saqueArco","Saques de arco"],["Goalkeeper Saves","atajada","Atajadas"]];
+    const REG_STATS_RIEL_NBA=[["Points","basquet","Puntos"],["nba_reb","rebote","Rebotes"],["nba_ast","asistencia","Asistencias"],["nba_t3","triple","Triples"],["nba_rob","robo","Robos"],["nba_tap","tapa","Tapas"],["nba_per","perdida","Pérdidas"]];
     const REG_STATS_MAS=["Offsides","Yellow Cards","Red Cards","Throwins","Goal Kicks","Goalkeeper Saves"];
-    const REG_ETIQ_STAT={"nba_pts":"Puntos","nba_reb":"Rebotes","nba_ast":"Asistencias","nba_t3":"Triples","nba_pra":"P+R+A","nba_rob":"Robos","nba_tap":"Tapas","nba_per":"Pérdidas","Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Fouls Drawn":"Faltas recibidas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos","TD Anotados":"TD anotados","Total Yards":"Yardas totales","Passing Yards":"Yardas de pase","Rushing Yards":"Yardas de carrera","Receiving Yards":"Yardas de recepción","Receptions":"Recepciones","Passing Attempts":"Intentos pase","Rushing Attempts":"Intentos carrera"};
+    const REG_ETIQ_STAT={"nba_pts":"Puntos","nba_reb":"Rebotes","nba_ast":"Asistencias","nba_t3":"Triples","nba_pra":"P+R+A","nba_pa":"P+A","nba_ra":"R+A","nba_pr":"P+R","nba_rob":"Robos","nba_tap":"Tapas","nba_per":"Pérdidas","Goals":"Goles","Corner Kicks":"Córners","Cards":"Tarjetas","Total Shots":"Remates","Shots on Goal":"Al arco","Fouls":"Faltas","Fouls Drawn":"Faltas recibidas","Offsides":"Offsides","Yellow Cards":"Amarillas","Red Cards":"Rojas","Throwins":"Laterales","Goal Kicks":"Saques de arco","Goalkeeper Saves":"Atajadas","Assists":"Asistencias","Points":"Puntos","TD Anotados":"TD anotados","Total Yards":"Yardas totales","Passing Yards":"Yardas de pase","Rushing Yards":"Yardas de carrera","Receiving Yards":"Yardas de recepción","Receptions":"Recepciones","Passing Attempts":"Intentos pase","Rushing Attempts":"Intentos carrera"};
     // Línea sugerida [partido, equipo] para arrancar el contador (se puede cambiar con − / +).
     const REG_LINEA_DEF={"Goals":[2.5,1.5],"Corner Kicks":[9.5,4.5],"Total Shots":[22.5,10.5],"Shots on Goal":[7.5,3.5],"Fouls":[22.5,11.5],"Cards":[4.5,2.5],"Yellow Cards":[4.5,1.5],"Red Cards":[0.5,0.5],"Throwins":[40.5,20.5],"Goal Kicks":[16.5,8.5],"Goalkeeper Saves":[5.5,2.5],"Offsides":[3.5,1.5],"Points":[44.5,21.5],"nba_reb":[87.5,43.5],"nba_ast":[52.5,26.5],"nba_t3":[26.5,12.5],"nba_rob":[16.5,8.5],"nba_tap":[9.5,4.5],"nba_per":[27.5,13.5]};
     const REG_PUNTOS_FIBA=[163.5,81.5]; // partidos de 40 minutos
     const REG_PUNTOS_NCAA=[149.5,74.5];
     const REG_PUNTOS_NBA=[228.5,114.5]; // partido completo; por mitad o cuarto se divide
     const REG_STATS_MAS_NBA=["nba_rob","nba_tap","nba_per"];
-    function regStatsMas(p){ return p && p._deporte==='basquet' ? REG_STATS_MAS_NBA : REG_STATS_MAS; }
-    const REG_LINEA_DEF_JUG={"nba_pts":17.5,"nba_reb":5.5,"nba_ast":4.5,"nba_t3":1.5,"nba_pra":27.5,"nba_rob":0.5,"nba_tap":0.5,"Goals":0.5,"Assists":0.5,"Total Shots":1.5,"Shots on Goal":0.5,"Cards":0.5,"Fouls":1.5,"Fouls Drawn":0.5,"Goalkeeper Saves":2.5,"TD Anotados":0.5,"Total Yards":59.5,"Passing Yards":224.5,"Rushing Yards":49.5,"Receiving Yards":44.5,"Receptions":3.5,"Passing Attempts":29.5,"Rushing Attempts":12.5};
+    // 28/12: sin "Más" (todo está en la barra), así que no queda ninguna estadística escondida.
+    function regStatsMas(p){ return []; }
+    const REG_LINEA_DEF_JUG={"nba_pts":17.5,"nba_reb":5.5,"nba_ast":4.5,"nba_t3":1.5,"nba_pra":27.5,"nba_pa":21.5,"nba_ra":9.5,"nba_pr":23.5,"nba_rob":0.5,"nba_tap":0.5,"Goals":0.5,"Assists":0.5,"Total Shots":1.5,"Shots on Goal":0.5,"Cards":0.5,"Fouls":1.5,"Fouls Drawn":0.5,"Goalkeeper Saves":2.5,"TD Anotados":0.5,"Total Yards":59.5,"Passing Yards":224.5,"Rushing Yards":49.5,"Receiving Yards":44.5,"Receptions":3.5,"Passing Attempts":29.5,"Rushing Attempts":12.5};
     const REG_SVG=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const REG_ICONOS={
       resultado:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><line x1="8.5" y1="10" x2="8.5" y2="14"/><line x1="15.5" y1="10" x2="15.5" y2="14"/><circle cx="12" cy="10.6" r=".5" fill="currentColor"/><circle cx="12" cy="13.4" r=".5" fill="currentColor"/>',
@@ -5467,7 +5534,21 @@
       tenis:'<circle cx="12" cy="12" r="8.5"/><path d="M4.500 8c4.500 0 7.500-1.500 9-4.300M19.500 16c-4.500 0-7.500 1.500-9 4.300"/>',
       beisbol:'<circle cx="12" cy="12" r="8.5"/><path d="M6.500 5.500c3 3.500 3 9.500 0 13M17.500 5.500c-3 3.500-3 9.500 0 13"/>',
       basquet:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.500v17M3.500 12h17M6 6c3.500 3 3.500 9 0 12M18 6c-3.500 3-3.500 9 0 12"/>',
-      igual:'<line x1="6" y1="9.5" x2="18" y2="9.5"/><line x1="6" y1="14.5" x2="18" y2="14.5"/>'
+      igual:'<line x1="6" y1="9.5" x2="18" y2="9.5"/><line x1="6" y1="14.5" x2="18" y2="14.5"/>',
+      // 28/12: estadísticas que antes estaban en "Más".
+      offside:'<line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2 2.6"/><circle cx="6.5" cy="8" r="2.2"/><path d="M3.5 19c.4-3.400 1.500-5.400 3-5.400s2.600 2 3 5.400"/><circle cx="17.500" cy="8" r="2.2"/><path d="M14.500 19c.4-3.400 1.500-5.400 3-5.400s2.600 2 3 5.400"/>',
+      amarilla:'<rect x="7" y="3.5" width="10" height="17" rx="2" transform="rotate(10 12 12)" fill="#F2B01E" fill-opacity=".85"/>',
+      roja:'<rect x="7" y="3.5" width="10" height="17" rx="2" transform="rotate(10 12 12)" fill="#FF5C74" fill-opacity=".85"/>',
+      lateral:'<circle cx="12" cy="6.500" r="3.500"/><path d="M5.500 21v-5.500a3.500 3.500 0 0 1 3.500-3.500M18.500 21v-5.500a3.500 3.500 0 0 0-3.500-3.500"/>',
+      saqueArco:'<path d="M3 11V4.500h18V11"/><line x1="3" y1="11" x2="21" y2="11" stroke-dasharray="1.6 2.2"/><circle cx="12" cy="17" r="3.500"/>',
+      atajada:'<path d="M8 21v-3.500L5 13a1.600 1.600 0 0 1 2.600-1.800L9 13V5.500a1.500 1.500 0 0 1 3 0V11V4a1.500 1.500 0 0 1 3 0v7V6a1.500 1.500 0 0 1 3 0v8.500c0 3-1.500 5-3.500 6.500V21"/>',
+      robo:'<circle cx="9" cy="13" r="5.500"/><path d="M13.500 5.500c3.800.6 6.300 3.600 6.500 7.500"/><polyline points="17.300 11.800 20 13.500 21.700 10.800"/>',
+      tapa:'<line x1="4" y1="4" x2="20" y2="4"/><line x1="12" y1="4" x2="12" y2="8"/><circle cx="12" cy="14.500" r="5"/>',
+      suma:'<circle cx="12" cy="12" r="8.500"/><line x1="12" y1="7.500" x2="12" y2="16.500"/><line x1="7.500" y1="12" x2="16.500" y2="12"/>',
+      pase:'<path d="M4 18c3-8 9-12 16-12"/><polyline points="15.500 4.500 20 6 18.500 10.500"/>',
+      carrera:'<circle cx="14" cy="5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 4h3"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="2" y1="16" x2="6" y2="16"/>',
+      recepcion:'<ellipse cx="12" cy="8" rx="5" ry="3.200" transform="rotate(-30 12 8)"/><path d="M4 14c2 3 4.500 5 8 5s6-2 8-5"/>',
+      perdida:'<circle cx="10" cy="10" r="5.500"/><line x1="15.500" y1="15.500" x2="20.500" y2="20.500"/><line x1="20.500" y1="15.500" x2="15.500" y2="20.500"/>'
     };
     function regIcono(k){ return REG_SVG(REG_ICONOS[k]||REG_ICONOS.mas); }
     // Nombre corto del equipo (Giants, Browns, Palace…), recortado si igual es largo.
@@ -5478,6 +5559,22 @@
         else c=nombreCorto(n,id);
       }catch(e){}
       return c;
+    }
+    // 28/12 (Daniel): JUGADOR es un título y debajo van, uno por uno, los mercados de jugador del deporte (sin "Más").
+    const REG_ICONO_JUG={"Goals":"goles","Assists":"asistencia","Total Shots":"remates","Shots on Goal":"alArco","Cards":"tarjetas","Fouls":"faltas","Fouls Drawn":"faltas","Goalkeeper Saves":"atajada",
+      "nba_pts":"basquet","nba_reb":"rebote","nba_ast":"asistencia","nba_t3":"triple","nba_pra":"suma","nba_pa":"suma","nba_ra":"suma","nba_pr":"suma","nba_rob":"robo","nba_tap":"tapa",
+      "TD Anotados":"puntos","Total Yards":"cancha","Passing Yards":"pase","Rushing Yards":"carrera","Receiving Yards":"recepcion","Receptions":"recepcion","Passing Attempts":"pase","Rushing Attempts":"carrera"};
+    const REG_ETIQ_JUG={"Fouls":"Faltas cometidas","Fouls Drawn":"Faltas recibidas","Passing Attempts":"Intentos de pase","Rushing Attempts":"Intentos de carrera"};
+    function regTiposJugador(p){
+      return p && p._deporte==='basquet' ? STAT_TYPES_WIZARD_JUGADOR_BASQUET : p && p._deporte==='americano' ? STAT_TYPES_WIZARD_JUGADOR_AMERICANO : STAT_TYPES_WIZARD_JUGADOR_FUTBOL;
+    }
+    function regItemsJugador(p){
+      return regTiposJugador(p).map(st=>({cat:"jugador", m:st.tipo, ic:REG_ICONO_JUG[st.tipo]||"jugador", t:REG_ETIQ_JUG[st.tipo]||REG_ETIQ_STAT[st.tipo]||st.label}));
+    }
+    // Mercado de jugador elegido (si el guardado no es de este deporte, el primero de la lista).
+    function regMercadoJugadorActual(p){
+      let tipos=regTiposJugador(p).map(st=>st.tipo);
+      return tipos.includes(wizard.mercadoJugador) ? wizard.mercadoJugador : tipos[0];
     }
     function regItemsRiel(p){
       if(esTenisId(p.homeId)) return [
@@ -5490,25 +5587,28 @@
       ];
       if(p._deporte==='basquet') return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
-        ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"basquet",t:"Puntos"},{cat:"linea",m:"nba_reb",ic:"rebote",t:"Rebotes"},{cat:"linea",m:"nba_ast",ic:"asistencia",t:"Asistencias"},{cat:"linea",m:"nba_t3",ic:"triple",t:"Triples"},{cat:"linea",m:"mas",ic:"mas",t:"Más"}]],
-        ["OTROS",esOtraLigaId(p.homeId)?[]:[{cat:"jugador",ic:"jugador",t:"Jugador"}]]
+        ["ESTADÍSTICAS",REG_STATS_RIEL_NBA.map(([m,ic,t])=>({cat:"linea",m,ic,t}))],
+        ["JUGADOR",esOtraLigaId(p.homeId)?[]:regItemsJugador(p)]
       ].filter(g=>g[1].length);
       if(p._deporte==='americano') return [
         ["PARTIDO",[{cat:"sin_empate",ic:"trofeo",t:"Ganador"},{cat:"handicap",ic:"handicap",t:"Hándicap"}]],
         ["ESTADÍSTICAS",[{cat:"linea",m:"Points",ic:"puntos",t:"Puntos"}]],
-        ["OTROS",[{cat:"jugador",ic:"jugador",t:"Jugador"}]]
+        ["JUGADOR",regItemsJugador(p)]
       ];
-      let otros=[{cat:"ambos_equipos",ic:"ambos",t:"Ambos"},{cat:"comparacion",ic:"compara",t:"Compará"},{cat:"jugador",ic:"jugador",t:"Jugador"}];
+      // 28/12 (Daniel): Jugador va en un grupo propio, ya no dentro de Otros.
+      let otros=[{cat:"ambos_equipos",ic:"ambos",t:"Ambos"},{cat:"comparacion",ic:"compara",t:"Compará"}];
       if(wizard.destino!=='tipster') otros.push({cat:"clasifica",ic:"trofeo",t:"Clasifica"});
       return [
         ["PARTIDO",[{cat:"resultado",ic:"resultado",t:"Resultado"},{cat:"doble_oportunidad",ic:"doble",t:"Doble op."},{cat:"sin_empate",ic:"sinEmpate",t:"Sin empate"},{cat:"handicap",ic:"handicap",t:"Hándicap"},{cat:"handicap_asiatico",ic:"asiatico",t:"Asiático"},{cat:"gana_algun_tiempo",ic:"tiempo",t:"Gana un tiempo"}]],
-        ["ESTADÍSTICAS",[...REG_STATS_RIEL.map(([m,ic,t])=>({cat:"linea",m,ic,t})),{cat:"linea",m:"mas",ic:"mas",t:"Más"}]],
+        ["ESTADÍSTICAS",REG_STATS_RIEL.map(([m,ic,t])=>({cat:"linea",m,ic,t}))],
+        ["JUGADOR",regItemsJugador(p)],
         ["OTROS",otros]
       ];
     }
     function regItemActivo(it){
       let pp=wizard.partidoElegido||{};
       if(it.cat!==(wizard.categoria||(esPorCuartos(pp)?'sin_empate':'resultado'))) return false;
+      if(it.cat==='jugador') return !it.m || regMercadoJugadorActual(pp)===it.m;
       if(it.cat!=='linea') return true;
       let m=wizard.mercadoLinea||'Goals';
       return it.m==='mas' ? regStatsMas(pp).includes(m) : it.m===m;
@@ -5518,8 +5618,10 @@
       let p=wizard && wizard.partidoElegido;
       if(!riel || !p) return;
       let grupos=regItemsRiel(p);
-      riel.innerHTML=grupos.map(([g,items])=>`<div class="reg-riel-grupo">${g}</div>`+items.map(it=>
-        `<button type="button" class="reg-riel-btn${regItemActivo(it)?' activo':''}" onclick="regElegirMercado('${it.cat}','${it.m||''}')"><span class="ic">${regIcono(it.ic)}</span><span>${it.t}</span></button>`).join("")).join("");
+      // 28/12 (Daniel, opción C): cada grupo arranca con línea, título blanco y barrita de color; el ícono lleva el color del grupo.
+      let claveGrupo=g=>({PARTIDO:'partido','ESTADÍSTICAS':'stats',GAMES:'stats',JUGADOR:'jugador',OTROS:'otros'}[g]||'otros');
+      riel.innerHTML=grupos.map(([g,items])=>`<div class="reg-riel-grupo g-${claveGrupo(g)}"><span>${g}</span><i></i></div>`+items.map(it=>
+        `<button type="button" class="reg-riel-btn g-${claveGrupo(g)}${regItemActivo(it)?' activo':''}" onclick="regElegirMercado('${it.cat}','${it.m||''}')"><span class="ic">${regIcono(it.ic)}</span><span>${it.t}</span></button>`).join("")).join("");
       let act=riel.querySelector('.reg-riel-btn.activo');
       if(act && act.scrollIntoView && !riel.dataset.listo){ riel.dataset.listo="1"; let top=act.offsetTop-riel.offsetTop-60; if(top>0) riel.scrollTop=top; }
     }
@@ -5531,12 +5633,26 @@
         if(m==='mas') m=mas.includes(wizard.mercadoLinea)?wizard.mercadoLinea:mas[0];
         wizard.mercadoLinea=m;
       }
+      if(cat==='jugador' && m){
+        wizard.mercadoJugador=m;
+        // Ya en Jugador: solo cambia el mercado; el equipo y el jugador elegidos se mantienen.
+        let mer=document.getElementById("selectMercado");
+        if(wizard.categoria==='jugador' && mer){
+          mer.value=m;
+          mer.dispatchEvent(new Event("change"));
+          let tit=document.getElementById("regTitulo");
+          if(tit) tit.textContent=regTituloActual(wizard.partidoElegido);
+          wizardChipsCategoria();
+          return;
+        }
+      }
       cambiarCategoriaForm(cat);
       wizardChipsCategoria();
     }
     function regTituloActual(p){
       for(let [,items] of regItemsRiel(p)) for(let it of items) if(regItemActivo(it)){
         if(it.cat==='linea') return it.m==='mas' ? 'Más estadísticas' : it.t;
+        if(it.cat==='jugador' && it.m) return `Jugador · ${it.t}`;
         return {resultado:'Resultado (1X2)',doble_oportunidad:'Doble oportunidad',sin_empate:(esPorCuartos(p)?'Ganador':'Apuesta sin empate'),handicap:'Hándicap',handicap_asiatico:'Hándicap asiático',gana_algun_tiempo:'Gana algún tiempo',ambos_equipos:'Ambos equipos',comparacion:'¿Quién hace más?',jugador:'Jugadores',clasifica:'Campeón / Clasifica'}[it.cat]||it.t;
       }
       return '';
@@ -5720,9 +5836,11 @@
         regJugadorTarjeta();
         let mer=document.getElementById("selectMercado");
         if(mer){
-          regPonerEtiqueta(mer,'Estadística');
-          if(wizard.mercadoJugador && [...mer.options].some(o=>o.value===wizard.mercadoJugador)) mer.value=wizard.mercadoJugador;
-          regSelectABotones(mer,"reg-chips reg-grilla",o=>/^(Carreras|Games)$/.test(o.textContent)?o.textContent:REG_ETIQ_STAT[o.value]||o.textContent);
+          // 28/12: el mercado se elige en la barra (grupo JUGADOR); el selector queda oculto y sigue mandando.
+          let mj=regMercadoJugadorActual(p);
+          if([...mer.options].some(o=>o.value===mj)) mer.value=mj;
+          wizard.mercadoJugador=mer.value;
+          mer.closest('.campo-mini').classList.add('reg-oculto');
           mer.addEventListener("change",()=>{ wizard.mercadoJugador=mer.value; let inp=document.getElementById("inputLineaForm"); if(inp) delete inp.dataset.tocado; regPrepararLinea(p,null,mer.value,true); });
           regPrepararLinea(p,null,mer.value,true);
         }
@@ -6555,8 +6673,10 @@
       } else if(wizard.paso==="preguntar"){
         html+=`
           <h2>Agregar apuesta</h2>
-          <button class="resultado-equipo" onclick="elegirModoApuesta('simple')">Simple</button>
-          <button class="resultado-equipo" onclick="elegirModoApuesta('combinada')">Combinada</button>
+          <div class="modo-ap-grid">
+            <button type="button" class="modo-ap-btn" onclick="elegirModoApuesta('simple')"><span class="modo-ap-ic simple">${MODO_AP_ICONO_SIMPLE}</span><span>Simple</span></button>
+            <button type="button" class="modo-ap-btn" onclick="elegirModoApuesta('combinada')"><span class="modo-ap-ic combinada">${MODO_AP_ICONO_COMBINADA}</span><span>Combinada</span></button>
+          </div>
           <div class="modal-botones">
             <button class="modal-cancelar" onclick="cerrarWizard()">Cancelar</button>
           </div>
@@ -7389,7 +7509,9 @@
     function statJugadorBasquet(jugadores, jugadorId, tipo){
       let j=(jugadores||[]).find(x=>String(x.id)===String(jugadorId));
       if(!j) return null;
-      if(tipo==='nba_pra') return j.pts+j.reb+j.ast;
+      // Combinaciones (28/12: P+A, R+A y P+R además de P+R+A). Si falta un dato, sin dato.
+      const COMBO={nba_pra:['pts','reb','ast'], nba_pa:['pts','ast'], nba_ra:['reb','ast'], nba_pr:['pts','reb']}[tipo];
+      if(COMBO) return COMBO.every(k=>typeof j[k]==='number') ? COMBO.reduce((a,k)=>a+j[k],0) : null;
       let v=j[tipo.replace('nba_','')];
       return typeof v==='number' ? v : null;
     }
@@ -7551,6 +7673,13 @@
         p.ganaHome=fx.teams && fx.teams.home ? fx.teams.home.winner : null;
         p.ganaAway=fx.teams && fx.teams.away ? fx.teams.away.winner : null;
         if(fx.league && fx.league.round) p.round=fx.league.round;
+        // Ficha reconstruida (ver reconstruirPartidosFaltantes): se completa con lo que trae la API.
+        if(p._reconstruido && fx.teams && fx.teams.home && fx.teams.away){
+          p.homeId=fx.teams.home.id; p.homeName=fx.teams.home.name; p.homeLogo=fx.teams.home.logo||null;
+          p.awayId=fx.teams.away.id; p.awayName=fx.teams.away.name; p.awayLogo=fx.teams.away.logo||null;
+          if(fx.league){ p.liga=fx.league.name; p.leagueId=fx.league.id; p.season=fx.league.season; }
+          delete p._reconstruido;
+        }
       }
       p.ultimaActualizacion=new Date().toISOString();
       aplicarStatsAMercados(fixtureId);
@@ -7787,7 +7916,25 @@
       }catch(e){}
     }
 
+    // 27/12: una apuesta activa cuyo partido ya no está en partidosSeguidos (se borró por error)
+    // quedaba "Sin datos del partido" / "Por arrancar" para siempre, porque solo se actualizan
+    // los partidos que siguen ahí. Se vuelve a crear una ficha mínima de fútbol y la próxima
+    // actualización le completa equipos, liga, horario, marcador y estadísticas.
+    function reconstruirPartidosFaltantes(){
+      let hubo=false;
+      mercados.forEach(m=>{
+        let fid=m.fixtureId;
+        if(fid===null || fid===undefined || m.categoria==='futuro') return;
+        if(partidosSeguidos[fid]) return;
+        if(!/^\d+$/.test(String(fid))) return; // solo fútbol (ids numéricos de la API)
+        partidosSeguidos[fid]={_deporte:'futbol', fixtureId:fid, status:'NS', kickoffISO:null, elapsed:null, stats:[], _reconstruido:true};
+        hubo=true;
+      });
+      return hubo;
+    }
+
     async function pollTodosLosPartidos(){
+      reconstruirPartidosFaltantes();
       refrescarSeriesClasifica();
       let elegibles=Object.keys(partidosSeguidos).filter(fid=>{
         let p=partidosSeguidos[fid];
@@ -7970,6 +8117,11 @@
         // Ahora que ya se resolvieron, liberamos el seguimiento de los partidos que ya no hagan falta
         let fixturesNecesarios=new Set();
         mercados.forEach(m=>fixturesNecesarios.add(String(m.fixtureId)));
+        // 27/12 (bug Betano x3 United–Forest): las selecciones de una combinada en armado todavía
+        // no están en "mercados" — sin esto, su partido se borraba mientras se armaba y la
+        // combinada quedaba "Sin datos del partido" para siempre.
+        (comboEnArmado||[]).forEach(l=>{ if(l.fixtureId!=null) fixturesNecesarios.add(String(l.fixtureId)); });
+        if(wizard && wizard.partidoElegido && wizard.partidoElegido.fixtureId!=null) fixturesNecesarios.add(String(wizard.partidoElegido.fixtureId));
         historialApuestas.forEach(h=>{
           if(h.resultado!=='pendiente') return;
           if(h.pendienteForma) fixturesNecesarios.add(String(h.pendienteForma.fixtureId));
@@ -10827,6 +10979,28 @@
     function lnFechaCorta(d){ let x=new Date(d); return `${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}`; }
 
     // Gráfico de barras compartido (Líneas y H2H). items: [{valor, partes:[{v,color}]?, logo, fecha, marca?}]
+    // 28/12: la etiqueta de la línea va lo más al centro posible, pero en una columna donde no tape el número de
+    // ninguna barra (con 12 barras o menos cada una lleva su valor arriba). Ancho de la etiqueta ≈ 46 px.
+    function lnPosEtiqueta(items, linea, maxV, alto, pocos, yLinea){
+      let n=items.length; if(!n) return 50;
+      if(!pocos) return 50;
+      let anchoCol=330/n, medio=Math.ceil(23/anchoCol)-0.5;
+      let choca=k=>{
+        for(let j=Math.max(0,Math.ceil(k-medio)); j<=Math.min(n-1,Math.floor(k+medio)); j++){
+          let topBarra=alto-Math.max(3,(items[j].valor/maxV)*alto);
+          // número de la barra: de topBarra-17 a topBarra; etiqueta: yLinea±11
+          if(topBarra-17 < yLinea+11 && topBarra > yLinea-11) return true;
+        }
+        return false;
+      };
+      let centro=(n-1)/2, cand=[];
+      for(let k=0;k<n;k++) cand.push(k);
+      // también los puntos entre dos barras
+      for(let k=0;k<n-1;k++) cand.push(k+0.5);
+      cand.sort((x,y)=>Math.abs(x-centro)-Math.abs(y-centro));
+      let k=cand.find(c=>!choca(c)); if(k===undefined) k=centro;
+      return ((k+0.5)/n*100).toFixed(2);
+    }
     function lnBarrasHtml(items, linea, opciones){
       opciones=opciones||{};
       let maxV=Math.max(...items.map(i=>i.valor), linea, 1)*1.12;
@@ -10846,7 +11020,8 @@
       }).join("");
       let eje=items.map(i=>`<span>${i.logo?`<img src="${i.logo}" alt="" class="ln-eje-escudo${i.marca?" "+i.marca:""}">`:`<em></em>`}${i.nombre?`<u>${i.nombre}</u>`:""}${pocos?`<small>${i.fecha}</small>`:""}</span>`).join("");
       return `<div class="ln-grafico">
-        <div class="ln-linea" style="top:${yLinea.toFixed(1)}px;"><span>+${lnFmt(linea)}</span></div>
+        <div class="ln-linea" style="top:${yLinea.toFixed(1)}px;"></div>
+        <div class="ln-linea-tag" style="top:${yLinea.toFixed(1)}px;left:${lnPosEtiqueta(items, linea, maxV, alto, pocos, yLinea)}%;">+${lnFmt(linea)}</div>
         <div class="ln-barras" style="height:${alto}px;">${barras}</div>
       </div>
       <div class="ln-eje">${eje}</div>`;
@@ -13342,7 +13517,7 @@
     // abajo un segundo gráfico: lo que la defensa rival le permitió al jugador del mismo puesto y orden
     // (WR2 contra el WR2 de cada rival) en sus últimos 10 partidos. Datos: football?action=americano-jugadores.
     const NFLJ_MERCADOS={
-      QB:[["pyd","Yds pase"],["cmp","Completos"],["ptd","TD pase"],["ryd","Yds carrera"]],
+      QB:[["pyd","Yds pase"],["cmp","Completos"],["att","Intentos"],["ptd","TD pase"],["ryd","Yds carrera"]],
       RB:[["ryd","Yds carrera"],["car","Acarreos"],["rec","Recep."],["recyd","Yds rec."],["td","TD"]],
       WR:[["rec","Recep."],["recyd","Yds rec."],["tgt","Targets"],["td","TD"]],
       TE:[["rec","Recep."],["recyd","Yds rec."],["tgt","Targets"],["td","TD"]]
@@ -16711,7 +16886,7 @@
     }
     function plFuenteNFL(merc){
       let partidos=(equipoDatos.rosterPartidos||[]).map(p=>({id:String(p.gameId), local:!!p.esLocal, fecha:p.fecha, liga:null,
-        logo:logoNfl(p.oponenteId), onclick:`abrirDesdeEquipo('americano-${p.gameId}')`}));
+        logo:p.oponenteLogo||logoNfl(p.oponenteId), onclick:`abrirDesdeEquipo('americano-${p.gameId}')`}));
       let jugadores=(equipoDatos.rosterJugadores||[]).map(j=>{
         let pp={}; (j.porPartido||[]).forEach(x=>{ pp[String(x.gameId)]={v:Number(x.v && x.v[merc.id])||0, sup:false}; });
         return {id:String(j.playerId), nombre:j.nombre, porPartido:pp, ficha:`abrirPantallaJugadorAmericano('${j.playerId}')`};
@@ -17100,7 +17275,8 @@
       document.getElementById("equipoContenido").innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
       try{
         let idApi=String(equipoActual.id).replace('americano-','');
-        let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-roster&team=${idApi}&_=${Date.now()}`,{cache:"no-store"});
+        let esNcaa=String(equipoActual.ligaId)==='2';
+        let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-roster&team=${idApi}${esNcaa?'&liga=2':''}&_=${Date.now()}`,{cache:"no-store"});
         let d=await r.json();
         equipoDatos.rosterJugadores=d.jugadores||[];
         equipoDatos.rosterPartidos=d.partidosEquipo||[];
@@ -19673,7 +19849,7 @@
       raiz.innerHTML=`<div class="ln-hoja-fondo" onclick="betsAbrirAgregar(false)"></div>
       <div class="ln-hoja" role="dialog" aria-label="Agregar apuesta">
         <div class="ln-hoja-asa"></div>
-        <div class="ln-hoja-head"><b>Agregar apuesta</b><small>¿qué querés cargar?</small></div>
+        <div class="ln-hoja-head"><b>Agregar apuesta</b></div>
         ${op('●','vivo','De hoy o próxima','Elegí el partido en Games y tocá el + de esa fila; la seguimos en vivo',"cambiarTab('partidos')")}
         ${op('✓','ok','Ya jugada','Buscás el partido entre los últimos resultados y la cargás decidida','abrirBuscadorApuestaManual()')}
         ${op('★','oro','A futuro','Campeón, goleador, ascenso… se resuelve más adelante','abrirApuestaFuturo()')}
@@ -19694,6 +19870,7 @@
 
       let legsCalc=mercados.map((m,i)=>{
         let p=partidosSeguidos[m.fixtureId];
+        if(p && p._reconstruido) p=undefined; // todavía sin equipos: se muestra cuando llegue la API
         return {m, i, p, ver:derivarVeredicto(m,p)};
       });
 
@@ -20465,9 +20642,14 @@
       if(cont) cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando picks…</p>`;
       try{
         let pAv=fetch(`${FUNCION_TG_BOT}?action=avatares&_=${Date.now()}`,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
-        let resp=await fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"});
-        let data=await resp.json();
-        tipsterPicks=(data.picks||[]).filter(pk=>!tipsterOculto(pk) && pickTieneCuota(pk));
+        // 28/12: si Games ya trajo la lista hace menos de 2 minutos, se usa esa y no se vuelve a pedir.
+        if(Array.isArray(gamesPicks) && gamesPicks.length && Date.now()-gamesPicksHora<2*60*1000){
+          tipsterPicks=gamesPicks.slice();
+        } else {
+          let resp=await fetchConReintento(`${FUNCION_PICKS}?action=list&_=${Date.now()}`,{cache:"no-store"});
+          let data=await resp.json();
+          tipsterPicks=(data.picks||[]).filter(pk=>!tipsterOculto(pk) && pickTieneCuota(pk));
+        }
         let av=await pAv;
         tipsterFotos=(av&&av.avatares)||{};
       }catch(e){
@@ -20507,17 +20689,17 @@
     // cada 2 minutos mientras hay partidos en juego) y la app solo los lee de picks-datos: todos los usuarios
     // ven lo mismo y nadie consulta la API por su cuenta. Solo se piden los partidos ya empezados.
     async function evaluarTodosLosPicks(){
-      let ahora=Date.now(), claves=new Set(), fechasAm={};
+      let ahora=Date.now(), claves=new Set(), fechasAm={}, mitades=new Set();
       tipsterPicks.forEach(pk=>(pk.legs||[pk]).forEach(l=>{
         if(!l || !l.fixtureId || l.categoria==='manual' || l.categoria==='futuro' || !(new Date(l.kickoffISO).getTime()<=ahora)) return;
         if(esBasquetId(l.fixtureId)) claves.add(`nba:${l.fixtureId}`);
         else if(l.deporte==="americano"){ claves.add(`am:${l.fixtureId}`); fechasAm[String(l.fixtureId)]=new Date(l.kickoffISO).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}); }
-        else claves.add(`fut:${l.fixtureId}`);
+        else { claves.add(`fut:${l.fixtureId}`); if(usaStatsPorTiempo(l)) mitades.add(String(l.fixtureId)); }
       }));
       let datos={};
       if(claves.size){
         try{
-          let r=await fetchConReintento(FUNCION_PICKS_DATOS,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({claves:[...claves], fechasAm})});
+          let r=await fetchConReintento(FUNCION_PICKS_DATOS,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({claves:[...claves], fechasAm, mitades:[...mitades]})});
           datos=(await r.json()).datos||{};
         }catch(e){ return; /* se deja lo que había: se reintenta en la próxima vuelta */ }
       }
@@ -20542,6 +20724,14 @@
                             // sigue igual: no es parte de lo que se tocó en esta sesión.
         golesHome: fx.goals?fx.goals.home:null,
         golesAway: fx.goals?fx.goals.away:null,
+        // 28/12 (Daniel): picks de 1er y 2do tiempo. Marcador del entretiempo y de los 90' y estadísticas por
+        // tiempo (las guarda picks-datos), igual que en Bets (aplicarResultadoAFixture).
+        golesHomeHT: fx.score && fx.score.halftime ? fx.score.halftime.home : null,
+        golesAwayHT: fx.score && fx.score.halftime ? fx.score.halftime.away : null,
+        golesHomeFT90: fx.score && fx.score.fulltime ? fx.score.fulltime.home : null,
+        golesAwayFT90: fx.score && fx.score.fulltime ? fx.score.fulltime.away : null,
+        stats1h: resultado.statistics1h && resultado.statistics1h.length ? resultado.statistics1h : null,
+        stats2h: resultado.statistics2h && resultado.statistics2h.length ? resultado.statistics2h : null,
         homeId: fx.teams.home.id,
         awayId: fx.teams.away.id
       };
@@ -21328,13 +21518,21 @@
       let pct=l=>l.length?Math.round(l.filter(x=>x.cumple).length/l.length*100):null;
       let hace30=Date.now()-30*86400000, hace7=Date.now()-7*86400000;
       let r30=res.filter(x=>x.t>=hace30), r7=res.filter(x=>x.t>=hace7);
+      // 27/12 (Daniel): período "Hoy" = picks resueltos en el día, en hora de Argentina. No hay hora de
+      // resolución guardada: cuenta el día (ART) en que arrancó el último partido del pick.
+      let hoyArt=tpaDiaArt(Date.now()), rHoy=res.filter(x=>tpaDiaArt(x.t)===hoyArt);
       // 23/12 (Daniel): el ranking ordena por Yield (ganancia en unidades / unidades apostadas)
       // del período elegido; % de acierto y cantidad de picks quedan como datos secundarios.
-      return {total:picks.length, resueltos:res.length, hist:pct(res), d30:pct(r30), d7:pct(r7), per:{hist:tpaMetricas(res), d30:tpaMetricas(r30), d7:tpaMetricas(r7)}, listas:{hist:res, d30:r30, d7:r7}, forma:res.slice(-10).map(x=>x.cumple)};
+      return {total:picks.length, resueltos:res.length, hist:pct(res), d30:pct(r30), d7:pct(r7), per:{hist:tpaMetricas(res), d30:tpaMetricas(r30), d7:tpaMetricas(r7), hoy:tpaMetricas(rHoy)}, listas:{hist:res, d30:r30, d7:r7, hoy:rHoy}, forma:res.slice(-10).map(x=>x.cumple)};
     }
     // Métricas de una lista de picks resueltos: n, % de acierto, unidades ganadas y Yield.
     // Mismo cálculo que statsTipsterDe: un pick sin stake cuenta 1 u; sin cuota, gana 0.
     const TPA_MIN_RANKING=1;
+    // 27/12 (Daniel): ordenando por Yield o % de acierto solo entran al ranking los tipsters con al
+    // menos 4 apuestas resueltas en el período; los demás van al final, sin posición.
+    const TPA_MIN_RANKING_TASA=4;
+    const tpaMinRanking=orden=>(orden==="yld"||orden==="pct")?TPA_MIN_RANKING_TASA:TPA_MIN_RANKING;
+    const tpaDiaArt=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'});
     function tpaMetricas(lista){
       let apost=0, gan=0, ok=0;
       lista.forEach(({pk,cumple})=>{
@@ -21408,7 +21606,9 @@
       let k=perfilTipsterPeriodo, clave={"7":"d7","30":"d30"}[k]||"hist";
       let m=st.per[clave], lista=st.listas[clave];
       let desdeT={"7":Date.now()-7*86400000,"30":Date.now()-30*86400000}[k]||0;
-      let anul=fin.filter(x=>x.cumple===null && tpaKickUltimo(x.pk)>=desdeT).length;
+      // 28/12: "anulada" es solo la marcada así a mano; un pick terminado sin resultado (mercado que se marca a mano y
+      // todavía no se marcó, o sin datos de la API) no cuenta acá.
+      let anul=fin.filter(x=>x.cumple===null && !tpaPickSinResultado(x.pk) && tpaKickUltimo(x.pk)>=desdeT).length;
       let g=lista.filter(x=>x.cumple).length, p=lista.length-g;
       let selector=`<div class="tpp-per">${[["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="${k===v?"on":""}" onclick="tpaPerfilPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
       let uCls=m.u>=0?"tpa-ok":"tpa-mal";
@@ -21418,9 +21618,10 @@
       return selector+hero+barras;
     }
     function tpaPerfilFilaHist(pk, cumple){
-      let col=cumple===true?"var(--menta)":(cumple===false?"var(--red)":"var(--text-faint)");
-      let tx=cumple===true?"GANADA":(cumple===false?"PERDIDA":"ANULADA");
-      let u=tpaUnidadesPick(pk,cumple), uTxt=(u>0?"+":u<0?"−":"")+Math.abs(u).toFixed(2)+" u";
+      let sinDato=cumple===null && tpaPickSinResultado(pk);
+      let col=cumple===true?"var(--menta)":(cumple===false?"var(--red)":(sinDato?"var(--gold)":"var(--text-faint)"));
+      let tx=cumple===true?"GANADA":(cumple===false?"PERDIDA":(sinDato?"PENDIENTE":"ANULADA"));
+      let u=tpaUnidadesPick(pk,cumple), uTxt=sinDato?"":(u>0?"+":u<0?"−":"")+Math.abs(u).toFixed(2)+" u";
       let fecha=new Date(tpaKickUltimo(pk)).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
       let legs=pk.legs&&pk.legs.length?pk.legs:[pk], combo=legs.length>1;
       let cuerpo=gruposLegsPorPartido(legs).map(gr=>`<div class="tpp-ev">${textoAlcanceLeg(gr[0], gr[0].homeName, gr[0].awayName)}</div>${gr.map(l=>{
@@ -21526,20 +21727,22 @@
       let tips=listaTipsters();
 
       if(tipsterSubtab==='ranking'){
-        html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Período</span>${[["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
-        let clave={"7":"d7","30":"d30"}[tipsterRankPeriodo]||"hist";
+        html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Período</span>${[["hoy","Hoy"],["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="tpa-chip solo${tipsterRankPeriodo===v?" on":""}" onclick="tpaPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
+        let clave={"hoy":"hoy","7":"d7","30":"d30"}[tipsterRankPeriodo]||"hist";
+        // 27/12 (Daniel): el ranking de Hoy se muestra solo por Unidades (sin chips de orden).
+        let esHoy=tipsterRankPeriodo==="hoy", ordenVista=esHoy?"u":tipsterRankOrden, minRk=tpaMinRanking(ordenVista);
         let todos=tips.map(t=>{ let st=tpaStats(t.id); return Object.assign({}, t, st, {m:st.per[clave]}); });
-        // 23/12: sin mínimo de picks por ahora (Daniel). Los que no tienen picks resueltos en el
-        // período van al final, sin posición.
-        let ord=TPA_ORDENES[tipsterRankOrden]||TPA_ORDENES.u;
-        html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Ordenar por</span>${Object.entries(TPA_ORDENES).map(([v,o])=>`<button class="tpa-chip solo${tipsterRankOrden===v?" on":""}" onclick="tpaOrden('${v}')">${o.chip}</button>`).join("")}</div>`;
+        // Mínimo para tener posición: 1 apuesta resuelta por Unidades, 4 por Yield o % de acierto
+        // (27/12, Daniel). Los que no llegan van al final, sin posición.
+        let ord=TPA_ORDENES[ordenVista]||TPA_ORDENES.u;
+        if(!esHoy) html+=`<div class="tpa-chips tpa-orden"><span class="tpa-orden-lbl">Ordenar por</span>${Object.entries(TPA_ORDENES).map(([v,o])=>`<button class="tpa-chip solo${tipsterRankOrden===v?" on":""}" onclick="tpaOrden('${v}')">${o.chip}</button>`).join("")}</div>`;
         // Desempate: las otras dos métricas y, al final, cuántos picks resueltos tiene.
-        let claves=[tipsterRankOrden, ...["yld","u","pct"].filter(k=>k!==tipsterRankOrden)];
-        let rk=todos.filter(t=>t.m.n>=TPA_MIN_RANKING).sort((a,b)=>{
+        let claves=[ordenVista, ...["yld","u","pct"].filter(k=>k!==ordenVista)];
+        let rk=todos.filter(t=>t.m.n>=minRk).sort((a,b)=>{
           for(let k of claves){ let d=(TPA_ORDENES[k].val(b.m)||0)-(TPA_ORDENES[k].val(a.m)||0); if(d) return d; }
           return b.m.n-a.m.n;
         });
-        let enEval=todos.filter(t=>t.m.n<TPA_MIN_RANKING).sort((a,b)=>b.total-a.total);
+        let enEval=todos.filter(t=>t.m.n<minRk).sort((a,b)=>(b.m.n-a.m.n)||(b.total-a.total));
         // 24/12 (Daniel): solo se ve el dato del criterio elegido; nada de métricas secundarias.
         let resto=rk;
         if(rk.length>=3){
@@ -21559,7 +21762,9 @@
           yld:`Ordenado por <b>Yield</b>: lo que ganás por cada 100 unidades apostadas siguiendo sus picks con su stake. <button class="info-btn-mini" onclick="abrirInfoMetrica('yield')" aria-label="Qué es el Yield">ⓘ</button>`,
           u:`Ordenado por <b>Unidades</b>: lo ganado o perdido en unidades siguiendo sus picks con su stake.`,
           pct:`Ordenado por <b>% de acierto</b>: picks ganados sobre picks resueltos.`
-        }[tipsterRankOrden];
+        }[ordenVista];
+        if(minRk>1) explica+=` Entran los tipsters con al menos ${minRk} apuestas resueltas en el período; el resto va al final, sin posición.`;
+        if(esHoy) explica+=` Hoy: solo picks resueltos en el día (hora de Argentina).`;
         html+=`<p class="tpa-rank-nota tpa-nota-pie">${explica}</p>${tpaNotaPie()}`;
         cont.innerHTML=html;
         return;
@@ -21567,6 +21772,7 @@
 
       // ---- Picks ----
       let esTodos=tipsterSeleccionado==='todos';
+      html+=tpaAvisoParaMarcar();
       html+=`<div class="tpa-chips tpa-sel-tipster"><button class="tpa-chip${esTodos?" on":""}" onclick="dpCambiarTipsterSeleccionado('todos')"><span class="tpa-av" style="width:24px;height:24px;font-size:12px;background:var(--navy)">★</span>Todos</button>${tips.map(t=>`<button class="tpa-chip${tipsterSeleccionado===t.id?" on":""}" onclick="dpCambiarTipsterSeleccionado('${t.id}')">${tpaAv(t,24,false)}${t.nombre}</button>`).join("")}</div>`;
       let picksVista=esTodos?tipsterPicks:tipsterPicks.filter(pk=>idTipster(pk)===tipsterSeleccionado);
       let activos=[], finalizados=[];
@@ -21606,9 +21812,64 @@
       tpaAjustarLineas(cont);
     }
 
+    // ---------- Picks para marcar (solo admin, 28/12, pedido de Daniel) ----------
+    // Picks terminados que no tienen resultado: mercados que se marcan a mano y todavía no se marcaron, o partidos
+    // de los que la API no trajo el dato. Arriba de Picks aparece un aviso con la cantidad; al tocarlo se listan y
+    // cada uno abre el panel de corrección. Nadie más lo ve.
+    let tpaVolverAParaMarcar=false;
+    // Hándicap que terminó justo en la línea (ej. -2 y ganó por 2): se devuelve, es una anulada de verdad.
+    function tpaLegEsPush(l){
+      if(l.categoria!=='handicap' && l.categoria!=='handicap_asiatico') return false;
+      if(!Number.isInteger(Number(l.handicap))) return false;
+      let res=tipsterEvaluaciones[l.fixtureId], g=res && res.fixture && res.fixture.goals;
+      if(!g || g.home===null || g.home===undefined) return false;
+      let dif=l.seleccion==='visitante' ? g.away-g.home : g.home-g.away;
+      return dif+Number(l.handicap)===0;
+    }
+    // Terminado y sin resultado real: falta marcarlo (mercado a mano) o la API no trajo el dato.
+    function tpaPickSinResultado(pk){
+      if(pk.resultadoManual) return false;
+      let r=evaluarPick(pk);
+      if(!r.finalizado || r.cumple!==null) return false;
+      let legs=pk.legs&&pk.legs.length?pk.legs:[pk];
+      return !legs.filter(l=>evaluarLegPick(l).cumple===null).every(tpaLegEsPush);
+    }
+    function tpaPicksParaMarcar(){
+      return tipsterPicks.filter(pk=>tpaMedido(pk) && tpaPickSinResultado(pk))
+        .sort((a,b)=>tpaKickUltimo(b)-tpaKickUltimo(a));
+    }
+    function tpaAvisoParaMarcar(){
+      if(!adminTipsterDesbloqueado) return "";
+      let n=tpaPicksParaMarcar().length;
+      if(!n) return "";
+      return `<button class="tpa-para-marcar" onclick="tpaAbrirParaMarcar()"><span class="tpa-pm-num">${n}</span><span class="tpa-pm-tx"><b>${n===1?"1 pick para marcar":`${n} picks para marcar`}</b><small>Terminados sin resultado · solo lo ves vos</small></span><span class="tpa-pm-ir">›</span></button>`;
+    }
+    function tpaAbrirParaMarcar(){
+      let lista=tpaPicksParaMarcar();
+      if(!lista.length){ cerrarDetallePick(); tpaVolverAParaMarcar=false; return; }
+      let fila=pk=>{
+        let legs=pk.legs&&pk.legs.length?pk.legs:[pk], leg0=legs[0], combo=legs.length>1;
+        let nombre=pk.tipsterNombre||(pk.tipster==='daniel'?'Belicosis':pk.tipster);
+        let fecha=new Date(tpaKickUltimo(pk)).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
+        let motivo=legs.some(legEsManual)?"se marca a mano":"sin datos de la API";
+        return `<button class="tpa-pm-fila" onclick="abrirDetallePick('${pk.id}', true)">
+          <div class="tpa-pm-cab"><b>${nombre}</b><span>${fecha} · ${motivo}</span></div>
+          <div class="tpp-ev">${textoAlcanceLeg(leg0, leg0.homeName, leg0.awayName)}${combo?` · combinada de ${legs.length}`:""}</div>
+          <div class="tpp-pr">${combo?legs.filter(l=>evaluarLegPick(l).cumple===null).map(textoPronosticoLeg).join(" + "):textoPronosticoPick(pk)}</div>
+          <div class="tpa-pm-pie"><span class="tpp-cuota">@ ${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</span><span>Marcar ›</span></div></button>`;
+      };
+      document.getElementById("modalDetallePickContenido").innerHTML=`
+        <div class="modal-drag"></div>
+        <div class="modal-header"><div></div><button class="modal-cerrar" onclick="tpaVolverAParaMarcar=false; cerrarDetallePick()">✕</button></div>
+        <div class="modal-seccion"><p class="modal-seccion-titulo">Picks para marcar · ${lista.length}</p>${lista.map(fila).join("")}
+        <p class="tpa-pm-nota">Tocá uno para marcarlo como ganado, perdido o anulado.</p></div>`;
+      document.getElementById("overlayDetallePick").style.display="flex";
+    }
+
     // ---------- Detalle de un pick ----------
 
-    function abrirDetallePick(id){
+    function abrirDetallePick(id, desdeParaMarcar){
+      tpaVolverAParaMarcar=!!desdeParaMarcar;
       // 22/12 (pedido de Daniel): el detalle ya no se muestra a nadie. Solo el administrador
       // puede abrir un pick, y únicamente para corregir el resultado o eliminarlo.
       if(!adminTipsterDesbloqueado) return;
@@ -21743,8 +22004,13 @@
         });
         let data=await resp.json();
         if(!resp.ok){ alert(data.error||"No se pudo guardar los cambios."); return; }
+        // 28/12 (Daniel): el cambio se aplica ya en la copia local. Antes cargarTipsterPicks reusaba la lista de
+        // Games (menos de 2 minutos) y, además, el servidor puede devolver la versión vieja un rato: el pick seguía igual.
+        [tipsterPicks, Array.isArray(gamesPicks)?gamesPicks:[]].forEach(l=>l.forEach(p=>{ if(p.id===id){ p.resultadoManual=resultadoManual; if(publicadoEn) p.publicadoEn=publicadoEn; } }));
         cerrarDetallePick();
-        cargarTipsterPicks();
+        renderTipster();
+        if(tpaVolverAParaMarcar) tpaAbrirParaMarcar();
+        if(perfilTipsterAbierto && document.getElementById("overlayPerfilTipster").style.display!=="none") renderPerfilTipster();
       }catch(e){
         alert("No se pudo conectar con el servidor para guardar los cambios.");
       }
@@ -23536,6 +23802,7 @@
         let da=localStorage.getItem('rt_deportes_activos');
         if(da) deportesActivos=new Set(JSON.parse(da));
         if(!BEISBOL_VISIBLE) deportesActivos.delete('beisbol');
+        reconstruirPartidosFaltantes();
         if(Object.keys(partidosSeguidos).length){
           intervaloStats=setInterval(pollTodosLosPartidos, 60000);
           pollTodosLosPartidos();
