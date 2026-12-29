@@ -83,7 +83,7 @@ function aplicarVivoEuro(p, h) {
   Object.assign(p, { pl, pv, cuartosLocal: cuartos("A"), cuartosVisitante: cuartos("B") });
   if (terminado) return Object.assign(p, { estado: "FT", texto: null });
   if (q === 2 && cerrado) return Object.assign(p, { estado: "HT", texto: "Entretiempo" });
-  return Object.assign(p, { estado: extra > 0 ? "OT" : `Q${q}`, texto: cerrado ? `Fin ${nombre}` : `${nombre} ${resta}` });
+  return Object.assign(p, { estado: extra > 0 ? "OT" : `Q${q}`, texto: !min ? "1º 10:00" : cerrado ? `Fin ${nombre}` : `${nombre} ${resta}` }); // sin tiempo jugado = recién por largar
 }
 function estadisticasEuro(b) {
   const t = ((b && b.Stats) || []).map(x => x.totr);
