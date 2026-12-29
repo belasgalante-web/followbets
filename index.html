@@ -3644,6 +3644,18 @@
     .tpa-perfil-stats > div{ background:var(--bg-elev2); border-radius:12px; padding:9px 4px; text-align:center; }
     .tpa-perfil-stats span{ display:block; font-size:9.5px; font-weight:700; letter-spacing:.06em; color:var(--text-faint); }
     .tpa-perfil-stats b{ font-family:var(--font-display); font-size:17px; }
+    .tpa-para-marcar{ display:flex; align-items:center; gap:12px; width:100%; margin:0 0 12px; padding:12px 14px; border-radius:16px;
+      border:1.5px solid rgba(242,183,5,.45); background:rgba(242,183,5,.10); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+    .tpa-pm-num{ flex:none; width:34px; height:34px; border-radius:50%; background:var(--gold); color:#2A1C00; font-weight:800; font-size:16px; display:flex; align-items:center; justify-content:center; }
+    .tpa-pm-tx{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+    .tpa-pm-tx b{ font-size:15px; }
+    .tpa-pm-tx small{ font-size:12px; color:var(--text-dim); }
+    .tpa-pm-ir{ font-size:22px; color:var(--gold); flex:none; }
+    .tpa-pm-fila{ display:block; width:100%; text-align:left; font:inherit; color:var(--text); background:var(--bg-elev2); border:0; border-left:3px solid var(--gold); border-radius:14px; padding:10px 12px; margin:0 0 8px; cursor:pointer; }
+    .tpa-pm-cab{ display:flex; justify-content:space-between; gap:8px; font-size:12px; }
+    .tpa-pm-cab span{ color:var(--text-faint); font-weight:700; }
+    .tpa-pm-pie{ display:flex; justify-content:space-between; align-items:center; margin-top:4px; font-size:12.5px; font-weight:800; color:var(--gold); }
+    .tpa-pm-nota{ font-size:11.5px; color:var(--text-faint); margin:10px 2px 0; }
     .tpp-per{ display:flex; padding:4px; border-radius:999px; background:var(--bg); margin:0 0 10px; }
     .tpp-per button{ flex:1; border:0; background:none; color:var(--text-dim); font:inherit; font-size:13.5px; font-weight:700; padding:8px 0; border-radius:999px; }
     .tpp-per button.on{ background:#fff; color:var(--navy,#0E1B2C); }
@@ -21576,7 +21588,7 @@
       let desdeT={"7":Date.now()-7*86400000,"30":Date.now()-30*86400000}[k]||0;
       // 28/12: "anulada" es solo la marcada así a mano; un pick terminado sin resultado (mercado que se marca a mano y
       // todavía no se marcó, o sin datos de la API) no cuenta acá.
-      let anul=fin.filter(x=>x.cumple===null && x.pk.resultadoManual==='anulada' && tpaKickUltimo(x.pk)>=desdeT).length;
+      let anul=fin.filter(x=>x.cumple===null && !tpaPickSinResultado(x.pk) && tpaKickUltimo(x.pk)>=desdeT).length;
       let g=lista.filter(x=>x.cumple).length, p=lista.length-g;
       let selector=`<div class="tpp-per">${[["7","7 días"],["30","30 días"],["hist","Histórico"]].map(([v,tx])=>`<button class="${k===v?"on":""}" onclick="tpaPerfilPeriodo('${v}')">${tx}</button>`).join("")}</div>`;
       let uCls=m.u>=0?"tpa-ok":"tpa-mal";
@@ -21586,7 +21598,7 @@
       return selector+hero+barras;
     }
     function tpaPerfilFilaHist(pk, cumple){
-      let sinDato=cumple===null && pk.resultadoManual!=='anulada';
+      let sinDato=cumple===null && tpaPickSinResultado(pk);
       let col=cumple===true?"var(--menta)":(cumple===false?"var(--red)":(sinDato?"var(--gold)":"var(--text-faint)"));
       let tx=cumple===true?"GANADA":(cumple===false?"PERDIDA":(sinDato?"PENDIENTE":"ANULADA"));
       let u=tpaUnidadesPick(pk,cumple), uTxt=sinDato?"":(u>0?"+":u<0?"−":"")+Math.abs(u).toFixed(2)+" u";
@@ -21740,6 +21752,7 @@
 
       // ---- Picks ----
       let esTodos=tipsterSeleccionado==='todos';
+      html+=tpaAvisoParaMarcar();
       html+=`<div class="tpa-chips tpa-sel-tipster"><button class="tpa-chip${esTodos?" on":""}" onclick="dpCambiarTipsterSeleccionado('todos')"><span class="tpa-av" style="width:24px;height:24px;font-size:12px;background:var(--navy)">★</span>Todos</button>${tips.map(t=>`<button class="tpa-chip${tipsterSeleccionado===t.id?" on":""}" onclick="dpCambiarTipsterSeleccionado('${t.id}')">${tpaAv(t,24,false)}${t.nombre}</button>`).join("")}</div>`;
       let picksVista=esTodos?tipsterPicks:tipsterPicks.filter(pk=>idTipster(pk)===tipsterSeleccionado);
       let activos=[], finalizados=[];
@@ -21779,9 +21792,64 @@
       tpaAjustarLineas(cont);
     }
 
+    // ---------- Picks para marcar (solo admin, 28/12, pedido de Daniel) ----------
+    // Picks terminados que no tienen resultado: mercados que se marcan a mano y todavía no se marcaron, o partidos
+    // de los que la API no trajo el dato. Arriba de Picks aparece un aviso con la cantidad; al tocarlo se listan y
+    // cada uno abre el panel de corrección. Nadie más lo ve.
+    let tpaVolverAParaMarcar=false;
+    // Hándicap que terminó justo en la línea (ej. -2 y ganó por 2): se devuelve, es una anulada de verdad.
+    function tpaLegEsPush(l){
+      if(l.categoria!=='handicap' && l.categoria!=='handicap_asiatico') return false;
+      if(!Number.isInteger(Number(l.handicap))) return false;
+      let res=tipsterEvaluaciones[l.fixtureId], g=res && res.fixture && res.fixture.goals;
+      if(!g || g.home===null || g.home===undefined) return false;
+      let dif=l.seleccion==='visitante' ? g.away-g.home : g.home-g.away;
+      return dif+Number(l.handicap)===0;
+    }
+    // Terminado y sin resultado real: falta marcarlo (mercado a mano) o la API no trajo el dato.
+    function tpaPickSinResultado(pk){
+      if(pk.resultadoManual) return false;
+      let r=evaluarPick(pk);
+      if(!r.finalizado || r.cumple!==null) return false;
+      let legs=pk.legs&&pk.legs.length?pk.legs:[pk];
+      return !legs.filter(l=>evaluarLegPick(l).cumple===null).every(tpaLegEsPush);
+    }
+    function tpaPicksParaMarcar(){
+      return tipsterPicks.filter(pk=>tpaMedido(pk) && tpaPickSinResultado(pk))
+        .sort((a,b)=>tpaKickUltimo(b)-tpaKickUltimo(a));
+    }
+    function tpaAvisoParaMarcar(){
+      if(!adminTipsterDesbloqueado) return "";
+      let n=tpaPicksParaMarcar().length;
+      if(!n) return "";
+      return `<button class="tpa-para-marcar" onclick="tpaAbrirParaMarcar()"><span class="tpa-pm-num">${n}</span><span class="tpa-pm-tx"><b>${n===1?"1 pick para marcar":`${n} picks para marcar`}</b><small>Terminados sin resultado · solo lo ves vos</small></span><span class="tpa-pm-ir">›</span></button>`;
+    }
+    function tpaAbrirParaMarcar(){
+      let lista=tpaPicksParaMarcar();
+      if(!lista.length){ cerrarDetallePick(); tpaVolverAParaMarcar=false; return; }
+      let fila=pk=>{
+        let legs=pk.legs&&pk.legs.length?pk.legs:[pk], leg0=legs[0], combo=legs.length>1;
+        let nombre=pk.tipsterNombre||(pk.tipster==='daniel'?'Belicosis':pk.tipster);
+        let fecha=new Date(tpaKickUltimo(pk)).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
+        let motivo=legs.some(legEsManual)?"se marca a mano":"sin datos de la API";
+        return `<button class="tpa-pm-fila" onclick="abrirDetallePick('${pk.id}', true)">
+          <div class="tpa-pm-cab"><b>${nombre}</b><span>${fecha} · ${motivo}</span></div>
+          <div class="tpp-ev">${textoAlcanceLeg(leg0, leg0.homeName, leg0.awayName)}${combo?` · combinada de ${legs.length}`:""}</div>
+          <div class="tpp-pr">${combo?legs.filter(l=>evaluarLegPick(l).cumple===null).map(textoPronosticoLeg).join(" + "):textoPronosticoPick(pk)}</div>
+          <div class="tpa-pm-pie"><span class="tpp-cuota">@ ${pk.cuota?Number(pk.cuota).toFixed(2):"—"}</span><span>Marcar ›</span></div></button>`;
+      };
+      document.getElementById("modalDetallePickContenido").innerHTML=`
+        <div class="modal-drag"></div>
+        <div class="modal-header"><div></div><button class="modal-cerrar" onclick="tpaVolverAParaMarcar=false; cerrarDetallePick()">✕</button></div>
+        <div class="modal-seccion"><p class="modal-seccion-titulo">Picks para marcar · ${lista.length}</p>${lista.map(fila).join("")}
+        <p class="tpa-pm-nota">Tocá uno para marcarlo como ganado, perdido o anulado.</p></div>`;
+      document.getElementById("overlayDetallePick").style.display="flex";
+    }
+
     // ---------- Detalle de un pick ----------
 
-    function abrirDetallePick(id){
+    function abrirDetallePick(id, desdeParaMarcar){
+      tpaVolverAParaMarcar=!!desdeParaMarcar;
       // 22/12 (pedido de Daniel): el detalle ya no se muestra a nadie. Solo el administrador
       // puede abrir un pick, y únicamente para corregir el resultado o eliminarlo.
       if(!adminTipsterDesbloqueado) return;
@@ -21921,6 +21989,7 @@
         [tipsterPicks, Array.isArray(gamesPicks)?gamesPicks:[]].forEach(l=>l.forEach(p=>{ if(p.id===id){ p.resultadoManual=resultadoManual; if(publicadoEn) p.publicadoEn=publicadoEn; } }));
         cerrarDetallePick();
         renderTipster();
+        if(tpaVolverAParaMarcar) tpaAbrirParaMarcar();
         if(perfilTipsterAbierto && document.getElementById("overlayPerfilTipster").style.display!=="none") renderPerfilTipster();
       }catch(e){
         alert("No se pudo conectar con el servidor para guardar los cambios.");
