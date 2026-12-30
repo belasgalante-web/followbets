@@ -130,6 +130,7 @@ comportamiento de producción.
   en adelante sale de `calendario()` (clave `sin-resultado`, armada con los cruces), que `basquet-historial` refresca: la semana que viene y lo
   jugado que no quedó archivado. El plan cuenta ayer/hoy/mañana en UTC: a las 21 h de acá deja de dar el de ayer; en vivo
   se pide cada 5, 8 o 15 minutos según lo gastado. Posiciones se calcula con los resultados (% de victorias).
+  Los finales pueden venir a medias y corregirse horas después: `repasar` los vuelve a pedir a las 8, 24, 48 y 96 h.
   `basquet-historial.js` lo va juntando (Argentina, España y Brasil) con los cruces de cada par de equipos;
   avance en `basquet-ligas?action=estado`. Prender una liga solo con su historial completo y OK de Daniel.
 - MLB publicada pero OCULTA (`BEISBOL_VISIBLE=false`; `mlb-guardar` comentada en netlify.toml) hasta que se confirme la temporada 2027.

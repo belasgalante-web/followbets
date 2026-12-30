@@ -53,9 +53,33 @@ async function avanzar(d, hoyUTC) {
     // Se arma en la vuelta siguiente a la última carga, para leer todo ya asentado.
     if (!faltan.length && resumen.armadas[liga] !== equipos.length) { await armar(d, equipos, todos); resumen.armadas[liga] = equipos.length; }
   }
-  if (d.calendario && Object.values(resumen.ligas).every(l => !l.faltan)) await refrescar(d, hoyUTC);
+  if (d.calendario && Object.values(resumen.ligas).every(l => !l.faltan)) { await repasar(d); await refrescar(d, hoyUTC); }
   await d.guardar("carga", resumen);
   return resumen;
+}
+
+// API-Basketball a veces cierra un partido con un marcador a medias y lo corrige horas después (28/12/2026:
+// Ferro-San Lorenzo quedó 78-71 y fue 91-80). Cada final se vuelve a pedir a las 8, 24, 48 y 96 horas de
+// empezado, hasta 3 por vuelta; si cambió, se pisa el resultado y se vuelven a pedir sus estadísticas.
+const REPASOS = [8, 24, 48, 96], DIAS_REPASO = 10;
+const tocaRepaso = (inicio, ahora) => REPASOS.filter(h => ahora - Date.parse(inicio) >= h * 3600000).length;
+async function repasar(d) {
+  const ahora = Date.now(), finales = await d.recientes(new Date(ahora - DIAS_REPASO * 86400000).toISOString());
+  const hechos = (await d.leer("repasos")) || {}, vigentes = new Set(finales.map(x => x.id));
+  const tocan = finales.filter(x => (hechos[x.id] || 0) < tocaRepaso(x.inicio, ahora)).slice(0, 3);
+  for (const x of tocan) {
+    const par = [x.local.id, x.visitante.id].map(id => id - C.BASE_API).sort((a, b) => a - b).join("-");
+    const r = await d.pedirApi(`/games?h2h=${par}&timezone=America/Argentina/Buenos_Aires`, TOPE_REFRESCO);
+    if (!r) return;
+    const l = r.filter(g => g.date >= DESDE).map(C.partidoApi).filter(Boolean), y = l.find(z => z.id === x.id);
+    if (l.length) await d.guardar(`cruce:${par}`, l);
+    if (y && y.estado === "FT" && y.pl !== null && JSON.stringify([y.pl, y.pv, y.cuartosLocal, y.cuartosVisitante]) !== JSON.stringify([x.pl, x.pv, x.cuartosLocal, x.cuartosVisitante])) {
+      await d.archivar([y]);
+      await d.guardar(`st2:${x.id}`, { ts: 0, fin: false, equipos: {} });
+    }
+    hechos[x.id] = tocaRepaso(x.inicio, ahora);
+    await d.guardar("repasos", Object.fromEntries(Object.entries(hechos).filter(([id]) => vigentes.has(id))));
+  }
 }
 
 // Primero los que se jugaron y no quedaron archivados; después, los de la semana que viene.
@@ -94,4 +118,4 @@ async function armar(d, equipos, todos) {
   }));
 }
 
-module.exports = { avanzar, pares, LIGAS_CARGA, MAX_EQUIPO };
+module.exports = { avanzar, repasar, pares, LIGAS_CARGA, MAX_EQUIPO };
