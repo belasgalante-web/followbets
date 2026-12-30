@@ -312,7 +312,9 @@ async function fichaApi(id) {
   } catch (e) { return { partido, equipos: (g && g.equipos) || {} }; }
 }
 
-exports.interno = { leer, guardar, pedirApi, apiDelDia, calendario, archivar }; // los usa basquet-historial.js
+// Partidos terminados de las ligas visibles desde una fecha, para volver a mirar el resultado.
+const recientes = async desde => (await Promise.all(LIGAS_VISIBLES.map(l => jugadosLiga(l, anioActual())))).flat().filter(x => x.inicio >= desde).sort((a, b) => b.inicio.localeCompare(a.inicio));
+exports.interno = { leer, guardar, pedirApi, apiDelDia, calendario, archivar, recientes }; // los usa basquet-historial.js
 
 async function pedir(url, headers) {
   const r = await fetch(url, { headers: { Accept: "application/json", ...headers }, signal: AbortSignal.timeout(9000) });
