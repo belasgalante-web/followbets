@@ -98,8 +98,9 @@ async function ranks(wta) {
     });
     if (!x.retiro) { const k = `${Math.max(x.pl, x.pv)}-${Math.min(x.pl, x.pv)}`; sets.set(k, (sets.get(k) || 0) + 1); completos++; }
   });
-  const lista = [...js.values()].filter(o => o.pj >= Math.max(10, l.length / 85)); // con el año completo, unos 30 partidos
-  const minTb = Math.max(5, Math.round(l.length / 210));
+  // Mínimos según quien más jugó: con el año completo, unos 30 partidos y unos 12 tie-breaks.
+  const masJugo = Math.max(...[...js.values()].map(o => o.pj)), lista = [...js.values()].filter(o => o.pj >= 0.4 * masJugo);
+  const minTb = Math.max(4, Math.round(0.15 * masJugo));
   const cat = (label, valor, texto) => ({ label, filas: R.mejores(lista, valor, R.TOP_JUGADORES).map(({ x, v }) => ({ escudo: x.j.logo, nombre: x.j.nombre, valor: texto(v) })) });
   const pct = v => Math.round(v) + "%", victorias = cat("Victorias", o => o.g, String);
   const miles = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".");
