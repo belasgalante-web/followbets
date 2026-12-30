@@ -8,7 +8,7 @@
 //
 // Mismas acciones y misma forma que nba.js: dia, partido, previa, equipo, posiciones. Además:
 //   ?action=clubes     equipos conocidos (para el buscador): Euroliga, EuroCup y los que ya jugaron en las demás ligas
-//   ?action=ranks&copa=E · ?action=ranks&copa=18   solapa Ranks de Euroliga y Liga Nacional (solo equipos)
+//   ?action=ranks&copa=E · U · 18   solapa Ranks de Euroliga, EuroCup y Liga Nacional (solo equipos)
 //   ?action=estado     pedidos de API-Basketball usados hoy y avance de la carga de historial
 //
 // Store "basquet-ligas": euro:{E|U}{año} · dia:{fecha} · j:{id} (partido terminado) · eq:{id} (partidos
@@ -84,7 +84,7 @@ exports.handler = async function (event) {
       return ok({ grupos: C.tablaEuro(copa, await pedir(`${EURO}/v3/competitions/${copa.clave}/seasons/${copa.clave}${anio}/rounds/${ronda}/basicstandings`)) }, 600);
     }
     if (p.action === "ranks") {
-      if (p.copa !== "E" && !LIGAS_VISIBLES.includes(Number(p.copa))) return error(400, "Falta el parámetro 'copa'.");
+      if (!C.COPAS[p.copa] && !LIGAS_VISIBLES.includes(Number(p.copa))) return error(400, "Falta el parámetro 'copa'.");
       return ok(await ranks(p.copa), 1800);
     }
     if (p.action === "clubes") {
@@ -151,7 +151,7 @@ async function jugadosDe(id) {
 async function ranks(copa) {
   const pedida = anioActual();
   for (const anio of [pedida, pedida - 1]) {
-    const l = copa === "E" ? await temporada("E", anio).then(t => t.juegos.filter(j => j.pl !== undefined).map(j => C.partidoEuro(j, t.clubes))).catch(() => []) : await jugadosLiga(Number(copa), anio);
+    const l = C.COPAS[copa] ? await temporada(copa, anio).then(t => t.juegos.filter(j => j.pl !== undefined).map(j => C.partidoEuro(j, t.clubes))).catch(() => []) : await jugadosLiga(Number(copa), anio);
     if (l.length < 20 && anio === pedida) continue;
     return { temporada: `${anio}-${String(anio + 1).slice(2)}`, anterior: anio !== pedida, ...calcularRanks(l) };
   }
