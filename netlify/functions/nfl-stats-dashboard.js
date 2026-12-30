@@ -19,14 +19,15 @@
 // portan las mismas rutas acá para no volver a adivinar nombres de campo.
 
 const { getStore, connectLambda } = require("@netlify/blobs");
-const { leerIdsNcaa } = require("./lib/nfl-fuente");
+const { leerIds, leerIdsNcaa } = require("./lib/nfl-fuente");
+const { fotoDeIdApp } = require("./lib/nfl-espn");
 const { TEMPORADAS_OBJETIVO, STATUS_FINALIZADOS_AMERICANO, claveNflIndiceTemporada, claveNflPartido } = require("./lib/nfl-historico");
 
 // ?liga=ncaa (29/12/2026): la misma portada con la base propia de NCAA ("ncaa-historico"), solo equipos de FBS y sus
 // partidos. Son unos 900 por temporada: el resultado queda guardado en "ranks:{temporada}" y se recalcula cuando el
 // índice suma partidos. El rating de la planilla universitaria no viene, así que se calcula con la fórmula de la NCAA
 // sobre toda la temporada, para quienes tiraron al menos 15 pases por partido de su equipo.
-const VERSION_RANKS_NCAA = 1, MIN_PASES_NCAA = 15;
+const VERSION_RANKS_NCAA = 2, MIN_PASES_NCAA = 15;
 async function enTandas(lista, n, fn) { const out = []; let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < lista.length) { const k = i++; out[k] = await fn(lista[k]); } })); return out; }
 
 // Mínimo de partidos con pase para que el promedio de rating de un QB entre al ranking —
@@ -136,13 +137,18 @@ exports.handler = async function (event) {
       return salida(200, { season, sinDatos: true });
     }
 
-    let esFbs = () => true;
+    let esFbs = () => true, tablas = null;
     if (ncaa) {
       const g = await store.get(`ranks:${season}`, { type: "json" }).catch(() => null);
       if (g && g.version === VERSION_RANKS_NCAA && g.n === indiceTemporada.length) return salida(200, g.salida, 1800);
-      const ids = await leerIdsNcaa();
+      const ids = tablas = await leerIdsNcaa();
       esFbs = id => (ids.e[ids.eDeApi[id]] || [])[2] === "FBS";
     }
+    // Los partidos viejos guardan fotos y escudos con la dirección de API-Sports: se cambian por los de ESPN.
+    if (!ncaa) tablas = await leerIds().catch(() => null);
+    const espnDeJugador = tablas ? Object.fromEntries(Object.entries(tablas.j).map(([espn, id]) => [id, espn])) : null;
+    const foto = (id, actual) => !/api-sports/.test(actual || "") || !espnDeJugador || !espnDeJugador[id] ? actual : ncaa ? `https://a.espncdn.com/i/headshots/college-football/players/full/${espnDeJugador[id]}.png` : fotoDeIdApp(id, espnDeJugador);
+    const escudo = (id, actual) => ncaa && tablas.eDeApi[id] ? `https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${tablas.eDeApi[id]}.png` : actual;
     const aLeer = ncaa ? indiceTemporada.filter(e => /^FBS/.test(e.stage || "")) : indiceTemporada;
     const partidos = (await enTandas(aLeer, ncaa ? 80 : aLeer.length, e => store.get(claveNflPartido(e.gameId), { type: "json" }).catch(() => null)))
       .filter(pt => pt && pt.game && pt.game.status && STATUS_FINALIZADOS_AMERICANO.includes(pt.game.status.short)
@@ -221,11 +227,11 @@ exports.handler = async function (event) {
 
     function equipoOut(teamId, valor) {
       const info = equipoInfo.get(teamId) || {};
-      return { teamId, valor, equipo: { id: teamId, name: info.name, logo: info.logo } };
+      return { teamId, valor, equipo: { id: teamId, name: info.name, logo: escudo(teamId, info.logo) } };
     }
     function jugadorOut(playerId, j, valor) {
       const info = equipoInfo.get(j.teamId) || {};
-      return { playerId, nombre: j.nombre, imagen: j.imagen, valor, equipo: { id: j.teamId, name: info.name, logo: info.logo } };
+      return { playerId, nombre: j.nombre, imagen: foto(playerId, j.imagen), valor, equipo: { id: j.teamId, name: info.name, logo: escudo(j.teamId, info.logo) } };
     }
 
     const equiposArr = [...equipoAcum.entries()].filter(([id]) => esFbs(id));
