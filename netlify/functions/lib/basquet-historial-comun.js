@@ -3,12 +3,15 @@
 // equipos, también los nuevos y los que faltan jugar. Se pide cada par de equipos una sola vez.
 //
 // Store "basquet-ligas": liga:{id} (equipos conocidos) · cruce:{A}-{B} (partidos del par) · carga (avance).
+// Con todo cargado, se vuelven a pedir los pares que juegan en los próximos días (refrescar), por si
+// cambió el día o la hora: de ahí sale el calendario que muestra la app.
+//
 // Cuando una liga tiene todos sus pares, se arma eq:{id} de cada equipo, que es lo que lee la app.
 
 const C = require("./basquet-ligas-comun");
 const LIGAS_CARGA = [18, 117, 26]; // Argentina, España, Brasil: en este orden
 const TEMPORADA_BASE = "2024-2025"; // la última que el plan gratis da por liga: de ahí salen los equipos
-const DESDE = "2022-07-01", TOPE_CARGA = 85, POR_VUELTA = 5, MAX_EQUIPO = 250;
+const DESDE = "2022-07-01", TOPE_CARGA = 85, TOPE_REFRESCO = 40, POR_VUELTA = 5, MAX_EQUIPO = 250;
 
 const pares = ids => { const l = [...ids].sort((a, b) => a - b); return l.flatMap((a, i) => l.slice(i + 1).map(b => `${a}-${b}`)); };
 
@@ -47,8 +50,23 @@ async function avanzar(d, hoyUTC) {
     // Se arma en la vuelta siguiente a la última carga, para leer todo ya asentado.
     if (!faltan.length && resumen.armadas[liga] !== equipos.length) { await armar(d, equipos, todos); resumen.armadas[liga] = equipos.length; }
   }
+  if (d.calendario && Object.values(resumen.ligas).every(l => !l.faltan)) await refrescar(d, hoyUTC);
   await d.guardar("carga", resumen);
   return resumen;
+}
+
+// Hasta 2 pares por vuelta, cada uno como mucho una vez por día, y solo si sobran pedidos.
+async function refrescar(d, hoyUTC) {
+  const en = n => new Date(Date.now() + n * 86400000).toISOString(), vistos = (await d.leer("refrescos")) || {};
+  const par = x => [x.local.id, x.visitante.id].map(id => id - C.BASE_API).sort((a, b) => a - b).join("-");
+  const tocan = [...new Set((await d.calendario()).filter(x => x.inicio > en(1) && x.inicio < en(8)).map(par))].filter(p => vistos[p] !== hoyUTC).slice(0, 2);
+  for (const p of tocan) {
+    const r = await d.pedirApi(`/games?h2h=${p}&timezone=America/Argentina/Buenos_Aires`, TOPE_REFRESCO);
+    if (!r) return;
+    if (r.length) await d.guardar(`cruce:${p}`, r.filter(g => g.date >= DESDE).map(C.partidoApi).filter(Boolean));
+    vistos[p] = hoyUTC;
+    await d.guardar("refrescos", Object.fromEntries(Object.entries(vistos).filter(([, dia]) => dia === hoyUTC)));
+  }
 }
 
 async function armar(d, equipos, todos) {

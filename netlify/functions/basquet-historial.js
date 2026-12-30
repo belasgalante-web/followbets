@@ -2,14 +2,14 @@
 // el plan gratis de API-Basketball. Ver lib/basquet-historial-comun.js. Avance: basquet-ligas?action=estado
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { hoyArgentina, sumarDias } = require("./lib/nba-comun");
-const { leer, guardar, pedirApi, apiDelDia } = require("./basquet-ligas").interno;
+const { leer, guardar, pedirApi, apiDelDia, calendario } = require("./basquet-ligas").interno;
 const { avanzar } = require("./lib/basquet-historial-comun");
 
 exports.handler = async function (event) {
   connectLambda(event);
   const hoy = hoyArgentina();
   const d = {
-    leer, guardar, pedirApi,
+    leer, guardar, pedirApi, calendario,
     claves: async prefix => (await getStore("basquet-ligas").list({ prefix })).blobs.map(b => b.key),
     dias: async () => { const l = []; for (const n of [-1, 0, 1]) l.push(...await apiDelDia(sumarDias(hoy, n))); return l; }
   };

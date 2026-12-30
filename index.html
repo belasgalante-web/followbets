@@ -8997,11 +8997,10 @@
       let tabsDisponibles=ordenTabs.filter(t=>{
         if(t==='destacados') return false; // 26/12/2026, Daniel: Destacados se quita en todos los deportes (lo reemplaza Estadísticas → Jugadores)
         if(esBasquet){
-          let otra=esOtraLigaId(fx.fixture.id); // sin jugadores; y sin historial suficiente salvo Euroliga y EuroCup
+          let otra=esOtraLigaId(fx.fixture.id); // sin jugadores
           if(otra && (t==='jugadores' || t==='destacados')) return false;
           if(esTenisId(fx.fixture.id) && (t==='stats' || t==='posiciones')) return false;
           if(t==='stats' && esMlbId(fx.fixture.id)) return false; // hits y errores van en la tabla de entradas
-          if(otra && !esEuroId(fx.fixture.id) && (t==='h2h' || t==='lineas' || t==='posiciones')) return false;
           if(t==='resumen' || t==='stats') return !noArrancado;
           if(t==='destacados') return finalizado;
           if(t==='h2h' || t==='lineas' || t==='jugadores' || t==='resultados') return noArrancado;
@@ -13995,6 +13994,7 @@
     async function cargarPartidosDiaBasquet(){
       ncaaMarcarPrincipalPrimeraVez();
       basquetMarcarOtrasPrimeraVez();
+      basquetMarcarLigaNacionalPrimeraVez();
       let fecha=fechaISOParaIdx(diaSeleccionadoIdx);
       let destino=partidosDiaBasquet;
       destino.cargando=true;
@@ -14060,6 +14060,15 @@
         localStorage.setItem('rt_basquet_otras_estreno','1');
       }catch(e){ return; }
       if(ligasFavoritas.has(LIGA_NBA_ID)){ ['euroliga','eurocup'].forEach(k=>ligasFavoritas.add('basquet-'+k)); guardarEstado(); }
+    }
+
+    // Y con la Liga Nacional (29/12/2026).
+    function basquetMarcarLigaNacionalPrimeraVez(){
+      try{
+        if(localStorage.getItem('rt_liganacional_estreno')) return;
+        localStorage.setItem('rt_liganacional_estreno','1');
+      }catch(e){ return; }
+      if(ligasFavoritas.has(LIGA_NBA_ID)){ ligasFavoritas.add('basquet-api-18'); guardarEstado(); }
     }
 
     // ---------- Ficha de partido ----------
@@ -14150,8 +14159,9 @@
         if(!c || Date.now()-c.ts>5*60000) c=ncaaPosicionesCache.mlb={ts:Date.now(), grupos:(await nbaPedir("action=posiciones&liga=mlb")).grupos||[]};
         return c.grupos;
       }
-      if(ids.some(esEuroId)){
-        let copa=ids[0]>=3.1e9?'U':'E', c=ncaaPosicionesCache[copa];
+      if(ids.some(esOtraLigaId)){
+        // 18 = Liga Nacional
+        let copa=ids[0]>=3.1e9?'U':ids[0]>=3e9?'E':'18', c=ncaaPosicionesCache[copa];
         if(!c || Date.now()-c.ts>5*60000) c=ncaaPosicionesCache[copa]={ts:Date.now(), grupos:(await nbaPedir(`action=posiciones&copa=${copa}`)).grupos||[]};
         return c.grupos;
       }
@@ -16276,7 +16286,7 @@
           <div class="equipo-tabs">
             <button class="equipo-tab-btn${equipoTabActual==='fixture'?" activo":""}" onclick="tocarTabEquipo('fixture')">Fixture</button>
             ${esTenisId(e.id)?`<button class="equipo-tab-btn${equipoTabActual==='h2h'?" activo":""}" onclick="tocarTabEquipo('h2h')">H2H</button>`:""}
-            ${esTenisId(e.id) || (esOtraLigaId(e.id) && !esEuroId(e.id))?"":`<button class="equipo-tab-btn${equipoTabActual==='posiciones'?" activo":""}" onclick="tocarTabEquipo('posiciones')">Posiciones</button>`}
+            ${esTenisId(e.id)?"":`<button class="equipo-tab-btn${equipoTabActual==='posiciones'?" activo":""}" onclick="tocarTabEquipo('posiciones')">Posiciones</button>`}
             ${e._deporte==='americano' ? `
             <button class="equipo-tab-btn${equipoTabActual==='roster'?" activo":""}" onclick="tocarTabEquipo('roster')">Roster</button>
             <button class="equipo-tab-btn${equipoTabActual==='estadisticas'?" activo":""}" onclick="tocarTabEquipo('estadisticas')">Estadísticas</button>
@@ -18400,9 +18410,9 @@
     // misma forma geográfica: fútbol usa el agrupado real por continente (reutilizando
     // ligasUnicas()); fútbol americano, al tener un solo país, es directamente un único bloque.
     // Mismos ids que netlify/functions/lib/basquet-ligas-comun.js (LIGAS_API).
-    // Solo ligas con historial. Las demás (FIBA y nacionales) están apagadas en basquet-ligas.js
-    // (MOSTRAR_LIGAS_API); sus claves son 'api-'+id de LIGAS_API en lib/basquet-ligas-comun.js.
-    const BASQUET_SELECTOR=[['Europa','eu',[['euroliga','Euroliga'],['eurocup','EuroCup']]]];
+    // Solo ligas con historial. Las demás (FIBA y nacionales) no se muestran (LIGAS_VISIBLES en
+    // basquet-ligas.js); sus claves son 'api-'+id de LIGAS_API en lib/basquet-ligas-comun.js.
+    const BASQUET_SELECTOR=[['Argentina','ar',[['api-18','Liga Nacional']]],['Europa','eu',[['euroliga','Euroliga'],['eurocup','EuroCup']]]];
     function construirArbolLigas(deporteId){
       if(deporteId==='futbol'){
         let ligas=ligasUnicas();
@@ -21658,6 +21668,7 @@
         let n=basquetNum(fid);
         if(n>=3e9 && n<4e9) return BASQUET_BANDERA_EURO;
         if(n<2e9 || (n>=4e9 && n<6e9)) return TPA_BANDERA_EEUU;
+        if(n<3e9) return 'https://media.api-sports.io/flags/ar.svg'; // Liga Nacional
         return null;
       }
       let ev=tipsterEvaluaciones[fid], lg=ev && ev.fixture && ev.fixture.league;
