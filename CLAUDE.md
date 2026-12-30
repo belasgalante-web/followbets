@@ -127,7 +127,8 @@ comportamiento de producción.
   Historial y clubes del buscador se arman con lo que va apareciendo desde el 23/12/2026. En sus estadísticas
   los tiros de campo vienen sin los triples: `estadisticasApi` los suma. Sin jugadores, por decisión de Daniel. No se muestra
   ninguna liga sin historial: las visibles están en `LIGAS_VISIBLES` (desde el 29/12/2026, la Liga Nacional, 18). Pasado mañana
-  en adelante sale del `calendario` armado con los cruces, que `basquet-historial` refresca para la semana que viene; en vivo
+  en adelante sale de `calendario()` (clave `sin-resultado`, armada con los cruces), que `basquet-historial` refresca: la semana que viene y lo
+  jugado que no quedó archivado. El plan cuenta ayer/hoy/mañana en UTC: a las 21 h de acá deja de dar el de ayer; en vivo
   se pide cada 5, 8 o 15 minutos según lo gastado. Posiciones se calcula con los resultados (% de victorias).
   `basquet-historial.js` lo va juntando (Argentina, España y Brasil) con los cruces de cada par de equipos;
   avance en `basquet-ligas?action=estado`. Prender una liga solo con su historial completo y OK de Daniel.

@@ -199,7 +199,9 @@ async function pedirApi(ruta, tope) {
 }
 async function apiDelDia(fecha) {
   const g = await leer(`dia:${fecha}`), hoy = hoyArgentina(), ahora = Date.now();
-  if (fecha < sumarDias(hoy, -1) || fecha > sumarDias(hoy, 1)) return g ? g.partidos : [];
+  // El plan cuenta sus tres días en UTC: después de las 21 h de acá ya no da el de ayer.
+  const primero = sumarDias(new Date().toISOString().slice(0, 10), -1);
+  if (fecha < primero || fecha > sumarDias(hoy, 1)) return g ? g.partidos : [];
   if (g) {
     const movido = g.partidos.some(x => visible(x) && (C.enJuego(x.estado) || (x.estado === "NS" && Date.parse(x.inicio) < ahora)));
     const cerrado = !g.partidos.some(x => C.enJuego(x.estado) || x.estado === "NS");
@@ -242,25 +244,28 @@ async function clubesVisibles() {
 async function apiVisibles(fecha) {
   const hoy = hoyArgentina(), es = x => diaArgentina(x.inicio) === fecha;
   if (fecha > sumarDias(hoy, 1)) return (await calendario()).filter(es);
-  if (fecha >= sumarDias(hoy, -1)) return (await apiDelDia(fecha)).filter(visible);
+  if (fecha >= hoy) return (await apiDelDia(fecha)).filter(visible);
   const anio = Number(fecha.slice(0, 4)) - (fecha.slice(5, 7) < "08" ? 1 : 0);
-  return (await Promise.all(LIGAS_VISIBLES.map(l => jugadosLiga(l, anio)))).flat().filter(es);
+  const deAyer = fecha === sumarDias(hoy, -1) ? (await apiDelDia(fecha).catch(() => [])).filter(visible) : [];
+  const guardados = (await Promise.all(LIGAS_VISIBLES.map(l => jugadosLiga(l, anio)))).flat().filter(es), ids = new Set(guardados.map(x => x.id));
+  // Lo que quedó a medias (se dejó de poder pedir antes de terminar) no se muestra hasta tener el resultado.
+  return guardados.concat(deAyer.filter(x => !ids.has(x.id) && !((x.estado === "NS" || C.enJuego(x.estado)) && Date.now() - Date.parse(x.inicio) > 6 * HORA)));
 }
-// Partidos por jugar de las ligas visibles, de los cruces ya guardados (se rearma cada 6 horas; los de
-// los próximos días los refresca basquet-historial).
+// Partidos sin resultado de las ligas visibles, de los cruces ya guardados (se rearma cada 6 horas). Los de
+// los próximos días, y los que se jugaron y no quedaron archivados, los refresca basquet-historial.
 async function calendario() {
-  const g = await leer("calendario");
+  const g = await leer("sin-resultado");
   if (g && Date.now() - g.ts < 6 * HORA) return g.partidos;
-  const partidos = new Map(), ahora = new Date().toISOString();
+  const partidos = new Map();
   for (const liga of LIGAS_VISIBLES) {
     const todos = pares((await leer(`liga:${liga}`)) || []);
     for (let i = 0; i < todos.length; i += 60) {
       (await Promise.all(todos.slice(i, i + 60).map(par => leer(`cruce:${par}`)))).flatMap(l => l || [])
-        .filter(x => visible(x) && x.estado === "NS" && x.inicio > ahora).forEach(x => partidos.set(x.id, x));
+        .filter(x => visible(x) && x.estado === "NS").forEach(x => partidos.set(x.id, x));
     }
   }
   const l = [...partidos.values()].sort((a, b) => a.inicio.localeCompare(b.inicio));
-  await guardar("calendario", { ts: Date.now(), partidos: l });
+  await guardar("sin-resultado", { ts: Date.now(), partidos: l });
   return l;
 }
 // Tabla de la fase regular: todos contra todos, ordenada por % de victorias como la oficial.
@@ -307,7 +312,7 @@ async function fichaApi(id) {
   } catch (e) { return { partido, equipos: (g && g.equipos) || {} }; }
 }
 
-exports.interno = { leer, guardar, pedirApi, apiDelDia, calendario }; // los usa basquet-historial.js
+exports.interno = { leer, guardar, pedirApi, apiDelDia, calendario, archivar }; // los usa basquet-historial.js
 
 async function pedir(url, headers) {
   const r = await fetch(url, { headers: { Accept: "application/json", ...headers }, signal: AbortSignal.timeout(9000) });
