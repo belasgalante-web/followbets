@@ -42,7 +42,9 @@ const n = v => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
 // repetidos en la función interno.nba_banker_hist_rearmar de Supabase.
 const MERCADOS = {
   futbol: [
-    { k: "jf_tiros", label: "remates", min: 0.5, v: s => n(s.shots && s.shots.total) },
+    // 30/12/2026 (Daniel): sin remates de jugador. API-Football no le cuenta al jugador los tiros bloqueados y las
+    // casas sí: las líneas salían por debajo de lo real. Volver a sumarlo cuando haya otra fuente.
+    // { k: "jf_tiros", label: "remates", min: 0.5, v: s => n(s.shots && s.shots.total) },
     { k: "jf_arco", label: "remates al arco", min: 0.5, v: s => n(s.shots && s.shots.on) },
     { k: "jf_fcom", label: "faltas cometidas", min: 0.5, v: s => n(s.fouls && s.fouls.committed) },
     { k: "jf_frec", label: "faltas recibidas", min: 0.5, v: s => n(s.fouls && s.fouls.drawn) },
