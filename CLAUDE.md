@@ -259,9 +259,9 @@ comportamiento de producción.
 - Ranks con más ligas (29/12/2026, pedido de Daniel: sumar deportes SIN cambiar el formato de fútbol y NFL). `STATS_PAISES`
   suma NCAA fútbol americano (misma portada y función que NFL, `nfl-stats-dashboard?liga=ncaa`), NBA, NCAA básquet, Euroliga,
   Liga Nacional, ATP y WTA. Básquet y tenis los dibuja `renderStatsPortadaLiga` con los componentes de siempre; todas mandan
-  la forma de `lib/ranks-comun.js` (`nba?action=ranks&liga=`, `basquet-ligas?action=ranks&copa=E|18`, `tenis?action=ranks&circuito=`).
+  la forma de `lib/ranks-comun.js` (`nba?action=ranks&liga=`, `basquet-ligas?action=ranks&copa=E|U|18`, `tenis?action=ranks&circuito=`).
   NBA y NCAA salen de las funciones `nba_ranks` y `ncaa_ranks` de Supabase (jugadores con 60% o más de los partidos). NCAA
   fútbol americano: solo FBS, resultado guardado en `ranks:{temporada}` de `ncaa-historico`, se recalcula al sumar partidos; el
-  rating de QB es la fórmula de la NCAA (15+ pases por partido). Euroliga y Liga Nacional: solo equipos;
+  rating de QB es la fórmula de la NCAA (15+ pases por partido). Euroliga, EuroCup y Liga Nacional: solo equipos;
   Ranks no gasta pedidos. Una liga nueva = una fila en
   `STATS_PAISES` con `url`.
