@@ -95,6 +95,7 @@ comportamiento de producción.
   Estadísticas → Jugadores, ficha del jugador ni bankers (`jf_tiros` comentado en `lib/bankers-extra.js`), y
   `statJugadorFutbolSolo` devuelve null: apuestas y picks de ese mercado quedan para marcar a mano. Tiros al arco sí
   coinciden y siguen. Los tiros del EQUIPO no tienen el problema. Para volver, la llave en false y descomentar jf_tiros.
+  Las dos tareas de picks (:22 y :52) los siguen cargando como `jugador` pero los marcan "(a mano)" en el mensaje del bot.
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Respaldo de mis datos (29/12/2026, pedido de Daniel): en iPhone la app instalada guarda todo (apuestas, Bank, escaleras,
   favoritos, admin) en un espacio propio que se borra al quitarla de la pantalla de inicio, y el ícono solo se actualiza
