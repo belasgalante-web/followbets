@@ -24,6 +24,8 @@
 
 const { LIGAS, ligaDe, tablaConferencia, ranking, hoyArgentina, sumarDias, diaArgentina, partidoDeLista, partidoDeFicha, posiciones, enJuego } = require("./lib/nba-comun");
 
+const R = require("./lib/ranks-comun");
+
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
 const TABLA_NCAA = "https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings";
 const ESPN_TABLA = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?level=2";
@@ -89,6 +91,9 @@ exports.handler = async function (event) {
       return ok(d, 900);
     }
 
+    // Solapa Ranks: ?action=ranks&liga=nba|ncaa
+    if (p.action === "ranks") return ok(await ranks(p.liga === "ncaa" ? LIGAS.ncaa : LIGAS.nba), 1800);
+
     if (p.action === "buscar") {
       const texto = String(p.texto || "").trim().slice(0, 40);
       if (texto.length < 3) return error(400, "Escribí al menos 3 letras.");
@@ -103,9 +108,27 @@ exports.handler = async function (event) {
   }
 };
 
+async function ranks(L) {
+  const d = await consultar(`${L.clave}_ranks`, {}), J = d.jugadores || {}, E = d.equipos || {};
+  const eq = id => {
+    const n = d.nombres[id] || {}, corto = L.base ? n.nombre : /Trail Blazers$/.test(n.nombre) ? "Trail Blazers" : String(n.nombre || "").split(" ").pop();
+    return { nombre: corto || "", logo: L.base ? `https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${id - L.base}.png` : `https://a.espncdn.com/i/teamlogos/nba/500-dark/scoreboard/${String(n.abr).toLowerCase()}.png` };
+  };
+  const foto = j => L.base ? `https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/${j.id - L.base}.png` : j.foto;
+  const jug = (label, k) => ({ label, filas: (J[k] || []).map(j => ({ escudo: eq(j.eq).logo, nombre: j.nombre, valor: R.uno(j.v) })) });
+  const equ = (label, k) => ({ label, filas: (E[k] || []).map(x => ({ escudo: eq(x.eq).logo, nombre: eq(x.eq).nombre, valor: R.uno(x.v) })) });
+  return {
+    temporada: `${d.temporada - 1}-${String(d.temporada).slice(2)}`, partidos: d.partidos,
+    podio: { titulo: "Goleadores", unidad: "puntos por partido", items: (J.pts || []).slice(0, 3).map(j => ({ foto: foto(j), nombre: j.nombre, equipo: eq(j.eq).nombre, escudo: eq(j.eq).logo, valor: R.uno(j.v) })) },
+    jugadores: [jug("Rebotes", "reb"), jug("Asistencias", "ast"), jug("Triples", "t3"), jug("Robos", "rob"), jug("Tapas", "tap")],
+    equipos: [equ("Puntos anotados", "pts"), equ("Puntos permitidos", "perm"), equ("Rebotes", "reb"), equ("Asistencias", "ast"), equ("Triples", "t3"), equ("Pérdidas", "per")],
+    ...R.finales(d.local, d.margen, d.partidos)
+  };
+}
+
 async function consultar(funcion, parametros) {
   const r = await fetch(`${SUPABASE}/rest/v1/rpc/${funcion}`, {
-    method: "POST", signal: AbortSignal.timeout(8000),
+    method: "POST", signal: AbortSignal.timeout(9000),
     headers: { apikey: SUPABASE_PUBLICABLE, "Content-Type": "application/json" },
     body: JSON.stringify(parametros)
   });

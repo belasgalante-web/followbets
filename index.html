@@ -1196,6 +1196,9 @@
     }
     .stats-grupo-deporte-icono{ font-size:1.1em; display:inline-flex; align-items:center; }
     .stats-grupo-deporte-icono svg{ width:16px; height:16px; }
+    .stats-bandera-icono{ width:22px; display:inline-flex; justify-content:center; flex-shrink:0; }
+    .stats-bandera-icono svg{ width:20px; height:20px; }
+    .stats-podio-foto.escudo{ object-fit:contain; border-radius:0; background:none !important; }
     .stats-grupo-deporte-nombre{ flex:1; font-weight:700; font-size:0.92em; color:var(--text); }
     .stats-grupo-deporte-chev{ font-size:0.8em; color:var(--text-faint); transition:transform 0.15s; }
     .stats-grupo-deporte-chev.abierto{ transform:rotate(180deg); }
@@ -23088,13 +23091,25 @@
       {liga:262, pais:"México", competicion:"Liga MX", bandera:"mx", deporte:"futbol"},
       {liga:253, pais:"Estados Unidos", competicion:"MLS", bandera:"us", deporte:"futbol"},
       {liga:-1,  pais:"NFL", competicion:"Fútbol Americano", bandera:"us", deporte:"americano"}, // sentinel numérico (nunca choca con un id real de liga de fútbol) — ver renderStatsPortadaNFL
+      {liga:-2,  pais:"NCAA", competicion:"Fútbol Americano", bandera:"us", deporte:"americano"},
+      // Básquet y tenis (29/12/2026): "url" = de dónde salen; las dibuja renderStatsPortadaLiga con el mismo formato.
+      {liga:-11, pais:"NBA", competicion:"Básquet", bandera:"us", deporte:"basquet", url:"/.netlify/functions/nba?action=ranks&liga=nba"},
+      {liga:-12, pais:"NCAA", competicion:"Básquet", bandera:"us", deporte:"basquet", url:"/.netlify/functions/nba?action=ranks&liga=ncaa"},
+      {liga:-13, pais:"Euroliga", competicion:"Básquet", bandera:"eu", deporte:"basquet", url:"/.netlify/functions/basquet-ligas?action=ranks&copa=E"},
+      {liga:-14, pais:"Argentina", competicion:"Liga Nacional", bandera:"ar", deporte:"basquet", url:"/.netlify/functions/basquet-ligas?action=ranks&copa=18"},
+      {liga:-21, pais:"ATP", competicion:"Tenis", bandera:null, deporte:"tenis", url:"/.netlify/functions/tenis?action=ranks&circuito=atp"},
+      {liga:-22, pais:"WTA", competicion:"Tenis", bandera:null, deporte:"tenis", url:"/.netlify/functions/tenis?action=ranks&circuito=wta"},
     ];
     // Info de cada deporte para agrupar el selector de Ranks — a medida que se sumen más
     // deportes, cada uno arma su propio grupo colapsable en vez de una lista plana.
     const STATS_DEPORTES_INFO = {
       futbol:    {nombre:"Fútbol",           icono:ICONO_DEPORTE_FUTBOL},
       americano: {nombre:"Fútbol Americano", icono:ICONO_DEPORTE_AMERICANO},
+      basquet:   {nombre:"Básquet",          icono:ICONO_DEPORTE_BASQUET},
+      tenis:     {nombre:"Tenis",            icono:ICONO_DEPORTE_TENIS},
     };
+    // Bandera de la liga; ATP y WTA no tienen país: llevan el ícono del deporte.
+    function statsBanderaHtml(p){ return p.bandera?`<img src="https://media.api-sports.io/flags/${p.bandera}.svg" alt="">`:`<span class="stats-bandera-icono">${STATS_DEPORTES_INFO[p.deporte].icono}</span>`; }
     let statsLigaActiva=STATS_PAISES[0].liga; // Argentina por defecto
     // Grupos abiertos en el selector de país/liga de Ranks (clave = deporte). Arranca con
     // solo el grupo del deporte activo abierto, para no mostrar todo desplegado de entrada.
@@ -23129,7 +23144,7 @@
               </div>
               ${abierto?grupos[dep].map(p=>`
                 <div class="pais-item${p.liga===statsLigaActiva?" activo":""}" onclick="elegirPaisStats(${p.liga})">
-                  <img src="https://media.api-sports.io/flags/${p.bandera}.svg" alt="">
+                  ${statsBanderaHtml(p)}
                   <div class="pais-item-info">
                     <div class="pais-item-nombre">${traducirPais(p.pais)}</div>
                     <div class="pais-item-liga">${p.competicion}</div>
@@ -23156,7 +23171,7 @@
       let p=STATS_PAISES.find(x=>x.liga===statsLigaActiva);
       document.getElementById("statsPaisBtnWrap").innerHTML=`
         <div class="pais-btn" onclick="abrirSelectorPaisStats()">
-          <img src="https://media.api-sports.io/flags/${p.bandera}.svg" alt="">
+          ${statsBanderaHtml(p)}
           <div class="pais-btn-info">
             <div class="pais-btn-nombre">${traducirPais(p.pais)}</div>
             <div class="pais-btn-liga">${p.competicion}</div>
@@ -23239,7 +23254,7 @@
     function statsPodioHtml(titulo, sub, items, unidad){
       if(!items.length) return "";
       let pos=(it,n,grande)=> it?`<div class="stats-podio-col${grande?" grande":""}">
-          <div class="stats-podio-foto-wrap">${it.foto?`<img class="stats-podio-foto" src="${it.foto}" alt="">`:`<span class="stats-podio-foto"></span>`}<span class="stats-podio-medalla${n===1?" oro":""}">${n}</span></div>
+          <div class="stats-podio-foto-wrap">${it.foto?`<img class="stats-podio-foto${it.esEscudo?" escudo":""}" src="${it.foto}" alt="" onerror="this.onerror=null;this.removeAttribute('src')">`:`<span class="stats-podio-foto"></span>`}<span class="stats-podio-medalla${n===1?" oro":""}">${n}</span></div>
           <span class="stats-podio-nombre">${it.nombre}</span>
           ${it.equipo?`<span class="stats-podio-equipo">${it.escudo?`<img src="${it.escudo}" alt="">`:""}${it.equipo}</span>`:""}
           <span class="stats-podio-valor">${it.valor}</span>
@@ -23338,13 +23353,15 @@
       if(!cont) return;
       let p=STATS_PAISES.find(x=>x.liga===statsLigaActiva);
       renderStatsPaisBtn();
-      if(statsLigaActiva===-1) return renderStatsPortadaNFL(cont);
+      if(p.deporte==='americano') return renderStatsPortadaNFL(cont, p);
+      if(p.url) return renderStatsPortadaLiga(cont, p);
       cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando estadísticas de ${traducirPais(p.pais)}…</p>`;
 
       try{
         // Sin ?season=: el backend usa la temporada vigente de cada liga (ver stats-dashboard.js).
         let r=await fetchConReintento(`${FUNCION_STATS_DASHBOARD}?league=${p.liga}&_=${Date.now()}`,{cache:"no-store"});
         let d=await r.json();
+        if(statsLigaActiva!==p.liga) return; // eligió otra liga mientras cargaba
         let goleadores=d.goleadoresTop||[];
 
         let heroHtml="";
@@ -23512,14 +23529,49 @@
       return Number(v).toFixed(1);
     }
 
-    async function renderStatsPortadaNFL(cont){
-      cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando estadísticas de NFL…</p>`;
+    // Básquet y tenis (29/12/2026): mismo formato que fútbol y NFL (podio, carruseles, quién gana, tira de resultados).
+    // Todas las ligas mandan la misma forma: ver netlify/functions/lib/ranks-comun.js.
+    async function renderStatsPortadaLiga(cont, p){
+      cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando estadísticas de ${p.deporte==='basquet'&&p.bandera==='ar'?p.competicion:p.pais}…</p>`;
       try{
-        let r=await fetchConReintento(`${FUNCION_NFL_STATS_DASHBOARD}?_=${Date.now()}`,{cache:"no-store"});
+        let r=await fetchConReintento(p.url);
         let d=await r.json();
+        if(statsLigaActiva!==p.liga) return; // eligió otra liga mientras cargaba
+        if(!d.podio) throw new Error("sin datos");
+        if(!d.partidos){ cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Todavía no hay partidos para calcular rankings.</p>`; return; }
+        let tenis=p.deporte==='tenis';
+        let nombre=j=>j.esEscudo?j.nombre:dpNombreInicialApellido(j.nombre);
+        let podioHtml=statsPodioHtml(d.podio.titulo, d.podio.unidad, d.podio.items.map(j=>({...j, nombre:nombre(j)})), "");
+        let carrusel=(grupo,titulo,cats,esJugador)=>cats&&cats.length?`<div class="stats-seccion-head"><span>${titulo}</span></div>${renderStatsCarrusel(grupo, cats.map(c=>({label:c.label, filas:c.filas.map(f=>({...f, nombre:esJugador?dpNombreInicialApellido(f.nombre):f.nombre}))})))}`:"";
+        let tiraHtml=d.tira&&d.tira.items.length?`<p class="stats-sub-titulo">${d.tira.titulo}</p>
+          <div class="stats-tira">${(m=>d.tira.items.map(x=>`<div class="stats-tira-item${x.porcentaje===m?" primero":""}"><b>${x.marcador}</b><span>${x.porcentaje}%</span></div>`).join(""))(Math.max(...d.tira.items.map(x=>x.porcentaje)))}</div>`:"";
+        cont.innerHTML=`
+          ${podioHtml}
+          ${carrusel("jugadores", p.liga===-22?"Jugadoras":"Jugadores", d.jugadores, true)}
+          ${carrusel("equipos", tenis?"Games y tie-breaks":"Equipos", d.equipos, tenis)}
+          ${statsBarraGanadorHtml(d.ganador)}
+          ${tiraHtml}
+          <p class="stats-nota-pie">Temporada ${d.temporada} · ${d.partidos.toLocaleString('es-AR')} partidos.${d.anterior?" La nueva recién empieza.":""}</p>
+        `;
+        activarDotsCarrusel("jugadores");
+        activarDotsCarrusel("equipos");
+      }catch(e){
+        if(statsLigaActiva===p.liga) cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">No se pudo cargar. Probá de nuevo.</p>`;
+      }
+    }
+
+    // NFL y NCAA comparten esta portada (29/12/2026, Daniel: la NCAA con el mismo formato).
+    async function renderStatsPortadaNFL(cont, p){
+      let ncaa=p.liga===-2;
+      cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando estadísticas de ${p.pais}…</p>`;
+      try{
+        let r=await (ncaa?fetchConReintento(`${FUNCION_NFL_STATS_DASHBOARD}?liga=ncaa`):fetchConReintento(`${FUNCION_NFL_STATS_DASHBOARD}?_=${Date.now()}`,{cache:"no-store"}));
+        let d=await r.json();
+        if(statsLigaActiva!==p.liga) return; // eligió otra liga mientras cargaba
+        if(d.error) throw new Error(d.error);
 
         if(d.sinDatos){
-          cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Todavía no hay partidos de NFL guardados para calcular rankings.</p>`;
+          cont.innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Todavía no hay partidos de ${p.pais} guardados para calcular rankings.</p>`;
           return;
         }
 

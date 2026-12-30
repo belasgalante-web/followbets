@@ -8,6 +8,7 @@
 //
 // Mismas acciones y misma forma que nba.js: dia, partido, previa, equipo, posiciones. Además:
 //   ?action=clubes     equipos conocidos (para el buscador): Euroliga, EuroCup y los que ya jugaron en las demás ligas
+//   ?action=ranks&copa=E · ?action=ranks&copa=18   solapa Ranks de Euroliga y Liga Nacional (solo equipos)
 //   ?action=estado     pedidos de API-Basketball usados hoy y avance de la carga de historial
 //
 // Store "basquet-ligas": euro:{E|U}{año} · dia:{fecha} · j:{id} (partido terminado) · eq:{id} (partidos
@@ -16,6 +17,7 @@
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { hoyArgentina, sumarDias, diaArgentina } = require("./lib/nba-comun");
 const C = require("./lib/basquet-ligas-comun");
+const R = require("./lib/ranks-comun");
 const { MAX_EQUIPO } = require("./lib/basquet-historial-comun");
 
 const API = "https://v1.basketball.api-sports.io", EURO = "https://api-live.euroleague.net", EURO_VIVO = "https://live.euroleague.net/api";
@@ -74,6 +76,10 @@ exports.handler = async function (event) {
       if (!ronda) return ok({ grupos: [] }, 3600);
       return ok({ grupos: C.tablaEuro(copa, await pedir(`${EURO}/v3/competitions/${copa.clave}/seasons/${copa.clave}${anio}/rounds/${ronda}/basicstandings`)) }, 600);
     }
+    if (p.action === "ranks") {
+      if (p.copa !== "E" && p.copa !== "18") return error(400, "Falta el parámetro 'copa'.");
+      return ok(await ranks(p.copa), 1800);
+    }
     if (p.action === "clubes") {
       const [e, u, otros] = await Promise.all([temporada("E", anioActual()), temporada("U", anioActual()), MOSTRAR_LIGAS_API ? clubesVistos() : {}]);
       return ok({ equipos: { ...otros, ...u.clubes, ...e.clubes } }, 3 * 3600);
@@ -130,6 +136,47 @@ async function jugadosDe(id) {
   const clave = C.copaDe(id).clave, anio = anioActual();
   const ts = await Promise.all([temporada(clave, anio), temporada(clave, anio - 1).catch(() => ({ juegos: [], clubes: {} }))]);
   return ts.flatMap(t => t.juegos.filter(j => (j.l === id || j.v === id) && j.pl !== undefined).map(j => C.partidoEuro(j, t.clubes))).sort((a, b) => b.inicio.localeCompare(a.inicio));
+}
+
+// ---------- Solapa Ranks ----------
+// Todo sale de los resultados ya guardados: no gasta pedidos de API-Basketball. Si la temporada recién
+// arranca (menos de 20 partidos), se muestra la anterior.
+async function ranks(copa) {
+  const pedida = anioActual();
+  for (const anio of [pedida, pedida - 1]) {
+    const l = copa === "E" ? await temporada("E", anio).then(t => t.juegos.filter(j => j.pl !== undefined).map(j => C.partidoEuro(j, t.clubes))).catch(() => []) : await jugadosLiga(Number(copa), anio);
+    if (l.length < 20 && anio === pedida) continue;
+    return { temporada: `${anio}-${String(anio + 1).slice(2)}`, anterior: anio !== pedida, ...calcularRanks(l) };
+  }
+}
+async function jugadosLiga(liga, anio) {
+  const equipos = (await leer(`liga:${liga}`)) || [], m = new Map(), desde = `${anio}-08-01`, hasta = `${anio + 1}-08-01`;
+  (await Promise.all(equipos.map(id => jugadosDe(C.BASE_API + id)))).flat()
+    .filter(x => x.liga && x.liga.id === `api-${liga}` && x.estado === "FT" && x.pl !== null && x.inicio >= desde && x.inicio < hasta).forEach(x => m.set(x.id, x));
+  return [...m.values()];
+}
+function calcularRanks(partidos) {
+  const eqs = new Map(), porMargen = [0, 0, 0, 0, 0]; let locales = 0;
+  partidos.sort((a, b) => a.inicio.localeCompare(b.inicio)).forEach(x => {
+    [[x.local, x.pl, x.pv, true], [x.visitante, x.pv, x.pl, false]].forEach(([e, f, c, local]) => {
+      if (!eqs.has(e.id)) eqs.set(e.id, { nombre: C.nombreClub(e.corto), logo: e.logo, pj: 0, g: 0, f: 0, c: 0, racha: 0, locPj: 0, locG: 0 });
+      const o = eqs.get(e.id), gano = f > c;
+      o.pj++; o.f += f; o.c += c; if (gano) { o.g++; o.racha++; } else o.racha = 0;
+      if (local) { o.locPj++; if (gano) o.locG++; }
+    });
+    if (x.pl > x.pv) locales++;
+    porMargen[R.margen(Math.abs(x.pl - x.pv))]++;
+  });
+  const todos = [...eqs.values()], cat = (label, valor, texto) => ({ label, filas: R.mejores(todos, valor, R.TOP_EQUIPOS).map(({ x, v }) => ({ escudo: x.logo, nombre: x.nombre, valor: texto(v) })) });
+  const podio = [...todos].sort((a, b) => b.g / b.pj - a.g / a.pj || b.g - a.g || (b.f - b.c) / b.pj - (a.f - a.c) / a.pj).slice(0, 3);
+  return {
+    partidos: partidos.length,
+    podio: { titulo: "Mejor récord", unidad: "ganados-perdidos", items: podio.map(x => ({ foto: x.logo, esEscudo: true, nombre: x.nombre, equipo: `${R.porc(x.g, x.pj)}% ganados`, valor: `${x.g}-${x.pj - x.g}` })) },
+    jugadores: [],
+    equipos: [cat("Puntos anotados", x => x.f / x.pj, R.uno), cat("Puntos permitidos", x => x.c / x.pj, R.uno), cat("Puntos totales por partido", x => (x.f + x.c) / x.pj, R.uno),
+      cat("Racha ganadora", x => x.racha || null, String), cat("Victorias de local", x => x.locPj ? R.porc(x.locG, x.locPj) : null, v => v + "%")],
+    ...R.finales(locales, porMargen, partidos.length)
+  };
 }
 
 // ---------- API-Basketball (plan gratis) ----------

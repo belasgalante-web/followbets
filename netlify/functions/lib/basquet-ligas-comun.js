@@ -151,4 +151,9 @@ function conNombres(respuesta, partidos) {
   return { ...respuesta, equipos };
 }
 
-module.exports = { BASE_API, BASE_EURO, COPAS, LIGAS_API, copaDe, siglaDe, datosPartido, enJuego, temporadaEuro, partidoEuro, aplicarVivoEuro, estadisticasEuro, tablaEuro, partidoApi, estadisticasApi, paraHistorial, conNombres };
+// Nombres de la Liga Nacional como se escriben acá (la API los manda sin acentos y a veces largos).
+const NOMBRES_CLUB = { "Instituto de Cordoba": "Instituto", "La Union": "La Unión", "Olimpico": "Olímpico", "Penarol": "Peñarol", "Obera TC": "Oberá", "Lanus": "Lanús", "Independiente de Oliva": "Ind. de Oliva",
+  "Racing de Chivilcoy": "Racing (Ch)", "San Martin": "San Martín", "Union De Santa Fe": "Unión (SF)", "Zarate": "Zárate", "Obras Sanitarias": "Obras" };
+const nombreClub = n => NOMBRES_CLUB[n] || n;
+
+module.exports = { nombreClub, BASE_API, BASE_EURO, COPAS, LIGAS_API, copaDe, siglaDe, datosPartido, enJuego, temporadaEuro, partidoEuro, aplicarVivoEuro, estadisticasEuro, tablaEuro, partidoApi, estadisticasApi, paraHistorial, conNombres };
