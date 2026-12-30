@@ -2912,6 +2912,7 @@
     }
     .pj-header-jug span{ text-align:center; }
     .pj-header-jug span:first-child{ text-align:left; }
+    .pj-sin-tt .pj-header-jug, .pj-sin-tt .pj-fila-jug{ grid-template-columns:1fr 30px 26px 26px 26px 26px 24px; }
     .pj-fila-jug{
       display:grid; grid-template-columns:1fr 30px 26px 26px 26px 26px 26px 24px; gap:3px; align-items:center;
       background:var(--bg-elev3); border:1px solid var(--border); border-radius:8px;
@@ -5090,6 +5091,10 @@
     // coinciden conceptualmente (Goals, Cards, Fouls, Passing Yards, etc.) pero se resuelven
     // por una función propia (calcularValorLineaJugador) que lee stats DE ESE JUGADOR, nunca
     // del equipo — nunca se mezclan los dos caminos.
+    // 30/12/2026 (Daniel): API-Football no le cuenta al jugador los tiros que le bloquean (el total del equipo sí, y las
+    // casas también). Hasta tener otra fuente, los TIROS TOTALES DE JUGADOR de fútbol no se muestran en ningún lado y
+    // las apuestas/picks de ese mercado se liquidan a mano. Tiros al arco sí coinciden y siguen. Para volver: false.
+    const OCULTAR_TIROS_JUGADOR_FUTBOL=true;
     const STAT_TYPES_WIZARD_JUGADOR_FUTBOL=[
       {tipo:"Goals", label:"Goles"},
       {tipo:"Assists", label:"Asistencias"},
@@ -7481,7 +7486,7 @@
         if(!s) return null;
         if(tipo==='Goals') return (s.goals&&valorStat(s.goals.total))||0;
         if(tipo==='Assists') return (s.goals&&valorStat(s.goals.assists))||0;
-        if(tipo==='Total Shots') return (s.shots&&valorStat(s.shots.total))||0;
+        if(tipo==='Total Shots') return OCULTAR_TIROS_JUGADOR_FUTBOL ? null : (s.shots&&valorStat(s.shots.total))||0;
         if(tipo==='Shots on Goal') return (s.shots&&valorStat(s.shots.on))||0;
         if(tipo==='Cards') return ((s.cards&&valorStat(s.cards.yellow))||0)*1 + ((s.cards&&valorStat(s.cards.red))||0)*2;
         if(tipo==='Fouls') return (s.fouls&&valorStat(s.fouls.committed))||0;
@@ -9164,7 +9169,7 @@
         return (pct>=0 && pct<=100) ? pct : null; // techo de sanidad, por si el dato viniera roto de otra forma
       }
       let masPases=top1("pases", s=>s.passes&&s.passes.total);
-      let masRemates=top1("remates", s=>s.shots&&s.shots.total);
+      let masRemates=OCULTAR_TIROS_JUGADOR_FUTBOL?null:top1("remates", s=>s.shots&&s.shots.total);
       let masInfracciones=top1("infracciones", s=>s.fouls&&s.fouls.committed);
       let masDuelos=top1("duelos", s=>s.duels&&s.duels.won);
       let masRegates=top1("regates", s=>s.dribbles&&s.dribbles.success);
@@ -9439,7 +9444,7 @@
 
     // ---- Fútbol ----
     const FUT_ST_CATS=[
-      {k:'ataque', t:'Ataque', cols:[["MIN","min"],["G","g"],["A","a"],["TIR","tir"],["ARC","arc"]], orden:'tir'},
+      {k:'ataque', t:'Ataque', cols:OCULTAR_TIROS_JUGADOR_FUTBOL?[["MIN","min"],["G","g"],["A","a"],["ARC","arc"]]:[["MIN","min"],["G","g"],["A","a"],["TIR","tir"],["ARC","arc"]], orden:OCULTAR_TIROS_JUGADOR_FUTBOL?'arc':'tir'},
       {k:'pases', t:'Pases', cols:[["MIN","min"],["PASES","pas"],["CLAVE","pc"],["%","pct"]], orden:'pas'},
       {k:'defensa', t:'Defensa', cols:[["QUITES","qui"],["INT","int"],["BLQ","blq"],["DUELOS","due"]], orden:'qui'},
       {k:'disciplina', t:'Disciplina', cols:[["FC","fc"],["FR","fr"],["TA","ta"],["TR","tr"]], orden:'fc'}
@@ -11180,7 +11185,7 @@
       ["asist","Asist.",s=>s.goals&&s.goals.assists],
       ["ataj","Atajadas",s=>s.goals&&s.goals.saves],
       ["tarj","Tarjetas",s=>((s.cards&&Number(s.cards.yellow))||0)+((s.cards&&Number(s.cards.red))||0)],
-      ["rem","Remates",s=>s.shots&&s.shots.total],
+      ...(OCULTAR_TIROS_JUGADOR_FUTBOL?[]:[["rem","Remates",s=>s.shots&&s.shots.total]]),
       ["arco","Al arco",s=>s.shots&&s.shots.on],
       ["frec","Faltas rec.",s=>s.fouls&&s.fouls.drawn],
       ["fcom","Faltas com.",s=>s.fouls&&s.fouls.committed]
@@ -16752,7 +16757,7 @@
     const PLANTEL_STATS=[
       {tipo:"Goals", nombre:"Goles"},
       {tipo:"Assists", nombre:"Asistencias"},
-      {tipo:"Shots Total", nombre:"Tiros totales"},
+      ...(OCULTAR_TIROS_JUGADOR_FUTBOL?[]:[{tipo:"Shots Total", nombre:"Tiros totales"}]),
       {tipo:"Shots on Goal", nombre:"Tiros al arco"},
       {tipo:"Goalkeeper Saves", nombre:"Atajadas"},
       {tipo:"Fouls", nombre:"Faltas"},
@@ -16830,7 +16835,7 @@
     // rojo si no, número gris si jugó menos minutos que el filtro (no cuenta), "–" si no jugó.
     // Datos: los mismos que ya trae cargarPlantelEquipo (stats-multi → fx.players de cada partido).
     const PL_MERCADOS=[
-      {id:'tiros', nombre:'Tiros totales', linea:1.5, v:s=>s.shots&&s.shots.total},
+      ...(OCULTAR_TIROS_JUGADOR_FUTBOL?[]:[{id:'tiros', nombre:'Tiros totales', linea:1.5, v:s=>s.shots&&s.shots.total}]),
       {id:'arco', nombre:'Tiros al arco', linea:0.5, v:s=>s.shots&&s.shots.on},
       {id:'frec', nombre:'Faltas recibidas', linea:1.5, v:s=>s.fouls&&s.fouls.drawn},
       {id:'fcom', nombre:'Faltas cometidas', linea:0.5, v:s=>s.fouls&&s.fouls.committed},
@@ -17789,7 +17794,7 @@
         statsHtml=`
           <div class="jug-stat"><div class="jug-stat-label">Goles</div><div class="jug-stat-valor">${s.goals&&s.goals.total!==null?s.goals.total:"-"}</div></div>
           <div class="jug-stat"><div class="jug-stat-label">Asistencias</div><div class="jug-stat-valor">${s.goals&&s.goals.assists!==null?s.goals.assists:"-"}</div></div>
-          <div class="jug-stat"><div class="jug-stat-label">Tiros</div><div class="jug-stat-valor">${s.shots&&s.shots.total!==null?s.shots.total:"-"}${s.shots&&s.shots.on!==null?`<span class="sub">${s.shots.on} al arco</span>`:""}</div></div>
+          ${OCULTAR_TIROS_JUGADOR_FUTBOL?`<div class="jug-stat"><div class="jug-stat-label">Tiros al arco</div><div class="jug-stat-valor">${s.shots&&s.shots.on!==null?s.shots.on:"-"}</div></div>`:`<div class="jug-stat"><div class="jug-stat-label">Tiros</div><div class="jug-stat-valor">${s.shots&&s.shots.total!==null?s.shots.total:"-"}${s.shots&&s.shots.on!==null?`<span class="sub">${s.shots.on} al arco</span>`:""}</div></div>`}
           <div class="jug-stat"><div class="jug-stat-label">Faltas recibidas</div><div class="jug-stat-valor">${s.fouls&&s.fouls.drawn!==null?s.fouls.drawn:"-"}</div></div>`;
       }
 
@@ -17896,7 +17901,7 @@
           <div class="pj-stat-valor-jug">${s.games.minutes}'</div>
           <div class="pj-stat-valor-jug gol">${g}</div>
           <div class="pj-stat-valor-jug asist">${a}</div>
-          <div class="pj-stat-valor-jug">${tt}</div>
+          ${OCULTAR_TIROS_JUGADOR_FUTBOL?"":`<div class="pj-stat-valor-jug">${tt}</div>`}
           <div class="pj-stat-valor-jug">${ta}</div>
           <div class="pj-stat-valor-jug">${flt}</div>
           <div class="pj-stat-valor-jug">${tarjHtml}</div>
@@ -17915,14 +17920,16 @@
           </div>
         </div>
         <p class="partidos-lista-titulo-eq">Partido a partido</p>
-        <div class="pj-header-jug"><span>Rival</span><span>Min</span><span>Gol</span><span>${esArquero?"Ata":"Ast"}</span><span>TT</span><span>TA</span><span>Flt</span><span>Trj</span></div>
+        <div class="${OCULTAR_TIROS_JUGADOR_FUTBOL?"pj-sin-tt":""}">
+        <div class="pj-header-jug"><span>Rival</span><span>Min</span><span>Gol</span><span>${esArquero?"Ata":"Ast"}</span>${OCULTAR_TIROS_JUGADOR_FUTBOL?"":"<span>TT</span>"}<span>TA</span><span>Flt</span><span>Trj</span></div>
         ${filasHtml}
+        </div>
         <p class="referencias-titulo-jug">Referencias</p>
         <div class="referencias-lista-jug">
           <p><b>Min</b> Minutos jugados</p>
           <p><b>Gol</b> Goles convertidos</p>
           <p><b>${esArquero?"Ata":"Ast"}</b> ${esArquero?"Atajadas":"Asistencias"}</p>
-          <p><b>TT</b> Tiros totales</p>
+          ${OCULTAR_TIROS_JUGADOR_FUTBOL?"":"<p><b>TT</b> Tiros totales</p>"}
           <p><b>TA</b> Tiros al arco</p>
           <p><b>Flt</b> Faltas cometidas</p>
           <p><b>Trj</b> Tarjeta recibida en el partido (amarilla o roja)</p>
@@ -21161,7 +21168,10 @@
         let incompleto=false;
         dias.forEach((off,i)=>{
           let d=unir(res[i]);
-          if(d && !d.error){ seguras.datos[off]=d; if(d.completo===false) incompleto=true; }
+          if(d && !d.error){
+            if(OCULTAR_TIROS_JUGADOR_FUTBOL && Array.isArray(d.items)) d.items=d.items.filter(x=>x.mercado!=='jf_tiros');
+            seguras.datos[off]=d; if(d.completo===false) incompleto=true;
+          }
           else if(off===0) seguras.error=true;
         });
         if(pideResumenAyer){ let r=unir(res[res.length-1]); if(r && !r.error) seguras.ayerDatos=r; }
@@ -21198,7 +21208,7 @@
 
     // Cada chip junta el mismo dato de equipo y de jugador (y de los tres deportes).
     const SEG_MERCADOS_CHIP=[
-      {k:"goles",t:"Goles",m:["Goals","jf_goles"]},{k:"remates",t:"Remates",m:["Total Shots","jf_tiros"]},{k:"arco",t:"Al arco",m:["Shots on Goal","jf_arco"]},
+      {k:"goles",t:"Goles",m:["Goals","jf_goles"]},{k:"remates",t:"Remates",m:["Total Shots"]},{k:"arco",t:"Al arco",m:["Shots on Goal","jf_arco"]},
       {k:"corners",t:"Córners",m:["Corner Kicks"]},{k:"tarjetas",t:"Tarjetas",m:["Cards","jf_amar"]},{k:"faltas",t:"Faltas",m:["Fouls","jf_fcom"]},
       {k:"frec",t:"Faltas recib.",m:["jf_frec"]},{k:"offsides",t:"Offsides",m:["Offsides"]},{k:"entradas",t:"Entradas",m:["jf_entr"]},{k:"atajadas",t:"Atajadas",m:["jf_ataj"]},
       {k:"puntos",t:"Puntos",m:["Points","nba_pts"]},{k:"rebotes",t:"Rebotes",m:["nba_reb"]},{k:"asist",t:"Asistencias",m:["nba_ast","jf_asist"]},{k:"triples",t:"Triples",m:["nba_t3"]},
