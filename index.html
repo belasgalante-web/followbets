@@ -14062,8 +14062,11 @@
       if(ligasFavoritas.has(LIGA_NBA_ID)){ ['euroliga','eurocup'].forEach(k=>ligasFavoritas.add('basquet-'+k)); guardarEstado(); }
     }
 
-    // Y con la Liga Nacional (29/12/2026).
+    // Y con la Liga Nacional (29/12/2026). APAGADA el 30/12/2026 en toda la app: la fuente da finales equivocados y
+    // los corrige tarde. Para volver a prenderla, true acá y [18] en LIGAS_VISIBLES de basquet-ligas.js.
+    const LIGA_NACIONAL_VISIBLE=false;
     function basquetMarcarLigaNacionalPrimeraVez(){
+      if(!LIGA_NACIONAL_VISIBLE) return;
       try{
         if(localStorage.getItem('rt_liganacional_estreno')) return;
         localStorage.setItem('rt_liganacional_estreno','1');
@@ -18412,7 +18415,7 @@
     // Mismos ids que netlify/functions/lib/basquet-ligas-comun.js (LIGAS_API).
     // Solo ligas con historial. Las demás (FIBA y nacionales) no se muestran (LIGAS_VISIBLES en
     // basquet-ligas.js); sus claves son 'api-'+id de LIGAS_API en lib/basquet-ligas-comun.js.
-    const BASQUET_SELECTOR=[['Argentina','ar',[['api-18','Liga Nacional']]],['Europa','eu',[['euroliga','Euroliga'],['eurocup','EuroCup']]]];
+    const BASQUET_SELECTOR=[...(LIGA_NACIONAL_VISIBLE?[['Argentina','ar',[['api-18','Liga Nacional']]]]:[]),['Europa','eu',[['euroliga','Euroliga'],['eurocup','EuroCup']]]];
     function construirArbolLigas(deporteId){
       if(deporteId==='futbol'){
         let ligas=ligasUnicas();
@@ -23107,7 +23110,7 @@
       {liga:-11, pais:"NBA", competicion:"Básquet", bandera:"us", deporte:"basquet", url:"/.netlify/functions/nba?action=ranks&liga=nba"},
       {liga:-12, pais:"NCAA", competicion:"Básquet", bandera:"us", deporte:"basquet", url:"/.netlify/functions/nba?action=ranks&liga=ncaa"},
       {liga:-13, pais:"Euroliga", competicion:"Básquet", bandera:"eu", deporte:"basquet", url:"/.netlify/functions/basquet-ligas?action=ranks&copa=E"},
-      {liga:-14, pais:"Argentina", competicion:"Liga Nacional", bandera:"ar", deporte:"basquet", url:"/.netlify/functions/basquet-ligas?action=ranks&copa=18"},
+      ...(LIGA_NACIONAL_VISIBLE?[{liga:-14, pais:"Argentina", competicion:"Liga Nacional", bandera:"ar", deporte:"basquet", url:"/.netlify/functions/basquet-ligas?action=ranks&copa=18"}]:[]),
       {liga:-21, pais:"ATP", competicion:"Tenis", bandera:null, deporte:"tenis", url:"/.netlify/functions/tenis?action=ranks&circuito=atp"},
       {liga:-22, pais:"WTA", competicion:"Tenis", bandera:null, deporte:"tenis", url:"/.netlify/functions/tenis?action=ranks&circuito=wta"},
     ];

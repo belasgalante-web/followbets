@@ -126,7 +126,11 @@ comportamiento de producción.
   sin pasar por `pedirApi`, que lleva la cuenta (`?action=estado`).
   Historial y clubes del buscador se arman con lo que va apareciendo desde el 23/12/2026. En sus estadísticas
   los tiros de campo vienen sin los triples: `estadisticasApi` los suma. Sin jugadores, por decisión de Daniel. No se muestra
-  ninguna liga sin historial: las visibles están en `LIGAS_VISIBLES` (desde el 29/12/2026, la Liga Nacional, 18). Pasado mañana
+  ninguna liga sin historial: las visibles están en `LIGAS_VISIBLES`. La Liga Nacional (18)
+  se publicó el 29/12/2026 y se APAGÓ el 30/12 en toda la app: API-Basketball da finales equivocados y los corrige horas
+  después. No prenderla sin una fuente de resultados confiable y OK de Daniel (`LIGA_NACIONAL_VISIBLE` en index.html y
+  `LIGAS_VISIBLES`). REGLA de Daniel: una liga visible se muestra en TODAS las solapas por igual (Games, ligas principales,
+  buscador, Ranks, Posiciones); si no puede estar en todas o sus resultados no son confiables, queda apagada en todas. Pasado mañana
   en adelante sale de `calendario()` (clave `sin-resultado`, armada con los cruces), que `basquet-historial` refresca: la semana que viene y lo
   jugado que no quedó archivado. El plan cuenta ayer/hoy/mañana en UTC: a las 21 h de acá deja de dar el de ayer; en vivo
   se pide cada 5, 8 o 15 minutos según lo gastado. Posiciones se calcula con los resultados (% de victorias).

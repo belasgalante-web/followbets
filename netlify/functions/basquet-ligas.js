@@ -25,7 +25,8 @@ const TOPE_DIARIO = 95, RESERVA_FICHAS = 20; // los últimos 20 pedidos del día
 // Solo se muestran ligas con historial completo (Daniel, 24/12/2026). De API-Basketball, por ahora la Liga
 // Nacional (29/12/2026). Las demás se guardan igual pero no se muestran: para sumar una, su id acá y el
 // selector en index.html (BASQUET_SELECTOR).
-const LIGAS_VISIBLES = [18];
+// APAGADA el 30/12/2026 (Daniel): los finales llegan mal y se corrigen tarde. Va junto con LIGA_NACIONAL_VISIBLE de index.html.
+const LIGAS_VISIBLES = [];
 const visible = x => LIGAS_VISIBLES.some(l => x.liga && x.liga.id === `api-${l}`);
 const MIN = 60000, HORA = 60 * MIN;
 
@@ -83,7 +84,7 @@ exports.handler = async function (event) {
       return ok({ grupos: C.tablaEuro(copa, await pedir(`${EURO}/v3/competitions/${copa.clave}/seasons/${copa.clave}${anio}/rounds/${ronda}/basicstandings`)) }, 600);
     }
     if (p.action === "ranks") {
-      if (p.copa !== "E" && p.copa !== "18") return error(400, "Falta el parámetro 'copa'.");
+      if (p.copa !== "E" && !LIGAS_VISIBLES.includes(Number(p.copa))) return error(400, "Falta el parámetro 'copa'.");
       return ok(await ranks(p.copa), 1800);
     }
     if (p.action === "clubes") {
