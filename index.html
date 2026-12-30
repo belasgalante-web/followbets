@@ -3644,6 +3644,20 @@
     .tpa-perfil-stats > div{ background:var(--bg-elev2); border-radius:12px; padding:9px 4px; text-align:center; }
     .tpa-perfil-stats span{ display:block; font-size:9.5px; font-weight:700; letter-spacing:.06em; color:var(--text-faint); }
     .tpa-perfil-stats b{ font-family:var(--font-display); font-size:17px; }
+    .resp-tx{ font-size:13.5px; color:var(--text-dim); margin:0 0 8px; }
+    .resp-resumen{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0 0 12px; }
+    .resp-resumen span{ background:var(--bg-elev2); border-radius:12px; padding:9px 10px; font-size:12.5px; color:var(--text-dim); }
+    .resp-resumen b{ display:block; font-family:var(--font-display); font-size:20px; color:var(--text); }
+    .resp-codigo-caja{ text-align:center; background:rgba(0,212,154,.10); border:1.5px solid rgba(0,212,154,.4); border-radius:16px; padding:12px; margin:0 0 8px; }
+    .resp-lbl{ display:block; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--text-faint); text-transform:uppercase; }
+    .resp-codigo{ display:block; font-family:var(--font-display); font-size:32px; letter-spacing:.08em; color:var(--menta-ink); margin:2px 0 8px; user-select:all; -webkit-user-select:all; }
+    .resp-btn-pri{ width:100%; border:0; background:var(--menta); color:#04221A; font:inherit; font-weight:800; font-size:15.5px; padding:13px 16px; border-radius:99px; cursor:pointer; }
+    .resp-btn-pri:disabled{ opacity:.55; }
+    .resp-btn-sec{ border:1.5px solid var(--border); background:var(--bg-elev2); color:var(--text); font:inherit; font-weight:700; font-size:14px; padding:9px 16px; border-radius:99px; cursor:pointer; }
+    .resp-btn-sec.ancho{ width:100%; }
+    .resp-input{ width:100%; box-sizing:border-box; font:inherit; font-family:var(--font-display); font-size:22px; letter-spacing:.1em; text-align:center; text-transform:uppercase; padding:12px; border-radius:14px; border:1.5px solid var(--border); background:var(--bg); color:var(--text); margin:0 0 10px; }
+    .resp-nota{ font-size:11.5px; color:var(--text-faint); margin:10px 2px 0; }
+    .resp-error{ font-size:13px; color:var(--red); margin:8px 2px 0; }
     .tpa-para-marcar{ display:flex; align-items:center; gap:12px; width:100%; margin:0 0 12px; padding:12px 14px; border-radius:16px;
       border:1.5px solid rgba(242,183,5,.45); background:rgba(242,183,5,.10); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
     .tpa-pm-num{ flex:none; width:34px; height:34px; border-radius:50%; background:var(--gold); color:#2A1C00; font-weight:800; font-size:16px; display:flex; align-items:center; justify-content:center; }
@@ -4565,6 +4579,11 @@
           Estadísticas de uso
         </button>
         <div class="menu-perfil-divisor"></div>
+        <button class="menu-perfil-item" onclick="cerrarMenuPerfil(); abrirRespaldo();">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5"/><polyline points="9 14 12 11 15 14"/><line x1="12" y1="11" x2="12" y2="20"/></svg>
+          Respaldo de mis datos
+        </button>
+        <div class="menu-perfil-divisor"></div>
         <button class="menu-perfil-item peligro" onclick="cerrarMenuPerfil(); abrirPantallaBorrarDatos();">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
           Borrar datos
@@ -4704,6 +4723,9 @@
 
   <div id="overlayPerfilTipster" class="overlay tip-overlay-bandeja" style="display:none;z-index:74;" onclick="if(event.target===this) cerrarPerfilTipster()">
     <div class="modal tip-modal-bandeja" id="modalPerfilTipster"></div>
+  </div>
+  <div id="overlayRespaldo" class="overlay tip-overlay-bandeja" style="display:none;" onclick="if(event.target===this) cerrarRespaldo()">
+    <div class="modal tip-modal-bandeja" id="modalRespaldoContenido"></div>
   </div>
   <div id="overlayDetallePick" class="overlay tip-overlay-bandeja" style="display:none;">
     <div class="modal tip-modal-bandeja" id="modalDetallePickContenido"></div>
@@ -23698,6 +23720,7 @@
     }
 
     function guardarEstado(){
+      if(restaurandoRespaldo) return; // se está restaurando un respaldo: no pisar lo que se acaba de escribir
       let claves=[
         ['rt_mercados', mercados],
         ['rt_combinadas', combinadas],
@@ -23730,6 +23753,108 @@
       }
     }
     let avisoGuardadoMostrado=false;
+
+    // ---------- Respaldo de mis datos (29/12/2026, pedido de Daniel) ----------
+    // En iPhone la app instalada guarda todo en un espacio propio que se borra al quitarla de la pantalla de
+    // inicio (por ejemplo, para tomar el ícono nuevo). Esto sube una copia de todo lo guardado en el celular
+    // (claves rt_… y colores del calendario) a la función respaldo y la recupera con un código de 8 caracteres.
+    let restaurandoRespaldo=false, respaldoUltimo=null;
+    const FUNCION_RESPALDO="/.netlify/functions/respaldo";
+    function respaldoClaves(){
+      let ks=[];
+      for(let i=0;i<localStorage.length;i++){ let k=localStorage.key(i); if(k && (k.startsWith('rt_') || k==='calFavColores')) ks.push(k); }
+      return ks;
+    }
+    async function respaldoComprimir(texto){
+      if(typeof CompressionStream==='undefined') return {formato:"json", datos:texto};
+      let flujo=new Blob([texto]).stream().pipeThrough(new CompressionStream('gzip'));
+      let bytes=new Uint8Array(await new Response(flujo).arrayBuffer()), bin="";
+      for(let i=0;i<bytes.length;i+=0x8000) bin+=String.fromCharCode.apply(null, bytes.subarray(i,i+0x8000));
+      return {formato:"gzip64", datos:btoa(bin)};
+    }
+    async function respaldoDescomprimir(formato, datos){
+      if(formato!=="gzip64") return datos;
+      let bin=atob(datos), bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      let flujo=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return await new Response(flujo).text();
+    }
+    function respaldoResumen(obj){
+      let lee=k=>{ try{ return JSON.parse(obj[k]||"null"); }catch(e){ return null; } };
+      let n=v=>Array.isArray(v)?v.length:0;
+      return {apuestas:n(lee('rt_historial_apuestas')), pendientes:n(lee('rt_mercados'))+n(lee('rt_combinadas')), casas:n(lee('rt_casas')), favoritos:n(lee('rt_equipos_preferidos'))+n(lee('rt_ligas_favoritas'))};
+    }
+    function respaldoResumenHtml(r){
+      return `<div class="resp-resumen"><span><b>${r.apuestas}</b> apuestas en el historial</span><span><b>${r.pendientes}</b> pendientes</span><span><b>${r.casas}</b> casas</span><span><b>${r.favoritos}</b> favoritos</span></div>`;
+    }
+    function abrirRespaldo(){ renderRespaldo(); document.getElementById("overlayRespaldo").style.display="flex"; }
+    function cerrarRespaldo(){ document.getElementById("overlayRespaldo").style.display="none"; }
+    function renderRespaldo(estado){
+      estado=estado||{};
+      let local={}; respaldoClaves().forEach(k=>local[k]=localStorage.getItem(k));
+      let guardado=respaldoUltimo?`<div class="resp-codigo-caja"><span class="resp-lbl">Tu código</span><b class="resp-codigo">${respaldoUltimo.codigo}</b>
+          <button class="resp-btn-sec" onclick="respaldoCopiar()">${estado.copiado?"Copiado ✓":"Copiar código"}</button></div>
+          <p class="resp-nota">Anotalo o copialo en un lugar seguro (por ejemplo, mandátelo por WhatsApp). Sin el código no se puede recuperar.</p>`:"";
+      document.getElementById("modalRespaldoContenido").innerHTML=`
+        <div class="modal-drag"></div>
+        <div class="modal-header"><div></div><button class="modal-cerrar" onclick="cerrarRespaldo()">✕</button></div>
+        <div class="modal-seccion">
+          <p class="modal-seccion-titulo">Guardar respaldo</p>
+          <p class="resp-tx">Sube una copia de lo que está guardado en este celular:</p>
+          ${respaldoResumenHtml(respaldoResumen(local))}
+          ${guardado}
+          <button class="resp-btn-pri" ${estado.guardando?"disabled":""} onclick="respaldoGuardar()">${estado.guardando?"Guardando…":(respaldoUltimo?"Guardar otro respaldo":"Guardar respaldo")}</button>
+          ${estado.errorG?`<p class="resp-error">${estado.errorG}</p>`:""}
+        </div>
+        <div class="modal-seccion">
+          <p class="modal-seccion-titulo">Restaurar respaldo</p>
+          <input id="respCodigoInput" class="resp-input" placeholder="ABCD-EFGH" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" value="${estado.codigoIngresado||""}">
+          ${estado.vistaPrevia?`<p class="resp-tx">Respaldo del ${new Date(estado.vistaPrevia.creado).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}:</p>${respaldoResumenHtml(estado.vistaPrevia.resumen)}
+            <button class="resp-btn-pri" onclick="respaldoAplicar()">Restaurar estos datos</button>`
+            :`<button class="resp-btn-sec ancho" ${estado.buscando?"disabled":""} onclick="respaldoBuscar()">${estado.buscando?"Buscando…":"Buscar respaldo"}</button>`}
+          ${estado.errorR?`<p class="resp-error">${estado.errorR}</p>`:""}
+          <p class="resp-nota">Restaurar reemplaza las apuestas, Bank, escaleras y favoritos de este celular por los del respaldo. Los picks de tipsters están en el servidor y no cambian.</p>
+        </div>`;
+    }
+    async function respaldoGuardar(){
+      guardarEstado();
+      renderRespaldo({guardando:true});
+      try{
+        let obj={}; respaldoClaves().forEach(k=>obj[k]=localStorage.getItem(k));
+        let texto=JSON.stringify(obj);
+        let {formato, datos}=await respaldoComprimir(texto);
+        let r=await fetch(FUNCION_RESPALDO,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"guardar", datos, formato, claves:Object.keys(obj).length, bytes:texto.length})});
+        let d=await r.json();
+        if(!r.ok || !d.codigo) throw new Error(d.error||"No se pudo guardar el respaldo.");
+        respaldoUltimo={codigo:d.codigo};
+        renderRespaldo();
+      }catch(e){ renderRespaldo({errorG:(e&&e.message)||"No se pudo guardar el respaldo. Probá de nuevo."}); }
+    }
+    function respaldoCopiar(){
+      if(!respaldoUltimo) return;
+      let ok=()=>renderRespaldo({copiado:true});
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(respaldoUltimo.codigo).then(ok).catch(()=>{});
+    }
+    let respaldoEncontrado=null;
+    async function respaldoBuscar(){
+      let codigo=(document.getElementById("respCodigoInput").value||"").trim();
+      renderRespaldo({buscando:true, codigoIngresado:codigo});
+      try{
+        let r=await fetch(FUNCION_RESPALDO,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restaurar", codigo})});
+        let d=await r.json();
+        if(!r.ok) throw new Error(d.error||"No se encontró el respaldo.");
+        let obj=JSON.parse(await respaldoDescomprimir(d.formato, d.datos));
+        respaldoEncontrado=obj;
+        renderRespaldo({codigoIngresado:codigo, vistaPrevia:{creado:d.creado, resumen:respaldoResumen(obj)}});
+      }catch(e){ respaldoEncontrado=null; renderRespaldo({codigoIngresado:codigo, errorR:(e&&e.message)||"No se pudo leer el respaldo."}); }
+    }
+    function respaldoAplicar(){
+      if(!respaldoEncontrado) return;
+      if(!confirm("Se van a reemplazar los datos de este celular por los del respaldo. ¿Seguimos?")) return;
+      restaurandoRespaldo=true;
+      Object.entries(respaldoEncontrado).forEach(([k,v])=>{ if(typeof v==='string' && (k.startsWith('rt_')||k==='calFavColores')) localStorage.setItem(k,v); });
+      location.reload();
+    }
 
     function repararFechasResolucionViejas(){
       // Antes de este arreglo, cuando una apuesta pasaba de "pendiente" a resuelta, la fecha

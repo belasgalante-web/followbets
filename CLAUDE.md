@@ -90,6 +90,12 @@ comportamiento de producción.
   (`tpaPartidoDeGames`; si ese día no está cargado, `tpaPedirDiaGames` pide fixtures-dia-cache una vez). El selector de
   tipsters conserva su scroll al re-dibujarse. Admin: el resultado de un pick se corrige con 4 botones (`admResOpciones`).
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
+- Respaldo de mis datos (29/12/2026, pedido de Daniel): en iPhone la app instalada guarda todo (apuestas, Bank, escaleras,
+  favoritos, admin) en un espacio propio que se borra al quitarla de la pantalla de inicio, y el ícono solo se actualiza
+  quitándola y volviéndola a agregar. Menú del perfil → "Respaldo de mis datos": sube todas las claves `rt_…` y
+  `calFavColores` (gzip + base64) a `respaldo.js` (store `respaldos`, clave `r:{CODIGO}`) y da un código de 8 caracteres
+  (`ABCD-EFGH`); "Restaurar" lo busca, muestra un resumen, reemplaza esas claves y recarga (`restaurandoRespaldo` frena
+  `guardarEstado` mientras tanto). Si se agrega una clave nueva a `guardarEstado`, entra sola (va por prefijo).
 - Cuando se agrega, borra o cambia un diagnóstico, actualizar el inventario de este archivo
   (tanto en el zip como en el documento CLAUDE.md del proyecto) en la misma tanda.
 - NBA (24/12/2026): no usa API-Football. `netlify/functions/nba.js` (+ `lib/nba-comun.js`) lee en vivo
