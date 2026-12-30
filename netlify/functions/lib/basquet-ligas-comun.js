@@ -147,8 +147,15 @@ const paraHistorial = p => ({ id: Number(p.id), inicio: p.inicio, tipo: null, li
   ...(p.estado === "FT" ? { pl: p.pl, pv: p.pv, periodos: Math.max(p.cuartosLocal.length, p.cuartosVisitante.length) || null, est: null } : {}) });
 function conNombres(respuesta, partidos) {
   const equipos = {};
-  partidos.forEach(p => [p.local, p.visitante].forEach(e => { equipos[e.id] = { nombre: e.nombre, corto: e.corto, abr: e.abr, logo: e.logo }; }));
+  partidos.forEach(p => [p.local, p.visitante].forEach(e => { equipos[e.id] = { nombre: e.nombre, corto: Number(e.id) < BASE_EURO ? nombreClub(e.corto) : e.corto, abr: e.abr, logo: e.logo }; }));
   return { ...respuesta, equipos };
 }
 
-module.exports = { BASE_API, BASE_EURO, COPAS, LIGAS_API, copaDe, siglaDe, datosPartido, enJuego, temporadaEuro, partidoEuro, aplicarVivoEuro, estadisticasEuro, tablaEuro, partidoApi, estadisticasApi, paraHistorial, conNombres };
+// Nombres de la Liga Nacional como se escriben acá (la API los manda sin acentos y a veces largos).
+const NOMBRES_CLUB = { "Instituto de Cordoba": "Instituto", "La Union": "La Unión", "Olimpico": "Olímpico", "Penarol": "Peñarol", "Obera TC": "Oberá", "Lanus": "Lanús", "Independiente de Oliva": "Ind. de Oliva",
+  "Racing de Chivilcoy": "Racing (Ch)", "San Martin": "San Martín", "Union De Santa Fe": "Unión (SF)", "Zarate": "Zárate", "Obras Sanitarias": "Obras" };
+const nombreClub = n => NOMBRES_CLUB[n] || n;
+// Un partido de API-Basketball con esos nombres; los de Euroliga y EuroCup quedan igual.
+const conNombreLocal = p => Number(p.id) >= BASE_EURO ? p : { ...p, local: { ...p.local, corto: nombreClub(p.local.corto) }, visitante: { ...p.visitante, corto: nombreClub(p.visitante.corto) } };
+
+module.exports = { nombreClub, conNombreLocal, BASE_API, BASE_EURO, COPAS, LIGAS_API, copaDe, siglaDe, datosPartido, enJuego, temporadaEuro, partidoEuro, aplicarVivoEuro, estadisticasEuro, tablaEuro, partidoApi, estadisticasApi, paraHistorial, conNombres };

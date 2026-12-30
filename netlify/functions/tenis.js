@@ -1,10 +1,11 @@
 // Tenis ATP y WTA, singles (24/12/2026): resultados set por set, H2H, líneas de games y marcador en vivo.
 // Todo sale de ESPN. Historial desde 2020 en blobs "tenis" (lo junta tenis-guardar.js). Sin aces, breaks ni
 // dobles faltas: ESPN no los trae. Mismas acciones y misma forma que nba.js y mlb.js.
-//   ?action=dia&fecha=  ·  partido&id=  ·  previa&local=&visitante=&antes=  ·  equipo&id=  ·  rivales&id=  ·  jugadores  ·  estado
+//   ?action=dia&fecha=  ·  partido&id=  ·  previa&local=&visitante=&antes=  ·  equipo&id=  ·  rivales&id=  ·  jugadores  ·  estado  ·  ranks&circuito=atp|wta
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { hoyArgentina, sumarDias, diaArgentina } = require("./lib/nba-comun");
 const T = require("./lib/tenis-comun");
+const R = require("./lib/ranks-comun");
 const CUANTOS = 130; // casi dos temporadas: los partidos a 5 sets son pocos por año
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/tennis";
 
@@ -61,6 +62,7 @@ exports.handler = async function (event) {
       const h = await historial(), id = Number(p.id), todos = h.ultimos(id, null, 5000);
       return ok(unificar(T.conNombres({ partidos: todos.map(x => { const { est, ...r } = T.paraHistorial(x); return r; }) }, todos), h, [id]), 1800);
     }
+    if (p.action === "ranks") return ok(await ranks(p.circuito === "wta"), 1800);
     if (p.action === "jugadores") return ok({ lista: (await historial()).lista(4) }, 21600);
     if (p.action === "estado") { const h = await historial(); return ok({ hasta: memoria.hasta, partidos: h.total, jugadores: h.jugadores, porAnio: Object.fromEntries(Object.entries(memoria.anios).map(([a, g]) => [a, g ? g.partidos.length : 0])) }, 60); }
     return error(400, "Acción no reconocida.");
@@ -75,6 +77,52 @@ function unificar(r, h, ids) {
   let txt = JSON.stringify(r);
   ids.forEach(id => { const c = h.canon(id); if (c !== id) txt = txt.split(String(c)).join(String(id)); });
   return JSON.parse(txt);
+}
+// Solapa Ranks: ranking oficial de ESPN y, del historial, cómo viene cada jugador en el año (cuadro principal,
+// sin clasificación). En enero, hasta juntar 200 partidos, se muestra el año anterior.
+async function ranks(wta) {
+  const [h, oficial] = await Promise.all([historial(), rankingOficial(wta ? "wta" : "atp").catch(e => { console.error("tenis ranking", e.message); return []; })]);
+  const todos = h.todos().filter(x => !!x.wta === wta && x.ronda !== "Clasificación"), actual = Number(hoyArgentina().slice(0, 4));
+  const del = a => todos.filter(x => x.inicio.slice(0, 4) === String(a));
+  let anio = actual, l = del(actual);
+  if (l.length < 200) { anio--; l = del(anio); }
+  const js = new Map(), sets = new Map(); let completos = 0;
+  l.forEach(x => {
+    const gl = x.cuartosLocal.reduce((a, b) => a + b, 0), gv = x.cuartosVisitante.reduce((a, b) => a + b, 0);
+    [[x.local, x.pl > x.pv, x.cuartosLocal[0] > x.cuartosVisitante[0], true], [x.visitante, x.pv > x.pl, x.cuartosVisitante[0] > x.cuartosLocal[0], false]].forEach(([j, gano, primero, local]) => {
+      if (!js.has(j.id)) js.set(j.id, { j, pj: 0, g: 0, set1: 0, tb: 0, tbG: 0, games: 0, comp: 0 });
+      const o = js.get(j.id);
+      o.pj++; if (gano) o.g++; if (primero) o.set1++;
+      x.tb.forEach(t => { o.tb++; if ((t[1] > t[2]) === local) o.tbG++; });
+      if (!x.retiro) { o.comp++; o.games += gl + gv; }
+    });
+    if (!x.retiro) { const k = `${Math.max(x.pl, x.pv)}-${Math.min(x.pl, x.pv)}`; sets.set(k, (sets.get(k) || 0) + 1); completos++; }
+  });
+  // Mínimos según quien más jugó: con el año completo, unos 30 partidos y unos 12 tie-breaks.
+  const masJugo = Math.max(...[...js.values()].map(o => o.pj)), lista = [...js.values()].filter(o => o.pj >= 0.4 * masJugo);
+  const minTb = Math.max(4, Math.round(0.15 * masJugo));
+  const cat = (label, valor, texto) => ({ label, filas: R.mejores(lista, valor, R.TOP_JUGADORES).map(({ x, v }) => ({ escudo: x.j.logo, nombre: x.j.nombre, valor: texto(v) })) });
+  const pct = v => Math.round(v) + "%", victorias = cat("Victorias", o => o.g, String);
+  const miles = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".");
+  const porNombre = new Map([...js.values()].map(o => [o.j.nombre, o]));
+  const puesto = r => { const o = porNombre.get(r.nombre); return { foto: r.logo || (o && o.j.logo), nombre: r.nombre, equipo: o ? `${o.g}-${o.pj - o.g} en ${anio}` : "", valor: miles(r.puntos) }; };
+  return {
+    temporada: String(anio), anterior: anio !== actual, partidos: l.length, conRanking: oficial.length > 0,
+    podio: oficial.length ? { titulo: `Ranking ${wta ? "WTA" : "ATP"}`, unidad: "puntos", items: oficial.slice(0, 3).map(puesto) }
+      : { titulo: "Más victorias", unidad: `en ${anio}`, items: R.mejores(lista, o => o.g, 3).map(({ x, v }) => ({ foto: x.j.logo, nombre: x.j.nombre, equipo: `${v}-${x.pj - v}`, valor: String(v) })) },
+    jugadores: [...(oficial.length ? [{ label: "Ranking", filas: oficial.slice(0, 10).map(r => ({ escudo: puesto(r).foto, nombre: r.nombre, valor: miles(r.puntos) })) }] : []), victorias,
+      cat("Partidos ganados", o => 100 * o.g / o.pj, pct), cat("Primer set ganado", o => 100 * o.set1 / o.pj, pct), cat("Tie-breaks ganados", o => o.tb >= minTb ? 100 * o.tbG / o.tb : null, pct)],
+    equipos: [cat("Games por partido", o => o.comp ? o.games / o.comp : null, R.uno), cat("Tie-breaks por partido", o => o.tb / o.pj, v => v.toFixed(2))],
+    ganador: null,
+    tira: { titulo: "Resultados más repetidos", items: [...sets].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([marcador, n]) => ({ marcador, porcentaje: R.porc(n, completos) })) }
+  };
+}
+async function rankingOficial(circuito) {
+  const r = await fetch(`${ESPN}/${circuito}/rankings`, { signal: AbortSignal.timeout(6000) });
+  if (!r.ok) throw new Error(`ESPN ${r.status}`);
+  const d = await r.json(), l = ((d.rankings || [])[0] || {}).ranks || [];
+  return l.filter(x => x.current > 0 && x.athlete && x.athlete.displayName && x.points > 0).sort((a, b) => a.current - b.current).slice(0, 10)
+    .map(x => ({ nombre: x.athlete.displayName, puntos: Math.round(x.points), logo: (x.athlete.flag && x.athlete.flag.href) || (typeof x.athlete.flag === "string" ? x.athlete.flag : null) }));
 }
 const guardados = {}; // respuesta de ESPN de los últimos segundos (un Grand Slam pesa 2 MB)
 async function rango(desde, hasta) {
@@ -96,7 +144,7 @@ async function partidosEspn(desde, hasta) {
 }
 function ok(cuerpo, segundos) {
   return { statusCode: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=0, must-revalidate",
-    "Netlify-CDN-Cache-Control": `public, durable, max-age=${segundos}`, "Netlify-Vary": "query=action|fecha|id|local|visitante|antes" }, body: JSON.stringify(cuerpo) };
+    "Netlify-CDN-Cache-Control": `public, durable, max-age=${segundos}`, "Netlify-Vary": "query=action|circuito|fecha|id|local|visitante|antes" }, body: JSON.stringify(cuerpo) };
 }
 function error(statusCode, mensaje) {
   return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify({ error: mensaje }) };

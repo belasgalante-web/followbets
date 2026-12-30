@@ -19,7 +19,16 @@
 // portan las mismas rutas acá para no volver a adivinar nombres de campo.
 
 const { getStore, connectLambda } = require("@netlify/blobs");
+const { leerIds, leerIdsNcaa } = require("./lib/nfl-fuente");
+const { fotoDeIdApp } = require("./lib/nfl-espn");
 const { TEMPORADAS_OBJETIVO, STATUS_FINALIZADOS_AMERICANO, claveNflIndiceTemporada, claveNflPartido } = require("./lib/nfl-historico");
+
+// ?liga=ncaa (29/12/2026): la misma portada con la base propia de NCAA ("ncaa-historico"), solo equipos de FBS y sus
+// partidos. Son unos 900 por temporada: el resultado queda guardado en "ranks:{temporada}" y se recalcula cuando el
+// índice suma partidos. El rating de la planilla universitaria no viene, así que se calcula con la fórmula de la NCAA
+// sobre toda la temporada, para quienes tiraron al menos 15 pases por partido de su equipo.
+const VERSION_RANKS_NCAA = 2, MIN_PASES_NCAA = 15;
+async function enTandas(lista, n, fn) { const out = []; let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < lista.length) { const k = i++; out[k] = await fn(lista[k]); } })); return out; }
 
 // Mínimo de partidos con pase para que el promedio de rating de un QB entre al ranking —
 // sin esto, un QB con 1 pase en garbage time y un rating altísimo por azar taparía a los
@@ -104,7 +113,8 @@ const G_PASE = ["passing"], G_TERR = ["rushing"], G_REC = ["receiving"], G_DEF =
 exports.handler = async function (event) {
   connectLambda(event);
   const p = event.queryStringParameters || {};
-  const store = getStore("nfl-historico");
+  const ncaa = p.liga === "ncaa";
+  const store = getStore(ncaa ? "ncaa-historico" : "nfl-historico");
 
   try {
     // Sin ?season=, usamos la temporada más reciente que YA tenga partidos finalizados
@@ -127,7 +137,20 @@ exports.handler = async function (event) {
       return salida(200, { season, sinDatos: true });
     }
 
-    const partidos = (await Promise.all(indiceTemporada.map(e => store.get(claveNflPartido(e.gameId), { type: "json" }).catch(() => null))))
+    let esFbs = () => true, tablas = null;
+    if (ncaa) {
+      const g = await store.get(`ranks:${season}`, { type: "json" }).catch(() => null);
+      if (g && g.version === VERSION_RANKS_NCAA && g.n === indiceTemporada.length) return salida(200, g.salida, 1800);
+      const ids = tablas = await leerIdsNcaa();
+      esFbs = id => (ids.e[ids.eDeApi[id]] || [])[2] === "FBS";
+    }
+    // Los partidos viejos guardan fotos y escudos con la dirección de API-Sports: se cambian por los de ESPN.
+    if (!ncaa) tablas = await leerIds().catch(() => null);
+    const espnDeJugador = tablas ? Object.fromEntries(Object.entries(tablas.j).map(([espn, id]) => [id, espn])) : null;
+    const foto = (id, actual) => !/api-sports/.test(actual || "") || !espnDeJugador || !espnDeJugador[id] ? actual : ncaa ? `https://a.espncdn.com/i/headshots/college-football/players/full/${espnDeJugador[id]}.png` : fotoDeIdApp(id, espnDeJugador);
+    const escudo = (id, actual) => ncaa && tablas.eDeApi[id] ? `https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${tablas.eDeApi[id]}.png` : actual;
+    const aLeer = ncaa ? indiceTemporada.filter(e => /^FBS/.test(e.stage || "")) : indiceTemporada;
+    const partidos = (await enTandas(aLeer, ncaa ? 80 : aLeer.length, e => store.get(claveNflPartido(e.gameId), { type: "json" }).catch(() => null)))
       .filter(pt => pt && pt.game && pt.game.status && STATUS_FINALIZADOS_AMERICANO.includes(pt.game.status.short)
         && pt.scores && pt.scores.home && pt.scores.away
         && pt.scores.home.total !== null && pt.scores.home.total !== undefined
@@ -154,7 +177,7 @@ exports.handler = async function (event) {
     // ---------- Jugadores: recepción/corrida/sacks/tackles (temporada), rating promedio QB ----------
     const jugAcum = new Map(); // playerId -> {nombre, imagen, teamId, recepcion, corrida, sacks, tackles, ratingSuma, ratingN}
     function jugadorDe(playerId, nombre, imagen, teamId) {
-      if (!jugAcum.has(playerId)) jugAcum.set(playerId, { nombre, imagen, teamId, recepcion: 0, corrida: 0, sacks: 0, tackles: 0, ratingSuma: 0, ratingN: 0 });
+      if (!jugAcum.has(playerId)) jugAcum.set(playerId, { nombre, imagen, teamId, recepcion: 0, corrida: 0, sacks: 0, tackles: 0, ratingSuma: 0, ratingN: 0, pase: [0, 0, 0, 0, 0] });
       const j = jugAcum.get(playerId);
       j.teamId = teamId; // se queda con el último equipo visto
       if (imagen) j.imagen = imagen;
@@ -192,6 +215,11 @@ exports.handler = async function (event) {
         if (sacks) acc.sacks += sacks;
         const tackles = nflStat(j, G_DEF, ["total tackles", "tackles", "total", "combined tackles"]);
         if (tackles) acc.tackles += tackles;
+        const pase = ncaa && j.grupos.passing;
+        if (pase) {
+          const [comp, intentos] = String(pase["comp att"] || "").split(/[\/-]/).map(Number);
+          [comp, intentos, pase.yards, pase["passing touch downs"], pase.interceptions].forEach((x, i) => { acc.pase[i] += nflNum(x) || 0; });
+        }
         const rating = nflStat(j, G_PASE, ["rating"]);
         if (rating !== null) { acc.ratingSuma += rating; acc.ratingN++; }
       });
@@ -199,14 +227,14 @@ exports.handler = async function (event) {
 
     function equipoOut(teamId, valor) {
       const info = equipoInfo.get(teamId) || {};
-      return { teamId, valor, equipo: { id: teamId, name: info.name, logo: info.logo } };
+      return { teamId, valor, equipo: { id: teamId, name: info.name, logo: escudo(teamId, info.logo) } };
     }
     function jugadorOut(playerId, j, valor) {
       const info = equipoInfo.get(j.teamId) || {};
-      return { playerId, nombre: j.nombre, imagen: j.imagen, valor, equipo: { id: j.teamId, name: info.name, logo: info.logo } };
+      return { playerId, nombre: j.nombre, imagen: foto(playerId, j.imagen), valor, equipo: { id: j.teamId, name: info.name, logo: escudo(j.teamId, info.logo) } };
     }
 
-    const equiposArr = [...equipoAcum.entries()];
+    const equiposArr = [...equipoAcum.entries()].filter(([id]) => esFbs(id));
     const topEquipos = (calc, decimales) => {
       const conValor = equiposArr.map(([teamId, e]) => ({ teamId, valor: calc(e) })).filter(x => x.valor !== null);
       conValor.sort((a, b) => b.valor - a.valor);
@@ -220,7 +248,7 @@ exports.handler = async function (event) {
       yardasPenalidad: topEquipos(e => e.penalN ? e.penalSuma / e.penalN : null, true)
     };
 
-    const jugArr = [...jugAcum.entries()];
+    const jugArr = [...jugAcum.entries()].filter(([, j]) => esFbs(j.teamId));
     const topJugadores = (campo) => {
       const conValor = jugArr.map(([playerId, j]) => ({ playerId, j, valor: j[campo] })).filter(x => x.valor > 0);
       conValor.sort((a, b) => b.valor - a.valor);
@@ -233,7 +261,9 @@ exports.handler = async function (event) {
       tackles: topJugadores("tackles")
     };
 
-    const qbConMuestra = jugArr
+    const qbConMuestra = ncaa ? jugArr
+      .filter(([, j]) => j.pase[1] > 0 && j.pase[1] >= MIN_PASES_NCAA * equipoAcum.get(j.teamId).partidos)
+      .map(([playerId, j]) => { const [c, a, y, td, i] = j.pase; return { playerId, j, rating: Math.round((8.4 * y + 330 * td + 100 * c - 200 * i) / a * 10) / 10 }; }) : jugArr
       .filter(([, j]) => j.ratingN >= MIN_PARTIDOS_RATING_QB)
       .map(([playerId, j]) => ({ playerId, j, rating: Math.round((j.ratingSuma / j.ratingN) * 10) / 10, partidos: j.ratingN }));
     qbConMuestra.sort((a, b) => b.rating - a.rating);
@@ -247,12 +277,15 @@ exports.handler = async function (event) {
       partidos: totalConResultado
     } : null;
 
-    return salida(200, { season, sinDatos: false, qbTop3, jugadores, equipos, ganador, partidosConsiderados: partidos.length });
+    const cuerpo = { season, sinDatos: false, qbTop3, jugadores, equipos, ganador, partidosConsiderados: partidos.length };
+    // Si algún partido no se pudo leer, se muestra igual pero no se guarda.
+    if (ncaa && partidos.length === aLeer.length) await store.setJSON(`ranks:${season}`, { version: VERSION_RANKS_NCAA, n: indiceTemporada.length, salida: cuerpo }).catch(() => {});
+    return salida(200, cuerpo, ncaa ? 1800 : 0);
   } catch (err) {
     return salida(502, { error: "Falló el dashboard de Ranks NFL.", detalle: err.message, stack: (err.stack || "").split("\n").slice(0, 5).join(" | ") });
   }
 };
 
-function salida(statusCode, bodyObj) {
-  return { statusCode, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(bodyObj) };
+function salida(statusCode, bodyObj, segundos) {
+  return { statusCode, headers: { "Content-Type": "application/json; charset=utf-8", ...(segundos ? { "Cache-Control": "public, max-age=0, must-revalidate", "Netlify-CDN-Cache-Control": `public, durable, max-age=${segundos}`, "Netlify-Vary": "query=liga|season" } : { "Cache-Control": "no-store" }) }, body: JSON.stringify(bodyObj) };
 }

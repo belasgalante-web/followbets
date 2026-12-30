@@ -81,7 +81,8 @@ async function pedirClaves(claves, fechasAm, mitades) {
   const nba = claves.filter(c => c.startsWith("nba:")).map(c => c.slice(4));
   await Promise.all(nba.map(async id => {
     try {
-      const d = await pedirJson(`nba?action=partido&id=${String(id).replace(/^basquet-/, "")}`);
+      const n = String(id).replace(/^basquet-/, ""), funcion = Number(n) >= 2e9 && Number(n) < 4e9 ? "basquet-ligas" : "nba"; // Euroliga, EuroCup y Liga Nacional
+      const d = await pedirJson(`${funcion}?action=partido&id=${n}`);
       out[`nba:${id}`] = { t: Date.now(), final: FINAL_NBA.includes(d.partido && d.partido.estado), d };
     } catch (e) {}
   }));

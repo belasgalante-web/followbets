@@ -3,12 +3,15 @@
 // equipos, también los nuevos y los que faltan jugar. Se pide cada par de equipos una sola vez.
 //
 // Store "basquet-ligas": liga:{id} (equipos conocidos) · cruce:{A}-{B} (partidos del par) · carga (avance).
+// Con todo cargado, se vuelven a pedir los pares que juegan en los próximos días (refrescar), por si
+// cambió el día o la hora: de ahí sale el calendario que muestra la app.
+//
 // Cuando una liga tiene todos sus pares, se arma eq:{id} de cada equipo, que es lo que lee la app.
 
 const C = require("./basquet-ligas-comun");
 const LIGAS_CARGA = [18, 117, 26]; // Argentina, España, Brasil: en este orden
 const TEMPORADA_BASE = "2024-2025"; // la última que el plan gratis da por liga: de ahí salen los equipos
-const DESDE = "2022-07-01", TOPE_CARGA = 85, POR_VUELTA = 5, MAX_EQUIPO = 250;
+const DESDE = "2022-07-01", TOPE_CARGA = 85, TOPE_REFRESCO = 60, POR_VUELTA = 5, MAX_EQUIPO = 250;
 
 const pares = ids => { const l = [...ids].sort((a, b) => a - b); return l.flatMap((a, i) => l.slice(i + 1).map(b => `${a}-${b}`)); };
 
@@ -16,9 +19,12 @@ const pares = ids => { const l = [...ids].sort((a, b) => a - b); return l.flatMa
 async function avanzar(d, hoyUTC) {
   const carga = (await d.leer("carga")) || {};
   const resumen = { ts: new Date().toISOString(), dia: carga.dia || null, armadas: carga.armadas || {}, ligas: {} };
-  // Una vez por día: resultados nuevos (quedan archivados) y equipos que no estaban en la temporada base.
+  // Resultados nuevos (quedan archivados) y equipos que no estaban en la temporada base.
   let vistos = [];
-  if (carga.dia !== hoyUTC) { vistos = await d.dias(); resumen.dia = hoyUTC; }
+  // Dos veces por día, a las 2 y a las 9 de acá: con los partidos de anoche terminados y todavía dentro de
+  // los días que da el plan (a las 21 h de acá deja de dar el de ayer).
+  const hora = new Date().getUTCHours(), turno = `${hoyUTC}${hora >= 12 ? "b" : "a"}`;
+  if (hora >= 5 && carga.dia !== turno) { vistos = await d.dias(); resumen.dia = turno; }
   const hechos = new Set((await d.claves("cruce:")).map(k => k.slice(6)));
   let cupo = POR_VUELTA;
   for (const liga of LIGAS_CARGA) {
@@ -47,8 +53,29 @@ async function avanzar(d, hoyUTC) {
     // Se arma en la vuelta siguiente a la última carga, para leer todo ya asentado.
     if (!faltan.length && resumen.armadas[liga] !== equipos.length) { await armar(d, equipos, todos); resumen.armadas[liga] = equipos.length; }
   }
+  if (d.calendario && Object.values(resumen.ligas).every(l => !l.faltan)) await refrescar(d, hoyUTC);
   await d.guardar("carga", resumen);
   return resumen;
+}
+
+// Primero los que se jugaron y no quedaron archivados; después, los de la semana que viene.
+// Hasta 3 pares por vuelta, cada uno como mucho una vez por día, y solo si sobran pedidos.
+async function refrescar(d, hoyUTC) {
+  const en = n => new Date(Date.now() + n * 86400000).toISOString(), vistos = (await d.leer("refrescos")) || {};
+  const par = x => [x.local.id, x.visitante.id].map(id => id - C.BASE_API).sort((a, b) => a - b).join("-");
+  const sinResultado = await d.calendario(), atrasados = [];
+  for (const x of sinResultado.filter(x => x.inicio < en(-0.2) && vistos[par(x)] !== hoyUTC)) if (!(await d.leer(`j:${x.id}`))) atrasados.push(x);
+  const tocan = [...new Set([...atrasados, ...sinResultado.filter(x => x.inicio > en(1) && x.inicio < en(8))].map(par))].filter(p => vistos[p] !== hoyUTC).slice(0, 3);
+  for (const p of tocan) {
+    const r = await d.pedirApi(`/games?h2h=${p}&timezone=America/Argentina/Buenos_Aires`, TOPE_REFRESCO);
+    if (!r) return;
+    const l = r.filter(g => g.date >= DESDE).map(C.partidoApi).filter(Boolean), ids = new Set(atrasados.map(x => x.id));
+    if (l.length) await d.guardar(`cruce:${p}`, l);
+    const nuevos = l.filter(x => ids.has(x.id) && x.estado === "FT" && x.pl !== null);
+    if (nuevos.length) await d.archivar(nuevos);
+    vistos[p] = hoyUTC;
+    await d.guardar("refrescos", Object.fromEntries(Object.entries(vistos).filter(([, dia]) => dia === hoyUTC)));
+  }
 }
 
 async function armar(d, equipos, todos) {
