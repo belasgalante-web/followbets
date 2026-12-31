@@ -118,7 +118,24 @@ comportamiento de producción.
   (`action=partido|partidos|equipo|jugador|buscar|plantel|mapa`; vivo = summary de ESPN, cerrado = base; un partido sin
   enlace se busca una vez en el scoreboard y queda guardado). RPCs de lectura públicas: `fut_lee_partidos`,
   `fut_lee_equipo`, `fut_lee_jugador`, `fut_buscar_jugador`, `fut_plantel`, `fut_mapa`, `fut_partidos_rango`.
-  SQL en `supabase/fut_enlaces.sql`. Las pantallas todavía no lo usan (tanda 2).
+  SQL en `supabase/fut_enlaces.sql`.
+  Tanda 2 (31/12/2026, versión de prueba): llave `JUGADORES_ESPN` en index.html → `JUG_ESPN` ('&jug=espn') en
+  stats-multi, match-detail (ficha y vivo), team-squad y search-player; football.js responde con `lib/fut-datos-comun.js`
+  (`reemplazarPlayers`, `plantelApi`, `buscarApi`; player-info con id ≥ 3e9 → `fichaApi`). Liga sin ESPN = `players` vacío
+  (`jugadoresFuente: "sin-espn"`). Tiros totales vuelven (`OCULTAR_TIROS_JUGADOR_FUTBOL = !JUGADORES_ESPN`).
+  `adjuntarCambiosFutbol` respeta los cambios de ESPN. Formaciones y eventos siguen con ids de la API: al tocar un
+  jugador, `futIdEspnDesdeApi` lo busca por nombre entre los jugadores de ESPN del partido.
+  Tanda 3 (31/12/2026, versión de prueba): picks-datos guarda los partidos de fútbol con clave `fute:` (stats-multi
+  &jug=espn, con `cambios`); un pick de jugador cargado con id de la API (< 3e9) sigue con `fut:` (jugadores de la API,
+  `tipsterEvalApi`) y Tiros totales de esos queda a mano. `picks-datos-comun` pide a `DEPLOY_URL` (la versión de prueba
+  usa su propio football.js). Apuestas: `futTraducirApuestasViejas` pasa una vez las de jugador de fútbol (activas y
+  pendientes del historial) al id de ESPN con `fut-datos?action=traducir` (`jugadorIdApi` guarda el viejo). Bankers de
+  jugadores de fútbol (VERSION 5 de bankers-extra): planilla de titulares desde Supabase (`fut_planilla`, blob
+  `jug:futbol-espn:{liga}`, equipos ESPN pasados a la API al leer), histórico `bt:jug:futbol-espn`, vuelven los remates
+  y se sacaron las entradas; se resuelven con los jugadores de ESPN (`FD.partidos`). Ranks: stats-dashboard con
+  &jug=espn arma goleadores, asistencias y amarillas con `fut_ranks` (misma forma de la API).
+  CORTE (pendiente): mergear, y en las dos tareas de picks (:22 y :52) usar `team-squad&jug=espn` y sacar el "(a mano)"
+  de Tiros totales.
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Respaldo de mis datos (29/12/2026, pedido de Daniel): en iPhone la app instalada guarda todo (apuestas, Bank, escaleras,
   favoritos, admin) en un espacio propio que se borra al quitarla de la pantalla de inicio, y el ícono solo se actualiza

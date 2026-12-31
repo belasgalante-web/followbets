@@ -17,8 +17,8 @@
 // temporada en cualquier condición, histórico propio (tabla ncaa_banker_hist, se rearma los lunes).
 //
 // Store "seguras": dia-extra:v{VERSION}:{fecha} (la lista; con la versión en la clave, una versión de
-// prueba no pisa la lista de producción) · jug:futbol:{liga} y jug:nfl (planilla corta de
-// cada jugador, se le suman solo los partidos nuevos) · bt:jug:futbol y bt:jug:nfl:v{VERSION} (histórico; el de NFL lleva
+// prueba no pisa la lista de producción) · jug:futbol-espn:{liga} (desde el 31/12/2026, de la base de ESPN) y jug:nfl (planilla corta de
+// cada jugador, se le suman solo los partidos nuevos) · bt:jug:futbol-espn y bt:jug:nfl:v{VERSION} (histórico; el de NFL lleva
 // la versión porque desde la 4 también cuenta la etiqueta del rival y la versión de prueba comparte Blobs).
 // El histórico de NBA está en Supabase (tabla nba_banker_hist, se rearma los lunes).
 
@@ -30,8 +30,11 @@ const { pedirAmericano, leerIds } = require("./nfl-fuente");
 const { fotoDeIdApp } = require("./nfl-espn");
 const { wilson, etiquetaRival } = require("./seguras-comun");
 const { LIGAS, ligaDe, partidoDeFicha, partidoDeLista, diaArgentina, sumarDias } = require("./nba-comun");
+const FJ = require("./fut-jugadores-comun");
+const FE = require("./fut-enlace");
+const FD = require("./fut-datos-comun");
 
-const VERSION = 4; // subirla rearma los días ya guardados (4: jugadores de NFL contra la defensa rival)
+const VERSION = 5; // subirla rearma los días ya guardados (4: jugadores de NFL contra la defensa rival; 5: jugadores de fútbol de ESPN)
 const SUPABASE = "https://ruavohbwvrcxhqpdalmw.supabase.co";
 const SUPABASE_PUBLICABLE = "sb_publishable_zVqglmwbE7dA-eYQIICNkA_ADXyjJGf";
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
@@ -42,13 +45,12 @@ const n = v => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
 // repetidos en la función interno.nba_banker_hist_rearmar de Supabase.
 const MERCADOS = {
   futbol: [
-    // 30/12/2026 (Daniel): sin remates de jugador. API-Football no le cuenta al jugador los tiros bloqueados y las
-    // casas sí: las líneas salían por debajo de lo real. Volver a sumarlo cuando haya otra fuente.
-    // { k: "jf_tiros", label: "remates", min: 0.5, v: s => n(s.shots && s.shots.total) },
+    // 31/12/2026: jugadores de fútbol desde ESPN (base propia, fut_planilla), que sí cuenta los tiros bloqueados:
+    // vuelven los remates. ESPN no da entradas: ese mercado se sacó.
+    { k: "jf_tiros", label: "remates", min: 0.5, v: s => n(s.shots && s.shots.total) },
     { k: "jf_arco", label: "remates al arco", min: 0.5, v: s => n(s.shots && s.shots.on) },
     { k: "jf_fcom", label: "faltas cometidas", min: 0.5, v: s => n(s.fouls && s.fouls.committed) },
     { k: "jf_frec", label: "faltas recibidas", min: 0.5, v: s => n(s.fouls && s.fouls.drawn) },
-    { k: "jf_entr", label: "entradas", min: 0.5, v: s => n(s.tackles && s.tackles.total) },
     { k: "jf_ataj", label: "atajadas", min: 1.5, v: s => n(s.goals && s.goals.saves) },
     { k: "jf_goles", label: "goles", min: 0.5, v: s => n(s.goals && s.goals.total) },
     { k: "jf_asist", label: "asistencias", min: 0.5, v: s => n(s.goals && s.goals.assists) },
@@ -173,6 +175,35 @@ async function actualizarPlanilla(clave, pendientesDe, origen, extraer, vencio) 
   }, vencio);
   if (faltan.length) { doc.filas.sort((a, b) => a[1] - b[1]); await seguras.setJSON(clave, doc); }
   return { doc, completa };
+}
+// Planilla de titulares de una liga de la API desde la base propia de ESPN (jug:futbol-espn:{liga}). Se le suman los
+// partidos nuevos de a 150 (fut_planilla). Equipos con el id de ESPN (se pasan al de la API al leer); jugadores con el id de la app.
+async function planillaFutbolEspn(liga, mapa, vencio) {
+  const seguras = getStore("seguras"), clave = `jug:futbol-espn:${liga}`;
+  const slugs = (mapa.ligas && mapa.ligas[String(liga)]) || [];
+  const doc = (await seguras.get(clave, { type: "json" }).catch(() => null)) || { hasta: null, filas: [], nombres: {}, fotos: {} };
+  if (!slugs.length) return { doc, completa: true };
+  let cambio = false, completa = true;
+  for (let vuelta = 0; vuelta < 40; vuelta++) {
+    if (vencio()) { completa = false; break; }
+    const r = await FJ.rpc("fut_planilla", { p_slugs: slugs, p_desde: doc.hasta || "2025-01-01T00:00:00Z", p_n: 150 });
+    const filas = (r && r.filas) || [];
+    if (!filas.length) break;
+    filas.forEach(f => {
+      const [pid, ts, eq, riv, jug, t, ta, fc, fr, ataj, g, a, am, pos] = f;
+      const st = { shots: { total: t, on: ta }, fouls: { committed: fc, drawn: fr }, goals: { saves: pos === "G" ? ataj : null, total: g, assists: a }, cards: { yellow: am } };
+      const id = FE.idApp(jug);
+      doc.filas.push([pid, ts, eq, riv, id,
+        ...MERCADOS.futbol.map(m => m.v(st))]);
+    });
+    Object.entries(r.nombres || {}).forEach(([k, v]) => { const id = FE.idApp(k); doc.nombres[id] = v[0]; if (v[1]) doc.fotos[id] = v[1]; });
+    doc.hasta = r.hasta; cambio = true;
+    if (filas.length < 10) break;
+  }
+  if (cambio) { doc.filas.sort((a, b) => a[1] - b[1]); await seguras.setJSON(clave, doc); }
+  // Equipos guardados con el id de ESPN; se pasan al de la API al usarlos (el mapa de equipos se va completando).
+  const aApi = e => (mapa.equipos[e] != null ? Number(mapa.equipos[e]) : -e);
+  return { doc: { ...doc, filas: doc.filas.map(f => [f[0], f[1], aApi(f[2]), aApi(f[3]), ...f.slice(4)]) }, completa };
 }
 function historico(filas, mercados, sumar) {
   const porJugador = new Map();
@@ -426,20 +457,20 @@ async function generarExtra(fecha, headers, presupuestoMs) {
   try {
     const planillas = new Map(), { h, sumar } = acumulador();
     let completa = true;
+    const mapa = await FD.mapa();
     for (const liga of LIGAS_OBJETIVO) {
-      const r = await actualizarPlanilla(`jug:futbol:${liga}`, async () => ((await getStore("partidos-completos").get(claveIndiceLiga(liga), { type: "json" }).catch(() => null)) || [])
-        .filter(x => x.golesHome !== null && x.golesHome !== undefined).map(x => ({ id: x.fixtureId, clave: claveFixture(x.fixtureId) })), getStore("partidos-completos"), filasFutbol, vencio);
+      const r = await planillaFutbolEspn(liga, mapa, vencio);
       completa = completa && r.completa;
       planillas.set(liga, r.doc);
       historicoFutbol(r.doc.filas, sumar);
     }
-    await seguras.setJSON("bt:jug:futbol", { generado: new Date().toISOString(), h });
-    resumen.futbol = { partidosLeidos: [...planillas.values()].reduce((s, d) => s + d.hechos.length, 0), completa };
+    await seguras.setJSON("bt:jug:futbol-espn", { generado: new Date().toISOString(), h });
+    resumen.futbol = { filas: [...planillas.values()].reduce((s, d) => s + d.filas.length, 0), completa, fuente: "espn" };
     if (completa) (await partidosFutbolDelDia(fecha, headers)).forEach(f => {
       const d = planillas.get(f.league.id);
       if (!d) return;
       const info = { deporte: "futbol", id: f.fixture.id, kickoff: f.fixture.date, liga: { id: f.league.id, nombre: f.league.name, logo: f.league.logo }, home: equipo(f.teams.home), away: equipo(f.teams.away) };
-      partidos[`f-${f.fixture.id}`] = { info, candidatos: candidatosDePlanilla(d.filas, d.nombres, MERCADOS.futbol, info, id => `https://media.api-sports.io/football/players/${id}.png`, (k, linea, prom) => h[`${k}|${linea}|${prom}`], elegirLineaFutbol) };
+      partidos[`f-${f.fixture.id}`] = { info, candidatos: candidatosDePlanilla(d.filas, d.nombres, MERCADOS.futbol, info, id => (d.fotos || {})[id] || null, (k, linea, prom) => h[`${k}|${linea}|${prom}`], elegirLineaFutbol) };
     });
   } catch (e) { resumen.errorFutbol = e.message; }
 
@@ -473,11 +504,17 @@ async function resolverExtra(doc, headers) {
     const lote = futbol.slice(i, i + 20);
     tareas.push(async () => {
       const d = await pedir(`https://v3.football.api-sports.io/fixtures?ids=${lote.map(p => p.info.id).join("-")}`, headers);
+      const fx = {}; (d.response || []).forEach(x => { fx[x.fixture.id] = x; });
+      const terminados = lote.filter(p => fx[p.info.id] && ["FT", "AET", "PEN"].includes(fx[p.info.id].fixture.status.short)).map(p => p.info.id);
+      const espn = terminados.length ? await FD.partidos(terminados, fx).catch(() => null) : null;
       lote.forEach(p => {
         const f = (d.response || []).find(x => x.fixture.id === p.info.id), st = f && f.fixture.status.short;
         if (["PST", "CANC", "ABD", "AWD", "WO"].includes(st)) return anular(p);
-        if (!["FT", "AET", "PEN"].includes(st) || !(f.players || []).length) return;
-        const jugadores = f.players.flatMap(t => t.players || []);
+        if (!["FT", "AET", "PEN"].includes(st)) return;
+        // Jugadores de ESPN (mismos ids que la planilla).
+        const ex = espn && espn.resultados[p.info.id];
+        if (!ex || !(ex.players || []).length || !ex.completo) return;
+        const jugadores = ex.players.flatMap(t => t.players || []);
         cerrar(p, c => {
           const j = jugadores.find(x => x.player.id === c.jugador.id), s = j && j.statistics && j.statistics[0];
           return s && s.games && s.games.minutes && !s.games.substitute ? mercado(MERCADOS.futbol, c.mercado).v(s) : null;
