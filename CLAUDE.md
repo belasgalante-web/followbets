@@ -96,6 +96,18 @@ comportamiento de producción.
   `statJugadorFutbolSolo` devuelve null: apuestas y picks de ese mercado quedan para marcar a mano. Tiros al arco sí
   coinciden y siguen. Los tiros del EQUIPO no tienen el problema. Para volver, la llave en false y descomentar jf_tiros.
   Las dos tareas de picks (:22 y :52) los siguen cargando como `jugador` pero los marcan "(a mano)" en el mensaje del bot.
+- BASE PROPIA DE JUGADORES DE FÚTBOL desde ESPN (31/12/2026, pedido de Daniel; tanda 0 de la migración de jugadores
+  a ESPN, ver la auditoría "FollowBets: auditoría API-Football vs ESPN (fútbol)"). Supabase `followbets-datos`, tablas
+  `fut_liga`, `fut_partido` (id de ESPN; `completo` = trae tiros/faltas por jugador, si no son solo goles y tarjetas;
+  `api_fixture_id` para unir con API-Football; `cerrado`), `fut_jugador` (`foto` de API-Football por nombre),
+  `fut_jp` (fila por jugador y partido: titular, entro/salio, reemplaza, g a t ta fc fr am ro off ataj gr), `fut_carga`.
+  RLS sin políticas: se escribe y lee solo por RPC (`fut_guardar`, `fut_estado`, `fut_para_releer`, `fut_ligas_guardar`,
+  `fut_carga_avance`, `fut_carga_estado`; la clave es PROBABLES_KEY, guardada como sha256 en `fut_config`).
+  `lib/fut-jugadores-comun.js` (LIGAS_FUT = las 151 competiciones con jugadores en ESPN, `convertirSummary`),
+  `fut-jugadores-background.js` (relee a los 10' del final y al día siguiente; suma lo de ayer/hoy; historial desde
+  1/1/2025 de a 45 días), `fut-jugadores.js` (programada cada 15') y `fut-jugadores-estado.js` (resumen; `?iniciar=1&key=`).
+  Decisión de Daniel: TODO lo de jugadores sale de ESPN (vivo y terminado); partidos, equipos, árbitros, estadísticas de
+  equipo y por tiempo siguen en API-Football. Fotos de jugador: de la API, buscadas por nombre.
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Respaldo de mis datos (29/12/2026, pedido de Daniel): en iPhone la app instalada guarda todo (apuestas, Bank, escaleras,
   favoritos, admin) en un espacio propio que se borra al quitarla de la pantalla de inicio, y el ícono solo se actualiza
