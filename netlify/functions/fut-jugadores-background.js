@@ -4,10 +4,14 @@
 //   1. Relee los partidos terminados: a los 10 minutos del final y otra vez al día siguiente (ahí queda cerrado).
 //      ESPN, como la API, corrige algún número después del final.
 //   2. Suma los partidos que terminaron ayer y hoy en las ligas que juegan (calendario de cada liga, 1 vez por día).
-//   3. Con el tiempo que sobra, carga el historial desde el 1/1/2025, liga por liga, de a 45 días.
+//   3. Enlaza los partidos de ESPN con los de API-Football (tablas fut_enlace / fut_equipo): los de ayer y hoy con la
+//      lista del día que ya tiene guardada la app (games-cache), y el historial de a 4 días por corrida (1 pedido a la
+//      API por día), a medida que el historial de jugadores de ese día ya está cargado.
+//   4. Con el tiempo que sobra, carga el historial desde el 1/1/2025, liga por liga, de a 45 días.
 // 1 pedido a ESPN (summary) por partido. Estado: https://followbets.netlify.app/.netlify/functions/fut-jugadores-estado
 const { connectLambda, getStore } = require("@netlify/blobs");
 const F = require("./lib/fut-jugadores-comun");
+const E = require("./lib/fut-enlace");
 
 const LIMITE_MS = 12.5 * 60 * 1000;
 const SIMULTANEOS = 4;
@@ -92,12 +96,15 @@ exports.handler = async function (event) {
       return !f || f.some(x => dias.includes(x) || Math.abs(new Date(x) - ahora) < 2 * DIA);
     });
     inf.ligasHoy = ligasHoy.length;
-    const recientes = [];
+    const recientes = [], eventosDia = [];
     await enTandas(ligasHoy, 6, async liga => {
       for (const d of dias) {
         try {
           const sb = await F.pedirEspn(`${F.ESPN_SITE}/${liga}/scoreboard?dates=${espnDia(d)}`);
-          ((sb && sb.events) || []).forEach(e => { if (e.status && e.status.type && e.status.type.completed) recientes.push({ liga, id: Number(e.id) }); });
+          ((sb && sb.events) || []).forEach(e => {
+            const c = E.espnCorto(e, liga); if (c) eventosDia.push(c);
+            if (e.status && e.status.type && e.status.type.completed) recientes.push({ liga, id: Number(e.id) });
+          });
         } catch (e) { error(`scoreboard ${liga} ${d}: ${e.message}`); }
       }
     });
@@ -109,9 +116,61 @@ exports.handler = async function (event) {
       });
     }
 
-    // 3. Historial desde el 1/1/2025.
+    // 3. Enlaces con API-Football.
+    const mapa = (await F.rpc("fut_mapa", {}).catch(() => null)) || { equipos: {} };
+    const enlazar = async (api, espn) => {
+      const r = E.emparejar(api, espn, mapa.equipos);
+      if (!r.enlaces.length) return 0;
+      await F.rpc("fut_enlazar", { p_clave: clave, p_enlaces: r.enlaces, p_equipos: r.equipos, p_ligas: r.ligas });
+      r.equipos.forEach(x => { mapa.equipos[x.espn] = x.api; });
+      return r.enlaces.length;
+    };
+    inf.enlacesHoy = 0; inf.enlacesHistorial = 0;
+    try {
+      // 3a. Ayer y hoy (fecha de Argentina, como la guarda games-cache). Solo los que todavía no se enlazaron.
+      const hechos = (await store.get("enlaces-recientes", { type: "json" }).catch(() => null)) || {};
+      const cache = getStore("games-cache"), api = [];
+      for (const d of [fechaTxt(ahora - 3 * 3600e3 - DIA), fechaTxt(ahora - 3 * 3600e3)]) {
+        const g = await cache.get(`fixtures-dia-${d}`, { type: "json" }).catch(() => null);
+        ((g && g.response) || []).forEach(f => { if (!hechos[f.fixture.id]) api.push(E.apiCorto(f)); });
+      }
+      const yaEspn = new Set(Object.values(hechos));
+      const espnLibres = eventosDia.filter(e => !yaEspn.has(e.id));
+      if (api.length && espnLibres.length) {
+        const r = E.emparejar(api, espnLibres, mapa.equipos);
+        if (r.enlaces.length) {
+          await F.rpc("fut_enlazar", { p_clave: clave, p_enlaces: r.enlaces, p_equipos: r.equipos, p_ligas: r.ligas });
+          r.enlaces.forEach(x => { hechos[x.api] = x.espn; });
+          inf.enlacesHoy = r.enlaces.length;
+        }
+      }
+      // Se vacía al pasar los 3000 (unos 2-3 días de partidos): lo ya enlazado se reescribe igual, sin daño.
+      await store.setJSON("enlaces-recientes", Object.keys(hechos).length > 3000 ? {} : hechos);
+    } catch (e) { error(`enlaces hoy: ${e.message}`); }
+
+    // 3b. Historial de enlaces: un día por vez (1 pedido a la API), solo si el 90% de las ligas ya tiene cargado ese día.
     const estado = new Map(((await F.rpc("fut_carga_estado", { p_clave: clave })) || []).map(c => [c.slug, c]));
     const tope = fechaTxt(ahora - 2 * DIA);
+    try {
+      const hastas = F.LIGAS_FUT.map(l => (estado.get(l) || {}).hasta || "2024-12-31").sort();
+      const cargadoHasta = hastas[Math.floor(hastas.length * 0.1)];
+      let cursor = (await store.get("enlace-cursor", { type: "text" }).catch(() => null)) || "2024-12-31";
+      for (let i = 0; i < 4 && hayTiempo(); i++) {
+        const d = fechaTxt(new Date(cursor).getTime() + DIA);
+        if (d > cargadoHasta || d > tope) break;
+        const r = await fetch(`https://v3.football.api-sports.io/fixtures?date=${d}`, { headers: { "x-apisports-key": process.env.API_FOOTBALL_KEY }, signal: AbortSignal.timeout(20000) });
+        const j = await r.json();
+        if (j.errors && Object.keys(j.errors).length) { error(`api ${d}: ${JSON.stringify(j.errors).slice(0, 120)}`); break; }
+        const api = (j.response || []).map(E.apiCorto);
+        const filas = (await F.rpc("fut_partidos_rango", { p_desde: `${fechaTxt(new Date(d).getTime() - DIA)}T00:00:00Z`, p_hasta: `${fechaTxt(new Date(d).getTime() + 2 * DIA)}T00:00:00Z` })) || [];
+        inf.enlacesHistorial += await enlazar(api, filas.filter(f => !f.enlazado).map(E.baseCorto));
+        cursor = d;
+        await store.set("enlace-cursor", cursor);
+      }
+      inf.enlaceCursor = cursor;
+    } catch (e) { error(`enlaces historial: ${e.message}`); }
+
+    // 4. Historial desde el 1/1/2025.
     for (const liga of F.LIGAS_FUT) {
       if (!hayTiempo()) break;
       const c = estado.get(liga);   // terminado = al día; igual se sigue corriendo el tope día a día

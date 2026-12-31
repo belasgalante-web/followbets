@@ -108,6 +108,17 @@ comportamiento de producción.
   1/1/2025 de a 45 días), `fut-jugadores.js` (programada cada 15') y `fut-jugadores-estado.js` (resumen; `?iniciar=1&key=`).
   Decisión de Daniel: TODO lo de jugadores sale de ESPN (vivo y terminado); partidos, equipos, árbitros, estadísticas de
   equipo y por tiempo siguen en API-Football. Fotos de jugador: de la API, buscadas por nombre.
+  Tanda 1 (31/12/2026): enlace API ↔ ESPN en Supabase — `fut_enlace` (fixture de la API → partido de ESPN),
+  `fut_equipo` (equipo ESPN → API, se queda con el que más veces coincidió), `fut_liga_api` (liga API → competiciones
+  ESPN, puede ser más de una). Los arma `fut-jugadores-background` (paso 3: ayer/hoy con games-cache + scoreboards;
+  historial de a 4 días por corrida con 1 pedido a la API por día, cursor `enlace-cursor` en el store `fut-jugadores`,
+  solo días ya cargados en el 90% de las ligas). Emparejar y convertir: `lib/fut-enlace.js` (hora ±15' + nombres o
+  equipo ya enlazado; `aPlayersApi` devuelve la forma de `players` de API-Football con `cambios` ya armados).
+  Ids de jugador en la app = 3.000.000.000 + id de ESPN (`idApp`/`idEspn`). Lectura para la app: `fut-datos.js`
+  (`action=partido|partidos|equipo|jugador|buscar|plantel|mapa`; vivo = summary de ESPN, cerrado = base; un partido sin
+  enlace se busca una vez en el scoreboard y queda guardado). RPCs de lectura públicas: `fut_lee_partidos`,
+  `fut_lee_equipo`, `fut_lee_jugador`, `fut_buscar_jugador`, `fut_plantel`, `fut_mapa`, `fut_partidos_rango`.
+  SQL en `supabase/fut_enlaces.sql`. Las pantallas todavía no lo usan (tanda 2).
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Respaldo de mis datos (29/12/2026, pedido de Daniel): en iPhone la app instalada guarda todo (apuestas, Bank, escaleras,
   favoritos, admin) en un espacio propio que se borra al quitarla de la pantalla de inicio, y el ícono solo se actualiza
