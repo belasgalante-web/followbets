@@ -22,6 +22,9 @@
 //           (__NEXT_DATA__), las estadísticas del jugador. Si FotMob pide su clave propia, se informa y listo.
 //   ?fuente=fox&fecha=2026-12-27&equipo=nottingham&jugador=Fernandes
 //        -> lo mismo con las páginas públicas de Fox Sports (no usa la clave interna de su web).
+//   ?fuente=sofascore&fecha=2026-12-27&equipo=Nottingham&jugador=Bruno Fernandes
+//        -> pide los datos públicos de SofaScore tal cual (sin claves ni trucos): partidos del día,
+//           formaciones con estadísticas por jugador. Si responde con un control antirobots, se informa y listo.
 
 const BASE_URL = "https://v3.football.api-sports.io";
 
@@ -231,6 +234,41 @@ async function modoFox(p) {
   return { modo: "fox", link, pruebas };
 }
 
+async function modoSofascore(p) {
+  const equipo = sinAcentos(p.equipo || ""), jugador = sinAcentos(p.jugador || "");
+  const pruebas = {};
+  let ev = null;
+  for (const base of ["https://api.sofascore.com/api/v1", "https://www.sofascore.com/api/v1"]) {
+    const u = `${base}/sport/football/scheduled-events/${p.fecha || ""}`;
+    const r = await pedirTexto(u);
+    pruebas[u] = resumen(r);
+    if (r.estado === 200) {
+      try {
+        const j = JSON.parse(r.texto);
+        pruebas[u].partidosDelDia = (j.events || []).length;
+        ev = (j.events || []).find(e => sinAcentos(`${e.homeTeam && e.homeTeam.name} ${e.awayTeam && e.awayTeam.name}`).includes(equipo));
+        if (ev) { ev = { id: ev.id, nombre: `${ev.homeTeam.name} vs ${ev.awayTeam.name}`, liga: ev.tournament && ev.tournament.name, base }; break; }
+      } catch (e) {}
+    }
+  }
+  if (ev) {
+    const u = `${ev.base}/event/${ev.id}/lineups`;
+    const r = await pedirTexto(u);
+    pruebas.lineups = resumen(r);
+    if (r.estado === 200) {
+      try {
+        const j = JSON.parse(r.texto);
+        const todos = [...((j.home || {}).players || []), ...((j.away || {}).players || [])];
+        pruebas.jugadores = todos.length;
+        pruebas.conEstadisticas = todos.filter(x => x.statistics && Object.keys(x.statistics).length > 1).length;
+        const x = todos.find(x => jugador && sinAcentos(x.player && x.player.name).includes(jugador));
+        pruebas.jugador = x ? { nombre: x.player.name, suplente: x.substitute, estadisticas: x.statistics } : null;
+      } catch (e) { pruebas.errorLineups = e.message; }
+    }
+  }
+  return { modo: "sofascore", partido: ev, pruebas };
+}
+
 async function modoEspn(p) {
   if (p.cobertura) {
     const ligas = p.ligas ? p.ligas.split(",") : LIGAS_COBERTURA;
@@ -285,8 +323,9 @@ async function modoEspn(p) {
 
 exports.handler = async function (event) {
   const pEspn = event.queryStringParameters || {};
-  if (pEspn.fuente === "espn" || pEspn.fuente === "fotmob" || pEspn.fuente === "fox") {
-    const r = pEspn.fuente === "espn" ? await modoEspn(pEspn) : pEspn.fuente === "fotmob" ? await modoFotmob(pEspn) : await modoFox(pEspn);
+  if (["espn", "fotmob", "fox", "sofascore"].includes(pEspn.fuente)) {
+    const r = pEspn.fuente === "espn" ? await modoEspn(pEspn) : pEspn.fuente === "fotmob" ? await modoFotmob(pEspn) :
+      pEspn.fuente === "sofascore" ? await modoSofascore(pEspn) : await modoFox(pEspn);
     return { statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(r, null, 2) };
   }
   const API_KEY = process.env.API_FOOTBALL_KEY;
