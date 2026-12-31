@@ -116,6 +116,10 @@ function convertirSummary(sum, liga) {
         posicion: pos || null, posicion_habitual: pos && pos !== "SUB" ? pos : null
       };
       for (const [k, n] of Object.entries(STATS)) fila[k] = s[n] != null ? Math.round(Number(s[n])) : null;
+      // ESPN a veces repite un jugador en el plantel del partido: se queda una sola fila (la primera) y se
+      // completan los datos que le falten. Antes, el duplicado frenaba el guardado del partido entero.
+      const previa = jugadores.find(x => x.jugador_id === fila.jugador_id);
+      if (previa) { for (const k of Object.keys(STATS)) if (previa[k] == null && fila[k] != null) previa[k] = fila[k]; continue; }
       tiros += fila.t || 0; faltas += fila.fc || 0;
       jugadores.push(fila);
     }
