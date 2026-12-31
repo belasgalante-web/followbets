@@ -217,4 +217,27 @@ function buscarPorNombre(nombre, lista) {
   return c.length === 1 ? c[0] : null;
 }
 
-module.exports = { mapa, enlazar, partidos, completarFotos, pedirApi, fichaApi, plantelApi, buscarApi, reemplazarPlayers };
+// Traduce un jugador de la API (nombre) al id de ESPN de la app, dentro de un partido de la API: primero entre los
+// jugadores de ESPN del partido (si ya empezó), si no en los planteles de los dos equipos. Para apuestas y picks viejos.
+async function traducirJugador(fixtureId, nombre, apiTeamId) {
+  const d = await pedirApi(`/fixtures?id=${fixtureId}`);
+  const f = ((d && d.response) || [])[0];
+  if (!f) return null;
+  const r = await partidos([Number(fixtureId)], { [fixtureId]: f }).catch(() => null);
+  const x = r && r.resultados[fixtureId];
+  let lista = ((x && x.players) || []).filter(g => !apiTeamId || Number(g.team.id) === Number(apiTeamId))
+    .flatMap(g => g.players).map(p => ({ id: p.player.id, nombre: p.player.name, foto: p.player.photo }));
+  let m = lista.length ? buscarPorNombre(nombre, lista) : null;
+  if (!m) {
+    const equipos = apiTeamId ? [apiTeamId] : [f.teams.home.id, f.teams.away.id];
+    lista = [];
+    for (const t of equipos) {
+      const pl = (await F.rpc("fut_plantel", { p_api_team: Number(t), p_dias: 365 }).catch(() => [])) || [];
+      pl.forEach(j => lista.push({ id: E.idApp(j.id), nombre: j.nombre, foto: j.foto }));
+    }
+    m = buscarPorNombre(nombre, lista);
+  }
+  return m;
+}
+
+module.exports = { traducirJugador, mapa, enlazar, partidos, completarFotos, pedirApi, fichaApi, plantelApi, buscarApi, reemplazarPlayers };

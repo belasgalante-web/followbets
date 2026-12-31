@@ -5,6 +5,9 @@
 // árbitro no vive en ningún índice liviano).
 
 const { getStore, connectLambda } = require("@netlify/blobs");
+const FJ = require("./lib/fut-jugadores-comun");
+const FE = require("./lib/fut-enlace");
+const FD = require("./lib/fut-datos-comun");
 const { extraerNombreCompleto, resolverClave, esIdValido } = require("./lib/arbitros-comun");
 const MAPEO_ARBITROS = require("./lib/arbitros-mapeo");
 
@@ -97,7 +100,19 @@ exports.handler = async function (event) {
   }
 
   // ---------- 1. Rankings de jugadores (en vivo, baratos) ----------
-  const [topscorers, topassists, topyellowcards] = await Promise.all([
+  // 31/12/2026: con &jug=espn salen de la base propia de jugadores de ESPN (fut_ranks), con la misma forma de la API.
+  let rankEspn = null;
+  if (p.jug === "espn") {
+    try {
+      const mapa = await FD.mapa();
+      const slugs = mapa.ligas[String(league)] || [];
+      if (slugs.length) {
+        const hasta = fechaHasta ? new Date(new Date(fechaHasta).getTime() + 864e5).toISOString() : new Date().toISOString();
+        rankEspn = { r: (await FJ.rpc("fut_ranks", { p_slugs: slugs, p_desde: fechaDesde || "2025-01-01", p_hasta: hasta, p_n: 5 })) || {}, mapa };
+      } else rankEspn = { r: {}, mapa };
+    } catch (e) { rankEspn = { r: {}, mapa: { equipos: {} } }; }
+  }
+  const [topscorers, topassists, topyellowcards] = rankEspn ? [[], [], []] : await Promise.all([
     llamarAPI(`/players/topscorers?league=${league}&season=${season}`, headers),
     llamarAPI(`/players/topassists?league=${league}&season=${season}`, headers),
     llamarAPI(`/players/topyellowcards?league=${league}&season=${season}`, headers)
@@ -179,6 +194,18 @@ exports.handler = async function (event) {
   if (idsFaltantes.length) {
     const info = await Promise.all(idsFaltantes.map(id => llamarAPI(`/teams?id=${id}`, headers)));
     idsFaltantes.forEach((id, i) => { if (info[i] && info[i][0]) equipoPorId[id] = info[i][0].team; });
+  }
+
+  if (rankEspn) {
+    const aApi = j => {
+      const eq = rankEspn.mapa.equipos[j.equipo] != null ? Number(rankEspn.mapa.equipos[j.equipo]) : null;
+      const t = eq != null ? (equipoPorId[eq] || { id: eq, name: null, logo: `https://media.api-sports.io/football/teams/${eq}.png` }) : null;
+      return { player: { id: FE.idApp(j.id), name: j.nombre, photo: j.foto || null },
+        statistics: [{ team: t, games: { appearences: j.pj }, goals: { total: j.g, assists: j.a }, cards: { yellow: j.am }, shots: { total: j.t }, fouls: { committed: j.fc } }] };
+    };
+    goleadoresTop.push(...(rankEspn.r.goles || []).slice(0, 3).map(aApi));
+    jugadores.asistencias = (rankEspn.r.asistencias || []).slice(0, 5).map(aApi);
+    jugadores.amarillas = (rankEspn.r.amarillas || []).slice(0, 5).map(aApi);
   }
 
   function redondear(categoria, valor) {

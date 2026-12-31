@@ -8,7 +8,11 @@
 // Lo usan picks-datos.js (la app lee) y picks-datos-vivo.js (cada 2 minutos actualiza lo que está en juego).
 const { getStore } = require("@netlify/blobs");
 
-const BASE = () => process.env.URL || "https://followbets.netlify.app";
+// DEPLOY_URL: en la versión de prueba pide a su propio football.js (con URL pediría al de producción).
+const BASE = () => process.env.DEPLOY_URL || process.env.URL || "https://followbets.netlify.app";
+// Jugadores de fútbol desde ESPN (31/12/2026): los partidos de fútbol se guardan con la clave "fute:" (players de ESPN,
+// ids 3e9 + id de ESPN). Los "fut:" viejos (players de la API) quedan sin uso.
+const FUT = "fute";
 const FINAL_FUT = ["FT", "AET", "PEN", "AWD", "WO", "CANC", "ABD"];
 const FINAL_AM = ["FT", "AOT", "CANC"];
 const FINAL_NBA = ["FT", "CANC"];
@@ -25,7 +29,7 @@ async function pedirJson(ruta) {
 function recortarFutbol(res) {
   const it = res.fixture || {};
   const players = (res.players || []).map(g => ({
-    team: g.team,
+    team: g.team, cambios: g.cambios,
     players: (g.players || []).map(j => {
       const s = (j.statistics || [])[0] || {};
       return { player: { id: j.player.id, name: j.player.name }, statistics: [{
@@ -47,20 +51,24 @@ function recortarFutbol(res) {
 async function pedirClaves(claves, fechasAm, mitades) {
   const out = {};
   const conMitad = new Set((mitades || []).map(String));
-  const fut = claves.filter(c => c.startsWith("fut:")).map(c => c.slice(4));
+  // "fute:" = jugadores de ESPN (&jug=espn); "fut:" = como antes, jugadores de la API (picks de jugador viejos, con id de la API).
+  for (const pref of [FUT, "fut"]) {
+  const fut = claves.filter(c => c.startsWith(`${pref}:`)).map(c => c.slice(pref.length + 1));
   for (let i = 0; i < fut.length; i += 10) {
     const lote = fut.slice(i, i + 10);
     try {
       const half = lote.filter(id => conMitad.has(String(id)));
-      const d = await pedirJson(`football?action=stats-multi&fixtures=${lote.join("-")}${half.length ? `&half=${half.join("-")}` : ""}`);
+      const d = await pedirJson(`football?action=stats-multi${pref === FUT ? "&jug=espn" : ""}&fixtures=${lote.join("-")}${half.length ? `&half=${half.join("-")}` : ""}`);
       lote.forEach(id => {
         const r = (d.resultados || {})[id];
         if (!r) return;
         const est = r.fixture && r.fixture.fixture && r.fixture.fixture.status && r.fixture.fixture.status.short;
-        out[`fut:${id}`] = { t: Date.now(), final: FINAL_FUT.includes(est), mit: conMitad.has(String(id)), d: recortarFutbol(r) };
+        out[`${pref}:${id}`] = { t: Date.now(), final: FINAL_FUT.includes(est), mit: conMitad.has(String(id)), d: recortarFutbol(r) };
       });
-    } catch (e) { /* ese lote se reintenta en la próxima vuelta */ }
+    } catch (e) { /* se reintenta en la próxima vuelta */ }
   }
+  }
+
   const am = claves.filter(c => c.startsWith("am:")).map(c => c.slice(3));
   if (am.length) {
     const juegos = {};
@@ -113,7 +121,9 @@ function claveLeg(l) {
   if (!l || !l.fixtureId || l.categoria === "manual" || l.categoria === "futuro") return null;
   if (String(l.fixtureId).startsWith("basquet-")) return `nba:${l.fixtureId}`;
   if (l.deporte === "americano") return `am:${l.fixtureId}`;
-  return `fut:${l.fixtureId}`;
+  // Pick de jugador cargado con el id de la API (antes del cambio a ESPN): se resuelve con los datos de la API.
+  if (l.categoria === "jugador" && l.jugadorId && Number(l.jugadorId) < 3e9) return `fut:${l.fixtureId}`;
+  return `${FUT}:${l.fixtureId}`;
 }
 // Selección de fútbol de 1er o 2do tiempo que se resuelve con estadísticas por tiempo (corners, tiros, tarjetas…).
 // Los goles por tiempo salen del marcador del entretiempo y no la necesitan (igual que usaStatsPorTiempo de la app).

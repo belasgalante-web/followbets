@@ -20698,6 +20698,7 @@
     let tipsterCargado=false;
     let tipsterCargando=false;
     let tipsterEvaluaciones={};
+    let tipsterEvalApi={}; // partidos con jugadores de la API, para picks de jugador cargados antes del cambio a ESPN
     let tipsterEvalAmericano={};
     let tipsterMostrarFinalizados=false;
     let tipsterSeleccionado="todos"; // 'todos' | id de TIPSTERS
@@ -20761,7 +20762,7 @@
         if(!l || !l.fixtureId || l.categoria==='manual' || l.categoria==='futuro' || !(new Date(l.kickoffISO).getTime()<=ahora)) return;
         if(esBasquetId(l.fixtureId)) claves.add(`nba:${l.fixtureId}`);
         else if(l.deporte==="americano"){ claves.add(`am:${l.fixtureId}`); fechasAm[String(l.fixtureId)]=new Date(l.kickoffISO).toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}); }
-        else { claves.add(`fut:${l.fixtureId}`); if(usaStatsPorTiempo(l)) mitades.add(String(l.fixtureId)); }
+        else { claves.add(`${JUGADORES_ESPN && !(l.categoria==='jugador' && Number(l.jugadorId)<3e9)?'fute':'fut'}:${l.fixtureId}`); if(usaStatsPorTiempo(l)) mitades.add(String(l.fixtureId)); }
       }));
       let datos={};
       if(claves.size){
@@ -20770,14 +20771,16 @@
           datos=(await r.json()).datos||{};
         }catch(e){ return; /* se deja lo que había: se reintenta en la próxima vuelta */ }
       }
-      let ev={}, am={}, nba={};
+      let ev={}, evApi={}, am={}, nba={};
       Object.entries(datos).forEach(([k,d])=>{
         let i=k.indexOf(':'), tipo=k.slice(0,i), id=k.slice(i+1);
-        if(tipo==='fut') ev[id]=d;
+        // "fute" = jugadores de ESPN; "fut" = jugadores de la API (picks de jugador viejos, con id de la API).
+        if(tipo==='fute' || (tipo==='fut' && !JUGADORES_ESPN)) ev[id]=d;
+        else if(tipo==='fut'){ evApi[id]=d; if(!ev[id]) ev[id]=d; }
         else if(tipo==='am'){ if(d && d.game) am[id]={game:d.game, players:d.players}; }
         else if(tipo==='nba'){ try{ nba[id]=nbaFichaAPartido(d); }catch(e){} }
       });
-      tipsterEvaluaciones=ev; tipsterEvalAmericano=am; tipsterEvalNBA=nba;
+      tipsterEvaluaciones=ev; tipsterEvalApi=evApi; tipsterEvalAmericano=am; tipsterEvalNBA=nba;
     }
 
     function pseudoPartidoDesdePick(resultado){
@@ -20860,10 +20863,12 @@
         let r=evaluarMercado(pk,pp);
         return {cumple:r.cumple, finalizado:fin};
       }
-      let resultado=tipsterEvaluaciones[pk.fixtureId];
+      let resultado=(pk.categoria==='jugador' && Number(pk.jugadorId)<3e9 && tipsterEvalApi[pk.fixtureId]) || tipsterEvaluaciones[pk.fixtureId];
       if(!resultado) return {cumple:null, finalizado:false};
       let pseudoP=pseudoPartidoDesdePick(resultado);
       let finalizado=['FT','AET','PEN'].includes(pseudoP.status);
+      // Tiros totales con datos de la API (pick viejo con id de la API): no cuentan los bloqueados → a mano, como antes.
+      if(JUGADORES_ESPN && pk.categoria==='jugador' && Number(pk.jugadorId)<3e9 && pk.tipo==='Total Shots') return {cumple:null, finalizado};
       // 22/12: mercados que la app no puede resolver sola (laterales, jugador, etc.). Los carga la
       // tarea de tipsters con categoria "manual" y el texto del mercado en label; quedan
       // pendientes hasta que el administrador marca el resultado a mano.
@@ -23417,7 +23422,7 @@
 
       try{
         // Sin ?season=: el backend usa la temporada vigente de cada liga (ver stats-dashboard.js).
-        let r=await fetchConReintento(`${FUNCION_STATS_DASHBOARD}?league=${p.liga}&_=${Date.now()}`,{cache:"no-store"});
+        let r=await fetchConReintento(`${FUNCION_STATS_DASHBOARD}?league=${p.liga}${JUG_ESPN}&_=${Date.now()}`,{cache:"no-store"});
         let d=await r.json();
         if(statsLigaActiva!==p.liga) return; // eligió otra liga mientras cargaba
         let goleadores=d.goleadoresTop||[];
@@ -23829,6 +23834,31 @@
       return liviano;
     }
 
+    // Jugadores de ESPN (31/12/2026): las apuestas de jugador de fútbol guardadas con el id de la API se pasan una vez al id
+    // de ESPN (fut-datos?action=traducir busca por nombre en el partido o en el plantel de su equipo). La que no se
+    // encuentra queda como estaba y se marca a mano.
+    async function futTraducirApuestasViejas(){
+      if(!JUGADORES_ESPN) return;
+      let formas=[...(mercados||[])];
+      (historialApuestas||[]).filter(h=>h && h.resultado==='pendiente').forEach(h=>{ if(h.pendienteForma) formas.push(h.pendienteForma); (h.pendienteFormas||[]).forEach(f=>f&&formas.push(f)); });
+      let pendientes=formas.filter(m=>m && m.categoria==='jugador' && m.jugadorId && Number(m.jugadorId)<3e9 && !m._jugTraducido
+        && !esBasquetId(m.fixtureId) && !(partidosSeguidos[m.fixtureId] && partidosSeguidos[m.fixtureId]._deporte && partidosSeguidos[m.fixtureId]._deporte!=='futbol'));
+      if(!pendientes.length) return;
+      let cambio=false;
+      for(let m of pendientes){
+        try{
+          let p=partidosSeguidos[m.fixtureId]||{};
+          let team=m.alcance==='local'?p.homeId:(m.alcance==='visitante'?p.awayId:null);
+          let r=await fetchConReintento(`/.netlify/functions/fut-datos?action=traducir&fixture=${m.fixtureId}&nombre=${encodeURIComponent(m.jugadorNombre||String(m.label||'').split(' · ')[0])}${team?`&team=${team}`:''}`,{cache:"no-store"});
+          let d=await r.json();
+          m._jugTraducido=true;
+          if(d.jugador && d.jugador.id){ m.jugadorIdApi=m.jugadorId; m.jugadorId=String(d.jugador.id); if(d.jugador.foto && !m.jugadorFoto) m.jugadorFoto=d.jugador.foto; }
+          cambio=true;
+        }catch(e){ /* sin conexión: se reintenta la próxima vez que se abra la app */ }
+      }
+      if(cambio){ guardarEstado(); renderMercados(); }
+    }
+
     function guardarEstado(){
       if(restaurandoRespaldo) return; // se está restaurando un respaldo: no pisar lo que se acaba de escribir
       let claves=[
@@ -24055,6 +24085,7 @@
     ajustarAlturaHeader();
 
     cargarEstado();
+    futTraducirApuestasViejas();
     intentarDesbloquearAdminTipster();
     guardarEstado(); // reescribe ya aligerado lo que se acaba de cargar, por si venía con datos viejos pesados
     renderMercados();

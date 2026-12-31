@@ -9,6 +9,7 @@
 //   ?action=buscar&q=texto                  buscador de jugadores (base propia)
 //   ?action=plantel&team=ID                 quiénes jugaron en el equipo los últimos 180 días, con foto de la API
 //   ?action=mapa                            ligas y equipos ya enlazados (control)
+//   ?action=traducir&fixture=ID&nombre=B. Fernandes[&team=ID]  jugador de la API → id de ESPN (apuestas y picks viejos)
 // Un partido sin enlace se busca una vez en el scoreboard de ESPN (por liga, fecha y equipos) y el enlace queda guardado.
 const { connectLambda } = require("@netlify/blobs");
 const F = require("./lib/fut-jugadores-comun");
@@ -16,7 +17,7 @@ const E = require("./lib/fut-enlace");
 const D = require("./lib/fut-datos-comun");
 const { mapa, partidos, completarFotos } = D;
 
-const VARY = "query=action|fixture|fixtures|team|n|antes|id|q";
+const VARY = "query=action|fixture|fixtures|team|n|antes|id|q|nombre";
 
 function ok(cuerpo, segundos) {
   return { statusCode: 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*",
@@ -85,6 +86,11 @@ exports.handler = async function (event) {
         posicion: E.letraPuesto(j.posicion), puesto: j.posicion, partidos: j.partidos, titular: j.titular, ultimo: j.ultimo })) }, 3600);
     }
     if (q.action === "mapa") return ok(await mapa(), 300);
+    if (q.action === "traducir") {
+      if (!q.fixture || !q.nombre) return mal(400, "Faltan fixture y nombre.");
+      const m = await D.traducirJugador(q.fixture, q.nombre, q.team || null);
+      return ok({ jugador: m }, m ? 86400 : 600);
+    }
     return mal(400, "Acción desconocida.");
   } catch (e) {
     return mal(500, e.message);

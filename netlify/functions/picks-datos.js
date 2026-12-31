@@ -15,7 +15,7 @@ exports.handler = async function (event) {
   try { connectLambda(event); } catch (e) {}
   let body = {};
   try { body = JSON.parse(event.body || "{}"); } catch (e) { return respond(400, { error: "Pedido inválido." }); }
-  const claves = [...new Set((body.claves || []).filter(k => /^(fut|am|nba):[\w-]{1,40}$/.test(k)))].slice(0, 600);
+  const claves = [...new Set((body.claves || []).filter(k => /^(fute?|am|nba):[\w-]{1,40}$/.test(k)))].slice(0, 600);
   const st = store();
   const datos = {}, faltan = [];
   await Promise.all(claves.map(async k => {
