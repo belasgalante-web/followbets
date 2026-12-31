@@ -16,6 +16,12 @@
 //        -> por cada liga, toma la última fecha jugada de su calendario, abre un partido
 //           terminado y cuenta cuántos jugadores traen estadísticas (para saber en qué ligas
 //           ESPN tiene datos por jugador).
+//   ?fuente=fotmob&fecha=20261227&equipo=Nottingham&jugador=Fernandes
+//        -> prueba FotMob SIN saltar ningún bloqueo: muestra qué responden sus direcciones públicas
+//           (estado HTTP) y, si la página pública del partido trae sus datos embebidos
+//           (__NEXT_DATA__), las estadísticas del jugador. Si FotMob pide su clave propia, se informa y listo.
+//   ?fuente=fox&fecha=2026-12-27&equipo=nottingham&jugador=Fernandes
+//        -> lo mismo con las páginas públicas de Fox Sports (no usa la clave interna de su web).
 
 const BASE_URL = "https://v3.football.api-sports.io";
 
@@ -64,6 +70,100 @@ function equiposDeSummary(sum) {
     (t.statistics || []).forEach(x => { st[x.name] = x.displayValue; });
     return { equipo: t.team && t.team.displayName, stats: st };
   });
+}
+
+const UA = { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", "Accept-Language": "es-AR,es;q=0.9,en;q=0.8" };
+
+async function pedirTexto(url) {
+  try {
+    const r = await fetch(url, { headers: UA, redirect: "follow" });
+    const t = await r.text();
+    return { url, estado: r.status, urlFinal: r.url, largo: t.length, texto: t };
+  } catch (e) { return { url, error: e.message }; }
+}
+function resumen(x) { const { texto, ...resto } = x; return { ...resto, inicio: texto ? texto.slice(0, 300) : undefined }; }
+
+// Busca en un JSON cualquiera los objetos cuyo nombre contiene el texto buscado.
+function buscarObjetos(obj, buscado, out = [], ruta = "") {
+  if (!obj || typeof obj !== "object" || out.length >= 6) return out;
+  const nombre = obj.name && (typeof obj.name === "string" ? obj.name : obj.name.fullName || obj.name.lastName);
+  if (typeof nombre === "string" && sinAcentos(nombre).includes(buscado)) {
+    const txt = JSON.stringify(obj);
+    if (txt.length > 200) out.push({ ruta, dato: txt.length > 6000 ? txt.slice(0, 6000) + "…" : JSON.parse(txt) });
+  }
+  for (const k of Object.keys(obj)) buscarObjetos(obj[k], buscado, out, ruta + "." + k);
+  return out;
+}
+function nextData(html) {
+  const m = /<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html || "");
+  if (!m) return null;
+  try { return JSON.parse(m[1]); } catch (e) { return null; }
+}
+function fragmentos(html, buscado, n = 4) {
+  const t = sinAcentos(html || ""), out = [];
+  let i = t.indexOf(buscado);
+  while (i >= 0 && out.length < n) { out.push(html.slice(Math.max(0, i - 300), i + 900)); i = t.indexOf(buscado, i + 900); }
+  return out;
+}
+
+async function modoFotmob(p) {
+  const fecha = p.fecha || "", equipo = sinAcentos(p.equipo || ""), jugador = sinAcentos(p.jugador || "");
+  const pruebas = {};
+  // 1) Direcciones de datos públicas, tal cual, sin encabezados especiales.
+  const listas = [`https://www.fotmob.com/api/data/matches?date=${fecha}`, `https://www.fotmob.com/api/matches?date=${fecha}`];
+  let partido = null;
+  for (const u of listas) {
+    const r = await pedirTexto(u);
+    pruebas[u] = resumen(r);
+    if (r.estado === 200 && !partido) {
+      try {
+        const j = JSON.parse(r.texto);
+        for (const lg of j.leagues || []) for (const m of lg.matches || []) {
+          const nom = sinAcentos(`${m.home && m.home.name} ${m.away && m.away.name}`);
+          if (equipo && nom.includes(equipo)) partido = { id: m.id, nombre: `${m.home.name} vs ${m.away.name}`, liga: lg.name, pageUrl: m.pageUrl };
+        }
+      } catch (e) {}
+    }
+  }
+  const id = p.matchId || (partido && partido.id);
+  if (id) {
+    const u = `https://www.fotmob.com/api/data/matchDetails?matchId=${id}`;
+    const r = await pedirTexto(u);
+    pruebas[u] = resumen(r);
+    if (r.estado === 200 && jugador) { try { pruebas.jugadorEnApi = buscarObjetos(JSON.parse(r.texto), jugador); } catch (e) {} }
+  }
+  // 2) Página pública del partido: datos embebidos.
+  const pagina = p.url || (partido && partido.pageUrl ? `https://www.fotmob.com${partido.pageUrl}` : (id ? `https://www.fotmob.com/match/${id}` : null));
+  if (pagina) {
+    const r = await pedirTexto(pagina);
+    const nd = nextData(r.texto);
+    pruebas.pagina = { ...resumen(r), traeNextData: !!nd };
+    if (nd && jugador) pruebas.jugadorEnPagina = buscarObjetos(nd, jugador);
+  }
+  return { modo: "fotmob", partido, pruebas };
+}
+
+async function modoFox(p) {
+  const equipo = sinAcentos(p.equipo || "").replace(/ /g, "-"), jugador = sinAcentos(p.jugador || "");
+  const pruebas = {};
+  let link = p.url || null;
+  if (!link) {
+    const u = `https://www.foxsports.com/scores/soccer?date=${p.fecha || ""}`;
+    const r = await pedirTexto(u);
+    pruebas.lista = resumen(r);
+    const links = [...new Set(((r.texto || "").match(/\/soccer\/[a-z0-9\-\/]+-game-[a-z0-9\-]+/gi) || []))];
+    pruebas.linksEncontrados = links.slice(0, 20);
+    link = links.find(l => l.toLowerCase().includes(equipo));
+    if (link) link = `https://www.foxsports.com${link}?tab=boxscore`;
+  }
+  if (link) {
+    const r = await pedirTexto(link);
+    pruebas.partido = resumen(r);
+    if (jugador) pruebas.fragmentosJugador = fragmentos(r.texto, jugador);
+    const nd = nextData(r.texto);
+    if (nd && jugador) pruebas.jugadorEnDatos = buscarObjetos(nd, jugador);
+  }
+  return { modo: "fox", link, pruebas };
 }
 
 async function modoEspn(p) {
@@ -120,8 +220,8 @@ async function modoEspn(p) {
 
 exports.handler = async function (event) {
   const pEspn = event.queryStringParameters || {};
-  if (pEspn.fuente === "espn") {
-    const r = await modoEspn(pEspn);
+  if (pEspn.fuente === "espn" || pEspn.fuente === "fotmob" || pEspn.fuente === "fox") {
+    const r = pEspn.fuente === "espn" ? await modoEspn(pEspn) : pEspn.fuente === "fotmob" ? await modoFotmob(pEspn) : await modoFox(pEspn);
     return { statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(r, null, 2) };
   }
   const API_KEY = process.env.API_FOOTBALL_KEY;
