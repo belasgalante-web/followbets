@@ -143,6 +143,64 @@ async function modoFotmob(p) {
   return { modo: "fotmob", partido, pruebas };
 }
 
+// Nuxt guarda los datos de la página en <script id="__NUXT_DATA__"> como un arreglo donde cada
+// valor apunta por índice a otros (formato "devalue"). Esto lo reconstruye a un objeto normal.
+function nuxtData(html) {
+  const m = /<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html || "");
+  if (!m) return null;
+  let arr; try { arr = JSON.parse(m[1]); } catch (e) { return null; }
+  const memo = new Map();
+  const res = (i, prof = 0) => {
+    if (typeof i !== "number" || i < 0 || i >= arr.length) return i;
+    if (memo.has(i)) return memo.get(i);
+    if (prof > 400) return null;
+    const v = arr[i];
+    if (v === null || typeof v !== "object") { memo.set(i, v); return v; }
+    if (Array.isArray(v)) {
+      if (typeof v[0] === "string" && ["Reactive", "ShallowReactive", "Ref", "ShallowRef", "EmptyRef", "EmptyShallowRef", "NuxtError"].includes(v[0])) {
+        const r = v.length > 1 ? res(v[1], prof + 1) : null; memo.set(i, r); return r;
+      }
+      if (v[0] === "Set" || v[0] === "Map" || v[0] === "Date" || v[0] === "null") { memo.set(i, null); return null; }
+      const out = []; memo.set(i, out);
+      v.forEach(x => out.push(res(x, prof + 1)));
+      return out;
+    }
+    const out = {}; memo.set(i, out);
+    for (const k of Object.keys(v)) out[k] = res(v[k], prof + 1);
+    return out;
+  };
+  try { return res(0); } catch (e) { return { error: e.message }; }
+}
+
+// Junta las "filas" (arreglos u objetos chicos) que mencionan al jugador, con algo de contexto.
+function filasConJugador(obj, buscado, out = [], visto = new Set(), padre = null) {
+  if (!obj || typeof obj !== "object" || visto.has(obj) || out.length >= 10) return out;
+  visto.add(obj);
+  const valores = Array.isArray(obj) ? obj : Object.values(obj);
+  const loNombra = valores.some(v => typeof v === "string" && sinAcentos(v) === buscado) ||
+    valores.some(v => v && typeof v === "object" && !Array.isArray(v) && typeof v.text === "string" && sinAcentos(v.text) === buscado);
+  if (loNombra) {
+    let txt; try { txt = JSON.stringify(padre && JSON.stringify(padre).length < 4000 ? padre : obj); } catch (e) { txt = ""; }
+    out.push(txt.length > 3000 ? txt.slice(0, 3000) + "…" : txt);
+  }
+  for (const v of valores) filasConJugador(v, buscado, out, visto, obj);
+  return out;
+}
+
+// Busca tablas con encabezados (boxscore) y devuelve los encabezados y la fila del jugador.
+function tablasConJugador(obj, buscado, out = [], visto = new Set()) {
+  if (!obj || typeof obj !== "object" || visto.has(obj) || out.length >= 6) return out;
+  visto.add(obj);
+  const txt = (() => { try { return JSON.stringify(obj); } catch (e) { return ""; } })();
+  if (!Array.isArray(obj) && (obj.headers || obj.header || obj.columns) && (obj.rows || obj.data) && sinAcentos(txt).includes(buscado) && txt.length < 60000) {
+    const filas = (obj.rows || obj.data || []);
+    const fila = Array.isArray(filas) ? filas.find(f => sinAcentos(JSON.stringify(f)).includes(buscado)) : null;
+    out.push({ titulo: obj.title || obj.name || null, encabezados: obj.headers || obj.header || obj.columns, fila });
+  }
+  for (const v of (Array.isArray(obj) ? obj : Object.values(obj))) tablasConJugador(v, buscado, out, visto);
+  return out;
+}
+
 async function modoFox(p) {
   const equipo = sinAcentos(p.equipo || "").replace(/ /g, "-"), jugador = sinAcentos(p.jugador || "");
   const pruebas = {};
@@ -162,6 +220,13 @@ async function modoFox(p) {
     if (jugador) pruebas.fragmentosJugador = fragmentos(r.texto, jugador);
     const nd = nextData(r.texto);
     if (nd && jugador) pruebas.jugadorEnDatos = buscarObjetos(nd, jugador);
+    const nx = nuxtData(r.texto);
+    pruebas.traeNuxtData = !!nx;
+    if (nx && jugador) {
+      delete pruebas.fragmentosJugador;
+      pruebas.tablasConJugador = tablasConJugador(nx, jugador);
+      pruebas.filasConJugador = filasConJugador(nx, jugador);
+    }
   }
   return { modo: "fox", link, pruebas };
 }
