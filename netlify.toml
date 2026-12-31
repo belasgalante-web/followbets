@@ -77,3 +77,7 @@
 
 [functions."partidos-futuros-cache"]
   schedule = "0 */5 * * *"
+
+# Base propia de jugadores de fútbol desde ESPN (31/12/2026): dispara fut-jugadores-background.
+[functions."fut-jugadores"]
+  schedule = "*/15 * * * *"
