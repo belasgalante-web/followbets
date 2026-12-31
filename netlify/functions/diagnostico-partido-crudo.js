@@ -23,6 +23,13 @@
 //   ?fuente=fox&fecha=2026-12-27&equipo=nottingham&jugador=Fernandes
 //        -> lo mismo con las páginas públicas de Fox Sports (no usa la clave interna de su web).
 //   ?fuente=sofascore&fecha=2026-12-27&equipo=Nottingham&jugador=Bruno Fernandes
+//   ?fuente=comparar&fixtureId=1557534&liga=eng.1
+//        -> pone lado a lado, jugador por jugador, lo que dicen API-Football y ESPN de un mismo partido
+//           (en vivo o terminado): tiros, al arco, goles, asistencias, faltas cometidas/recibidas,
+//           amarillas, rojas y atajadas, con el estado/minuto de cada fuente y las diferencias.
+//   ?fuente=crudo&host=espn|espnweb|espncore|api&ruta=/apis/...&key=CLAVE
+//        -> respuesta cruda de cualquier ruta de ESPN o de API-Football (solo GET), para explorar
+//           coberturas sin publicar otro diagnóstico. Pide la clave PROBABLES_KEY.
 //        -> pide los datos públicos de SofaScore tal cual (sin claves ni trucos): partidos del día,
 //           formaciones con estadísticas por jugador. Si responde con un control antirobots, se informa y listo.
 
@@ -269,6 +276,122 @@ async function modoSofascore(p) {
   return { modo: "sofascore", partido: ev, pruebas };
 }
 
+const HOSTS_CRUDO = { espn: "https://site.api.espn.com", espnweb: "https://site.web.api.espn.com", espncore: "https://sports.core.api.espn.com" };
+
+async function modoCrudo(p) {
+  if (!process.env.PROBABLES_KEY || p.key !== process.env.PROBABLES_KEY) return { error: "Clave incorrecta" };
+  const ruta = p.ruta || "";
+  if (!ruta.startsWith("/")) return { error: "ruta tiene que empezar con /" };
+  if (p.host === "api") {
+    const r = await fetch(`${BASE_URL}${ruta}`, { headers: { "x-apisports-key": process.env.API_FOOTBALL_KEY } });
+    return { estado: r.status, datos: await r.json().catch(() => null) };
+  }
+  const base = HOSTS_CRUDO[p.host || "espn"];
+  if (!base) return { error: "host desconocido" };
+  const r = await fetch(`${base}${ruta}`, { headers: { "User-Agent": "Mozilla/5.0" } });
+  const t = await r.text();
+  let datos; try { datos = JSON.parse(t); } catch (e) { datos = t.slice(0, 5000); }
+  return { estado: r.status, datos };
+}
+
+const PALABRAS_SOBRAN = new Set(["fc", "cf", "sc", "ac", "afc", "club", "de", "the", "cd", "ca", "sd", "ud", "fk", "sk", "united", "city"]);
+function tokens(nombre) { return sinAcentos(nombre).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(t => t && !PALABRAS_SOBRAN.has(t)); }
+function parecido(a, b) {
+  const ta = tokens(a), tb = tokens(b);
+  if (!ta.length || !tb.length) return sinAcentos(a) === sinAcentos(b) ? 1 : 0;
+  const comunes = ta.filter(t => tb.some(u => u === t || (t.length > 3 && u.startsWith(t)) || (u.length > 3 && t.startsWith(u)))).length;
+  return comunes / Math.min(ta.length, tb.length);
+}
+function mismoJugador(nApi, nEspn) {
+  const a = sinAcentos(nApi).replace(/\./g, " ").split(/\s+/).filter(Boolean);
+  const e = sinAcentos(nEspn).split(/\s+/).filter(Boolean);
+  if (!a.length || !e.length) return 0;
+  if (a.join(" ") === e.join(" ")) return 3;
+  const apA = a[a.length - 1], apE = e[e.length - 1];
+  if (apA === apE) return (a[0][0] === e[0][0]) ? 2 : 1;
+  if (e.includes(apA) || a.includes(apE)) return 1;
+  return 0;
+}
+
+const MERCADOS_CMP = [
+  ["tiros", s => s.shots && s.shots.total, "totalShots"],
+  ["alArco", s => s.shots && s.shots.on, "shotsOnTarget"],
+  ["goles", s => s.goals && s.goals.total, "totalGoals"],
+  ["asist", s => s.goals && s.goals.assists, "goalAssists"],
+  ["faltasCom", s => s.fouls && s.fouls.committed, "foulsCommitted"],
+  ["faltasRec", s => s.fouls && s.fouls.drawn, "foulsSuffered"],
+  ["amarillas", s => s.cards && s.cards.yellow, "yellowCards"],
+  ["rojas", s => s.cards && s.cards.red, "redCards"],
+  ["atajadas", s => s.goals && s.goals.saves, "saves"]
+];
+
+async function modoComparar(p) {
+  const API_KEY = process.env.API_FOOTBALL_KEY;
+  const headers = { "x-apisports-key": API_KEY };
+  const fid = p.fixtureId;
+  if (!fid) return { error: "Pasá fixtureId= (de API-Football) y liga= (slug de ESPN, ej. eng.1)." };
+  const [fx, pl] = await Promise.all([llamar(`/fixtures?id=${fid}`, headers), llamar(`/fixtures/players?fixture=${fid}`, headers)]);
+  const f = (fx.response || [])[0];
+  if (!f) return { error: "API-Football no devolvió el partido", fx };
+  const liga = p.liga;
+  const fechaUtc = new Date(f.fixture.date);
+  const fechas = [-1, 0, 1].map(d => new Date(fechaUtc.getTime() + d * 864e5).toISOString().slice(0, 10).replace(/-/g, ""));
+  let ev = null, mejor = 0;
+  for (const d of fechas) {
+    const sb = await espnJson(`${ESPN}/${liga}/scoreboard?dates=${d}`);
+    for (const e of sb.events || []) {
+      const comp = (e.competitions || [])[0] || {};
+      const h = (comp.competitors || []).find(c => c.homeAway === "home"), a = (comp.competitors || []).find(c => c.homeAway === "away");
+      if (!h || !a) continue;
+      const sc = parecido(f.teams.home.name, h.team.displayName) + parecido(f.teams.away.name, a.team.displayName);
+      if (sc > mejor) { mejor = sc; ev = e; }
+    }
+    if (mejor >= 2) break;
+  }
+  if (!ev || mejor < 1) return { error: "No encontré el partido en ESPN", liga, fechas, api: `${f.teams.home.name} vs ${f.teams.away.name}` };
+  const sum = await espnJson(`${ESPN}/${liga}/summary?event=${ev.id}`);
+  const espnEquipos = jugadoresDeSummary(sum);
+  const filas = [], diferencias = [], totales = {};
+  for (const g of pl.response || []) {
+    const eqEspn = espnEquipos.slice().sort((x, y) => parecido(g.team.name, y.equipo) - parecido(g.team.name, x.equipo))[0];
+    const usados = new Set();
+    const tot = { api: {}, espn: {} };
+    for (const j of g.players || []) {
+      const st = (j.statistics || [])[0] || {};
+      const jugo = st.games && st.games.minutes;
+      let cand = null, pt = 0;
+      for (const je of (eqEspn && eqEspn.jugadores) || []) {
+        if (usados.has(je.id)) continue;
+        const m = mismoJugador(j.player.name, je.nombre);
+        if (m > pt) { pt = m; cand = je; }
+      }
+      if (cand) usados.add(cand.id);
+      if (!jugo && !(cand && (cand.titular || cand.entro))) continue;
+      const fila = { jugador: j.player.name, espnNombre: cand ? cand.nombre : null, minutosApi: jugo || 0 };
+      for (const [k, fa, ke] of MERCADOS_CMP) {
+        const va = fa(st), ve = cand ? cand.stats[ke] : undefined;
+        fila[k] = `${va == null ? "-" : va} / ${ve == null ? "-" : ve}`;
+        tot.api[k] = (tot.api[k] || 0) + (Number(va) || 0);
+        tot.espn[k] = (tot.espn[k] || 0) + (Number(ve) || 0);
+        if ((Number(va) || 0) !== (Number(ve) || 0)) diferencias.push(`${j.player.name}: ${k} API ${va == null ? "-" : va} vs ESPN ${ve == null ? "-" : ve}`);
+      }
+      filas.push(fila);
+    }
+    const sinPar = ((eqEspn && eqEspn.jugadores) || []).filter(je => !usados.has(je.id) && (je.titular || je.entro)).map(je => je.nombre);
+    totales[g.team.name] = { ...tot, espnSinEmparejar: sinPar };
+  }
+  const comp = (ev.competitions || [])[0] || {};
+  const st = (sum.header && sum.header.competitions && sum.header.competitions[0] && sum.header.competitions[0].status) || comp.status || ev.status || {};
+  return {
+    modo: "comparar", hora: new Date().toISOString(),
+    partido: `${f.teams.home.name} vs ${f.teams.away.name}`, espnPartido: ev.name, espnEventId: ev.id,
+    estadoApi: `${f.fixture.status.short} ${f.fixture.status.elapsed || ""}'`, marcadorApi: `${f.goals.home}-${f.goals.away}`,
+    estadoEspn: `${st.type && st.type.name} ${st.displayClock || ""}`,
+    nota: "Cada valor es API / ESPN",
+    totales, diferencias, filas
+  };
+}
+
 async function modoEspn(p) {
   if (p.cobertura) {
     const ligas = p.ligas ? p.ligas.split(",") : LIGAS_COBERTURA;
@@ -323,8 +446,9 @@ async function modoEspn(p) {
 
 exports.handler = async function (event) {
   const pEspn = event.queryStringParameters || {};
-  if (["espn", "fotmob", "fox", "sofascore"].includes(pEspn.fuente)) {
-    const r = pEspn.fuente === "espn" ? await modoEspn(pEspn) : pEspn.fuente === "fotmob" ? await modoFotmob(pEspn) :
+  if (["espn", "fotmob", "fox", "sofascore", "comparar", "crudo"].includes(pEspn.fuente)) {
+    const r = pEspn.fuente === "espn" ? await modoEspn(pEspn) : pEspn.fuente === "comparar" ? await modoComparar(pEspn) :
+      pEspn.fuente === "crudo" ? await modoCrudo(pEspn) : pEspn.fuente === "fotmob" ? await modoFotmob(pEspn) :
       pEspn.fuente === "sofascore" ? await modoSofascore(pEspn) : await modoFox(pEspn);
     return { statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(r, null, 2) };
   }
