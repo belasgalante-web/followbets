@@ -119,17 +119,24 @@ language sql stable security definer set search_path = public as $$
   order by u.actualizado desc limit least(greatest(p_n, 1), 50)
 $$;
 
--- Plantel de un equipo según quién jugó en los últimos días.
+-- Plantel de un equipo según quién jugó en los últimos días (plpgsql con arrays: en SQL el planificador recorría fut_jp entero).
 create or replace function fut_plantel(p_api_team int, p_dias int default 180)
-returns jsonb language sql stable security definer set search_path = public as $$
-  with eq as (select espn_id from fut_equipo where api_id = p_api_team)
-  select coalesce(jsonb_agg(x order by x.partidos desc), '[]') from (
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_eq int[]; v_ps bigint[]; v_r jsonb;
+begin
+  select array_agg(espn_id) into v_eq from fut_equipo where api_id = p_api_team;
+  if v_eq is null then return '[]'::jsonb; end if;
+  select array_agg(p.id) into v_ps from fut_partido p
+   where (p.local_id = any(v_eq) or p.visita_id = any(v_eq)) and p.fecha > now() - make_interval(days => p_dias);
+  if v_ps is null then return '[]'::jsonb; end if;
+  select coalesce(jsonb_agg(x order by x.partidos desc), '[]') into v_r from (
     select j.jugador_id id, u.nombre, u.foto, u.posicion, count(*) partidos, max(j.fecha) ultimo,
            count(*) filter (where j.titular) titular
     from fut_jp j join fut_jugador u on u.id = j.jugador_id
-    where j.equipo_id in (select espn_id from eq) and j.fecha > now() - make_interval(days => p_dias)
-    group by j.jugador_id, u.nombre, u.foto, u.posicion) x
-$$;
+    where j.partido_id = any(v_ps) and j.equipo_id = any(v_eq)
+    group by j.jugador_id, u.nombre, u.foto, u.posicion) x;
+  return v_r;
+end $$;
 
 -- Fotos de la API por nombre (las pone la app al ver un plantel).
 create or replace function fut_fotos(p_clave text, p_fotos jsonb)

@@ -181,14 +181,40 @@ async function reemplazarPlayers(resultados) {
   if (!ids.length) return;
   const fx = {}; ids.forEach(id => { if (resultados[id].fixture) fx[id] = resultados[id].fixture; });
   const r = await partidos(ids, fx);
+  const fotosNuevas = [];
   for (const id of ids) {
     const x = r.resultados[id] || { players: [], fuente: "sin-espn" };
     const players = x.players || [];
+    // Fotos: las de los jugadores de la API del mismo partido (ya vienen en la respuesta), por nombre y equipo.
+    const deApi = (resultados[id].players || []).filter(g => g && g.team);
+    for (const g of players) {
+      const lista = ((deApi.find(a => Number(a.team.id) === Number(g.team.id)) || {}).players || [])
+        .filter(a => a.player && a.player.photo).map(a => ({ id: a.player.id, nombre: a.player.name, foto: a.player.photo }));
+      if (!lista.length) continue;
+      for (const pj of g.players) {
+        if (pj.player.photo) continue;
+        const m = buscarPorNombre(pj.player.name, lista);
+        if (m) { pj.player.photo = m.foto; fotosNuevas.push({ id: pj.player.espnId, foto: m.foto, api: m.id }); }
+      }
+    }
     resultados[id].players = players;
     if (resultados[id].fixture && typeof resultados[id].fixture === "object") resultados[id].fixture.players = players;
     resultados[id].jugadoresFuente = x.fuente;
     resultados[id].jugadoresCompleto = !!x.completo;
   }
+  if (fotosNuevas.length) await F.rpc("fut_fotos", { p_clave: process.env.PROBABLES_KEY, p_fotos: fotosNuevas.slice(0, 300) }).catch(() => {});
+}
+
+// "B. Fernandes" (API) ↔ "Bruno Fernandes" (ESPN): mismo nombre, o mismo apellido e inicial, o apellido único.
+function buscarPorNombre(nombre, lista) {
+  const n = s => E.norm(s).length ? String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim() : "";
+  const q = n(nombre); if (!q) return null;
+  const ex = lista.filter(j => n(j.nombre) === q); if (ex.length === 1) return ex[0];
+  const pq = q.split(" "), ap = pq[pq.length - 1], ini = pq[0][0];
+  let c = lista.filter(j => { const m = n(j.nombre).split(" "); return m[m.length - 1] === ap && m[0][0] === ini; });
+  if (c.length === 1) return c[0];
+  c = lista.filter(j => n(j.nombre).split(" ").includes(ap));
+  return c.length === 1 ? c[0] : null;
 }
 
 module.exports = { mapa, enlazar, partidos, completarFotos, pedirApi, fichaApi, plantelApi, buscarApi, reemplazarPlayers };
