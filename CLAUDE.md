@@ -134,8 +134,8 @@ comportamiento de producción.
   `jug:futbol-espn:{liga}`, equipos ESPN pasados a la API al leer), histórico `bt:jug:futbol-espn`, vuelven los remates
   y se sacaron las entradas; se resuelven con los jugadores de ESPN (`FD.partidos`). Ranks: stats-dashboard con
   &jug=espn arma goleadores, asistencias y amarillas con `fut_ranks` (misma forma de la API).
-  CORTE (pendiente): mergear, y en las dos tareas de picks (:22 y :52) usar `team-squad&jug=espn` y sacar el "(a mano)"
-  de Tiros totales.
+  CORTE hecho el 31/12/2026 (PR #58): las dos tareas de picks (:22 y :52) usan `team-squad&jug=espn` y ya no marcan
+  "(a mano)" los Tiros totales.
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Respaldo de mis datos (29/12/2026, pedido de Daniel): en iPhone la app instalada guarda todo (apuestas, Bank, escaleras,
   favoritos, admin) en un espacio propio que se borra al quitarla de la pantalla de inicio, y el ícono solo se actualiza
