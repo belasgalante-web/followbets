@@ -118,7 +118,13 @@ comportamiento de producción.
   (`action=partido|partidos|equipo|jugador|buscar|plantel|mapa`; vivo = summary de ESPN, cerrado = base; un partido sin
   enlace se busca una vez en el scoreboard y queda guardado). RPCs de lectura públicas: `fut_lee_partidos`,
   `fut_lee_equipo`, `fut_lee_jugador`, `fut_buscar_jugador`, `fut_plantel`, `fut_mapa`, `fut_partidos_rango`.
-  SQL en `supabase/fut_enlaces.sql`. Las pantallas todavía no lo usan (tanda 2).
+  SQL en `supabase/fut_enlaces.sql`.
+  Tanda 2 (31/12/2026, versión de prueba): llave `JUGADORES_ESPN` en index.html → `JUG_ESPN` ('&jug=espn') en
+  stats-multi, match-detail (ficha y vivo), team-squad y search-player; football.js responde con `lib/fut-datos-comun.js`
+  (`reemplazarPlayers`, `plantelApi`, `buscarApi`; player-info con id ≥ 3e9 → `fichaApi`). Liga sin ESPN = `players` vacío
+  (`jugadoresFuente: "sin-espn"`). Tiros totales vuelven (`OCULTAR_TIROS_JUGADOR_FUTBOL = !JUGADORES_ESPN`).
+  `adjuntarCambiosFutbol` respeta los cambios de ESPN. Formaciones y eventos siguen con ids de la API: al tocar un
+  jugador, `futIdEspnDesdeApi` lo busca por nombre entre los jugadores de ESPN del partido.
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Respaldo de mis datos (29/12/2026, pedido de Daniel): en iPhone la app instalada guarda todo (apuestas, Bank, escaleras,
   favoritos, admin) en un espacio propio que se borra al quitarla de la pantalla de inicio, y el ícono solo se actualiza

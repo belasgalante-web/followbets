@@ -2,6 +2,9 @@
 // La API key vive en una variable de entorno de Netlify (API_FOOTBALL_KEY),
 // nunca se expone en el código del sitio.
 
+// Jugadores de fútbol desde ESPN (migración de jugadores, 31/12/2026): con &jug=espn, stats-multi, match-detail,
+// team-squad, player-info y search-player responden los jugadores de ESPN con la misma forma de la API.
+const FUT_ESPN = require("./lib/fut-datos-comun");
 const BASE_URL = "https://v3.football.api-sports.io";
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { resolverClave, extraerNombreCompleto, esIdValido } = require("./lib/arbitros-comun");
@@ -98,6 +101,10 @@ async function manejar(event) {
 
     if (action === "team-squad") {
       if (!params.team) return respond(400, { error: "Falta el parámetro 'team'." });
+      if (params.jug === "espn") {
+        try { return respond(200, { plantel: await FUT_ESPN.plantelApi(params.team), fuente: "espn" }); }
+        catch (e) { return respond(200, { plantel: [], erroresAPI: [e.message] }); }
+      }
       const resp = await fetch(`${BASE_URL}/players/squads?team=${encodeURIComponent(params.team)}`, { headers });
       const data = await resp.json();
       const erroresAPI = extraerErrores(data);
@@ -118,6 +125,10 @@ async function manejar(event) {
 
     if (action === "player-info") {
       if (!params.player || !params.season) return respond(400, { error: "Faltan los parámetros 'player' y/o 'season'." });
+      if (Number(params.player) >= 3e9) {
+        try { return respond(200, { jugador: await FUT_ESPN.fichaApi(params.player), fuente: "espn" }); }
+        catch (e) { return respond(200, { jugador: null, erroresAPI: [e.message] }); }
+      }
       const resp = await fetch(`${BASE_URL}/players?id=${encodeURIComponent(params.player)}&season=${encodeURIComponent(params.season)}`, { headers });
       const data = await resp.json();
       const erroresAPI = extraerErrores(data);
@@ -143,6 +154,10 @@ async function manejar(event) {
 
     if (action === "search-player") {
       if (!params.player) return respond(400, { error: "Falta el parámetro 'player'." });
+      if (params.jug === "espn") {
+        try { return respond(200, { response: await FUT_ESPN.buscarApi(params.player), fuente: "espn" }); }
+        catch (e) { return respond(200, { response: [], erroresAPI: [e.message] }); }
+      }
       // La API exige una liga o equipo junto con "search" — no admite una búsqueda
       // realmente global. Acotamos a las mismas 12 ligas que ya sigue el resto de la
       // app (LIGAS_OBJETIVO, compartida con Games/Predictor/Ranks) en vez de una lista
@@ -453,6 +468,10 @@ async function manejar(event) {
         } catch (e) { /* sin estadísticas por tiempo esta vez */ }
       }));
 
+      if (params.jug === "espn") {
+        try { await FUT_ESPN.reemplazarPlayers(resultados); }
+        catch (e) { Object.values(resultados).forEach(r => { r.players = []; if (r.fixture) r.fixture.players = []; r.jugadoresFuente = "error"; }); }
+      }
       return respond(200, { resultados });
     }
 
@@ -465,7 +484,14 @@ async function manejar(event) {
       if (erroresAPI.length) return respond(200, { detalle: null, erroresAPI });
 
       const item = (data.response || [])[0] || null;
+      let jugadoresFuente;
+      if (item && params.jug === "espn") {
+        const m = { [item.fixture.id]: { players: item.players, fixture: item } };
+        try { await FUT_ESPN.reemplazarPlayers(m); jugadoresFuente = m[item.fixture.id].jugadoresFuente; }
+        catch (e) { item.players = []; jugadoresFuente = "error"; }
+      }
       return respond(200, {
+        jugadoresFuente,
         detalle: item ? {
           fixture: item,
           events: item.events || [],

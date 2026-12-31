@@ -5094,7 +5094,13 @@
     // 30/12/2026 (Daniel): API-Football no le cuenta al jugador los tiros que le bloquean (el total del equipo sí, y las
     // casas también). Hasta tener otra fuente, los TIROS TOTALES DE JUGADOR de fútbol no se muestran en ningún lado y
     // las apuestas/picks de ese mercado se liquidan a mano. Tiros al arco sí coinciden y siguen. Para volver: false.
-    const OCULTAR_TIROS_JUGADOR_FUTBOL=true;
+    // Jugadores de fútbol desde ESPN (migración, 31/12/2026; decisión de Daniel: todo lo de jugadores sale de ESPN).
+    // Con la llave prendida, stats-multi, match-detail, team-squad y search-player van con &jug=espn y football.js
+    // responde los jugadores de ESPN con la forma de siempre (ids de jugador = 3.000.000.000 + id de ESPN).
+    // ESPN sí le cuenta al jugador los tiros bloqueados: por eso los tiros totales vuelven.
+    const JUGADORES_ESPN=true;
+    const JUG_ESPN=JUGADORES_ESPN?'&jug=espn':'';
+    const OCULTAR_TIROS_JUGADOR_FUTBOL=!JUGADORES_ESPN;
     const STAT_TYPES_WIZARD_JUGADOR_FUTBOL=[
       {tipo:"Goals", label:"Goles"},
       {tipo:"Assists", label:"Asistencias"},
@@ -5433,7 +5439,7 @@
     // Plantel de la ficha de equipo — sin filtrar por posición (el usuario pidió "todos los
     // jugadores de ese equipo que vengan en el plantel").
     async function obtenerJugadoresFutbolWizard(teamId){
-      let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=team-squad&team=${teamId}&_=${Date.now()}`, {cache:"no-store"});
+      let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=team-squad${JUG_ESPN}&team=${teamId}&_=${Date.now()}`, {cache:"no-store"});
       let data=await resp.json();
       let plantel=data.plantel||[];
       return ordenarJugadoresPorApellido(plantel.map(j=>({id:j.id, nombreCompleto:j.name, foto:j.photo||null})));
@@ -7455,6 +7461,8 @@
       let sup=new Map();
       players.forEach(g=>(g.players||[]).forEach(j=>{ if(j.player) sup.set(String(j.player.id), !!((((j.statistics||[])[0]||{}).games||{}).substitute)); }));
       players.forEach(g=>{
+        // Jugadores de ESPN: los cambios ya vienen armados con sus ids (los eventos de la API traen otros ids).
+        if(Array.isArray(g.cambios) && (g.players||[]).some(j=>j.player && Number(j.player.id)>=3e9)) return;
         g.cambios=events.filter(e=>e && e.type==='subst' && e.team && g.team && String(e.team.id)===String(g.team.id) && e.player && e.assist && e.player.id && e.assist.id)
           .map(e=>{ let a=String(e.player.id), b=String(e.assist.id); return (sup.get(a) && !sup.get(b)) ? {sale:b, entra:a} : {sale:a, entra:b}; });
       });
@@ -7897,7 +7905,7 @@
       }
       try{
         let mitad=idsParaStatsPorTiempo([fixtureId]);
-        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${fixtureId}${mitad.length?`&half=${mitad.join('-')}`:''}&_=${Date.now()}`, {cache:"no-store"});
+        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${fixtureId}${mitad.length?`&half=${mitad.join('-')}`:''}&_=${Date.now()}`, {cache:"no-store"});
         let data=await resp.json();
         if(data.erroresAPI && data.erroresAPI.length){
           p.errorStats=data.erroresAPI.join(" · ");
@@ -7935,7 +7943,7 @@
       if(!ids.length) return;
       ultimaRevisionSeries=Date.now();
       try{
-        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${ids.slice(0,20).join('-')}&_=${Date.now()}`,{cache:"no-store"});
+        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${ids.slice(0,20).join('-')}&_=${Date.now()}`,{cache:"no-store"});
         let data=await resp.json();
         Object.entries(data.resultados||{}).forEach(([fid,r])=>{
           if(!r.fixture || !porId[fid]) return;
@@ -8003,7 +8011,7 @@
         let lote=elegiblesFutbol.slice(i,i+20);
         try{
           let mitad=idsParaStatsPorTiempo(lote);
-          let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${lote.join('-')}${mitad.length?`&half=${mitad.join('-')}`:''}&_=${Date.now()}`, {cache:"no-store"});
+          let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${lote.join('-')}${mitad.length?`&half=${mitad.join('-')}`:''}&_=${Date.now()}`, {cache:"no-store"});
           let data=await resp.json();
           if(data.erroresAPI && data.erroresAPI.length){
             let msg=data.erroresAPI.join(" · ");
@@ -8781,7 +8789,7 @@
       }
 
       try{
-        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=match-detail&fixture=${fixtureId}&_=${Date.now()}`, {cache:"no-store"});
+        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=match-detail${JUG_ESPN}&fixture=${fixtureId}&_=${Date.now()}`, {cache:"no-store"});
         let data=await resp.json();
         if(data.erroresAPI && data.erroresAPI.length){
           document.getElementById("detallePartidoContenido").innerHTML=`<div class="dp-wrap"><p class="partido-liga" style="text-align:center;padding:2em 0;">⚠ ${data.erroresAPI.join(" · ")}</p></div>`;
@@ -8854,7 +8862,7 @@
       if(!dpDatos) return;
       let fixtureId=dpDatos.fixture.fixture.id;
       try{
-        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=match-detail&fixture=${fixtureId}&_=${Date.now()}`, {cache:"no-store"});
+        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=match-detail${JUG_ESPN}&fixture=${fixtureId}&_=${Date.now()}`, {cache:"no-store"});
         let data=await resp.json();
         if(data.erroresAPI && data.erroresAPI.length) return; // fallo silencioso, reintenta en el próximo ciclo
         if(!data.detalle || dpDatos.fixture.fixture.id!==fixtureId) return; // el usuario ya cambió de partido
@@ -10275,7 +10283,7 @@
         let lote=fixtureIds.slice(i,i+20);
         if(!lote.length) continue;
         try{
-          let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
+          let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
           let data=await resp.json();
           Object.assign(miDatos._h2hStatsPorFixture, data.resultados||{});
         }catch(e){ /* ese lote queda sin stats; esos partidos se omiten donde haga falta */ }
@@ -10947,7 +10955,7 @@
         for(let i=0;i<fixtureIds.length;i+=20){
           let lote=fixtureIds.slice(i,i+20);
           if(!lote.length) continue;
-          let r2=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
+          let r2=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
           let d2=await r2.json();
           Object.assign(statsPorFixture, d2.resultados||{});
         }
@@ -15039,7 +15047,7 @@
           fetchConReintento(`${FUNCION_FOOTBALL}?action=search-team&team=${encodeURIComponent(query)}&_=${Date.now()}`,{cache:"no-store"}),
           fetchConReintento(`${FUNCION_FOOTBALL}?action=search-team-americano&team=${encodeURIComponent(query)}&_=${Date.now()}`,{cache:"no-store"}),
           fetchConReintento(`${FUNCION_ARBITRO_BUSCAR}?q=${encodeURIComponent(query)}&_=${Date.now()}`,{cache:"no-store"}),
-          fetchConReintento(`${FUNCION_FOOTBALL}?action=search-player&player=${encodeURIComponent(query)}&_=${Date.now()}`,{cache:"no-store"}),
+          fetchConReintento(`${FUNCION_FOOTBALL}?action=search-player${JUG_ESPN}&player=${encodeURIComponent(query)}&_=${Date.now()}`,{cache:"no-store"}),
           fetchConReintento(`${FUNCION_FOOTBALL}?action=nfl-buscar-jugador&player=${encodeURIComponent(query)}&_=${Date.now()}`,{cache:"no-store"}),
           nbaBuscarJugadores(query) // si falla devuelve vacío: no rompe la búsqueda de los otros deportes
         ]);
@@ -16580,7 +16588,7 @@
         for(let i=0;i<fixtureIds.length;i+=20){
           let lote=fixtureIds.slice(i,i+20);
           if(!lote.length) continue;
-          let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
+          let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
           let d=await r.json();
           Object.assign(equipoDatos.statsPorFixture, d.resultados||{});
         }
@@ -16769,7 +16777,7 @@
       if(!equipoDatos.fixtureCargado) await cargarFixtureEquipoSilencioso();
       document.getElementById("equipoContenido").innerHTML=`<p class="partido-liga" style="text-align:center;padding:2em 0;">Cargando…</p>`;
       try{
-        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=team-squad&team=${equipoActual.id}&_=${Date.now()}`,{cache:"no-store"});
+        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=team-squad${JUG_ESPN}&team=${equipoActual.id}&_=${Date.now()}`,{cache:"no-store"});
         let data=await resp.json();
         // Sin repetidos por id (la API a veces manda cada jugador varias veces — 13/10, Boca x4).
         let idsVistos=new Set();
@@ -16780,7 +16788,7 @@
         for(let i=0;i<fixtureIds.length;i+=20){
           let lote=fixtureIds.slice(i,i+20);
           if(!lote.length) continue;
-          let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
+          let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
           let d=await r.json();
           Object.assign(equipoDatos.statsPorFixture, d.resultados||{});
         }
@@ -17089,7 +17097,7 @@
           for(let i=0;i<fixtureIds.length;i+=20){
             let lote=fixtureIds.slice(i,i+20);
             if(!lote.length) continue;
-            let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
+            let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${lote.join('-')}&_=${Date.now()}`,{cache:"no-store"});
             let d=await r.json();
             Object.assign(equipoDatos.statsPorFixture, d.resultados||{});
           }
@@ -17415,7 +17423,33 @@
     let jugadorActual=null;
     let jugadorPartidoContexto=null; // {fixtureId} cuando se abre desde la cancha de un partido puntual, no desde el Plantel
 
+    // Jugadores de ESPN: las formaciones y los eventos del partido siguen viniendo de la API (con sus ids). Al tocar a
+    // un jugador ahí se lo busca por nombre entre los jugadores de ESPN del mismo partido ("B. Fernandes" ↔ "Bruno Fernandes").
+    function futNormNombre(s){ return String(s||"").replace(/æ/gi,"ae").replace(/ø/gi,"o").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim(); }
+    function futBuscarJugadorPorNombre(nombre, lista){
+      let n=futNormNombre(nombre); if(!n) return null;
+      let exacto=lista.filter(j=>futNormNombre(j.nombre)===n); if(exacto.length===1) return exacto[0];
+      let partes=n.split(" "), ap=partes[partes.length-1], ini=partes[0][0];
+      let cand=lista.filter(j=>{ let m=futNormNombre(j.nombre).split(" "); return m[m.length-1]===ap && m[0][0]===ini; });
+      if(cand.length===1) return cand[0];
+      cand=lista.filter(j=>futNormNombre(j.nombre).split(" ").includes(ap));
+      return cand.length===1 ? cand[0] : null;
+    }
+    function futIdEspnDesdeApi(apiId){
+      if(!JUGADORES_ESPN || Number(apiId)>=3e9 || !dpDatos) return apiId;
+      let nombre=null;
+      (dpDatos.lineups||[]).forEach(l=>[...(l.startXI||[]),...(l.substitutes||[])].forEach(x=>{ if(x.player && String(x.player.id)===String(apiId)) nombre=x.player.name; }));
+      (dpDatos.events||[]).forEach(e=>{
+        if(!nombre && e.player && String(e.player.id)===String(apiId)) nombre=e.player.name;
+        if(!nombre && e.assist && String(e.assist.id)===String(apiId)) nombre=e.assist.name;
+      });
+      if(!nombre) return apiId;
+      let todos=(dpDatos.players||[]).flatMap(g=>g.players||[]).filter(j=>j.player).map(j=>({id:j.player.id, nombre:j.player.name}));
+      let m=futBuscarJugadorPorNombre(nombre, todos);
+      return m ? m.id : apiId;
+    }
     async function abrirPantallaJugador(playerId, fixtureIdPartido, equipoConocido){
+      if(fixtureIdPartido) playerId=futIdEspnDesdeApi(playerId);
       jugadorPartidoContexto = fixtureIdPartido ? { fixtureId: fixtureIdPartido } : null;
       document.getElementById("overlayJugador").style.display="flex";
       document.getElementById("jugadorHeaderContenido").innerHTML=`<div class="equipo-header"><div class="equipo-volver" onclick="cerrarPantallaJugador()">← Volver</div><p class="partido-liga">Cargando…</p></div>`;
@@ -17757,7 +17791,7 @@
       let cont=document.getElementById("jugadorContenido");
       cont.innerHTML=`<p class="partido-liga">Cargando estadísticas del partido…</p>`;
       try{
-        let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${jugadorPartidoContexto.fixtureId}&_=${Date.now()}`,{cache:"no-store"});
+        let r=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${jugadorPartidoContexto.fixtureId}&_=${Date.now()}`,{cache:"no-store"});
         let d=await r.json();
         let datos=(d.resultados||{})[jugadorPartidoContexto.fixtureId];
         let statsEquipo=datos && (datos.players||[]).find(p=>p.team && String(p.team.id)===String(jugadorActual.equipoId));
@@ -22501,7 +22535,7 @@
       p.errorStats="Reintentando…";
       renderMercados();
       try{
-        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi&fixtures=${fid}&_=${Date.now()}`, {cache:"no-store"});
+        let resp=await fetchConReintento(`${FUNCION_FOOTBALL}?action=stats-multi${JUG_ESPN}&fixtures=${fid}&_=${Date.now()}`, {cache:"no-store"});
         let data=await resp.json();
         if(data.erroresAPI && data.erroresAPI.length){
           p.errorStats=data.erroresAPI.join(" · ");

@@ -83,10 +83,11 @@ function aPlayersApi(filas, equipos, info = {}) {
   const grupos = new Map();
   for (const j of filas || []) {
     const espnEq = Number(j.equipo_id);
-    let apiEq = equipos[espnEq] != null ? Number(equipos[espnEq]) : null;
-    if (apiEq == null && info.localId != null) apiEq = j.local ? Number(info.localId) : Number(info.visitaId);
+    // Si se conoce el partido de la API, local y visitante salen de ahí (seguro); si no, del mapa de equipos.
+    let apiEq = info.localId != null ? Number(j.local ? info.localId : info.visitaId) : (equipos[espnEq] != null ? Number(equipos[espnEq]) : null);
     const key = apiEq != null ? apiEq : `e${espnEq}`;
-    if (!grupos.has(key)) grupos.set(key, { team: { id: apiEq, name: j.local ? info.localNombre : info.visitaNombre, logo: null, espnId: espnEq }, players: [] });
+    if (!grupos.has(key)) grupos.set(key, { team: { id: apiEq, name: j.local ? info.localNombre : info.visitaNombre,
+      logo: (j.local ? info.localLogo : info.visitaLogo) || null, espnId: espnEq }, players: [] });
     const fin = j.salio != null ? j.salio : (info.terminado === false && info.minutoActual ? info.minutoActual : 90);
     const ini = j.titular ? 0 : (j.entro != null ? j.entro : null);
     const minutos = ini == null ? null : Math.max(0, fin - ini);
