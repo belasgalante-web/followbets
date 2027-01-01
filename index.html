@@ -11288,7 +11288,7 @@
         <div class="nba-jug-merc dp-jug-merc" id="dpJugMerc">${DP_JUG_MERCADOS.filter(m=>mercados.includes(m) || plantel.some(x=>dpJugMercadosDe(x).includes(m))).map(([k,t])=>`<button class="${k===dpJug.mercado?"on":""}" onclick="dpJugMercado('${k}')">${t}</button>`).join("")}</div>`.replace(`class="" onclick="dpJugMercado('${merc[0]}')"`,`class="on" onclick="dpJugMercado('${merc[0]}')"`);
       let valores=j.partidos.map(p=>Number(merc[2](p.s))||0);
       if(dpJug.linea===null) dpJug.linea=lnLineaAuto(valores);
-      let items=j.partidos.map((p,i)=>({valor:valores[i], logo:p.rival.logo, fecha:lnFechaCorta(p.fecha), onclick:`abrirDetallePartido('${p.fid}', true)`}));
+      let items=j.partidos.map((p,i)=>({valor:valores[i], logo:p.rival.logo, fecha:lnFechaCorta(p.fecha), min:p.min, sup:!p.titular, onclick:`abrirDetallePartido('${p.fid}', true)`}));
       let n=j.partidos.length, minProm=Math.round(j.partidos.reduce((a,p)=>a+p.min,0)/n);
       return html+`<div class="ln-card">${nbaCabeceraLinea(dpJug.linea, valores.filter(v=>v>dpJug.linea).length, n, 'dpJugPaso', 'por encima')}
           ${lnBarrasHtml(items, dpJug.linea, {alto:130})}${nbaResumenSerie(valores, dpJug.linea)}
@@ -17063,7 +17063,7 @@
       x.celdas.forEach((k,i)=>{
         if(!k.jugo || !k.cuenta) return;
         let p=partidos[i];
-        items.push({valor:k.v, logo:p.logo, fecha:lnFechaCorta(p.fecha), onclick:p.onclick}); vals.push(k.v);
+        items.push({valor:k.v, logo:p.logo, fecha:lnFechaCorta(p.fecha), min:k.min!=null?k.min:null, sup:!!k.sup, onclick:p.onclick}); vals.push(k.v);
       });
       let pctDe=a=>{ if(!a.length) return "—"; return Math.round(a.filter(v=>v>linea).length/a.length*100)+"%"; };
       let colDe=a=>(a.length && a.filter(v=>v>linea).length/a.length>=0.5)?"var(--menta-ink)":"#FF8A9C";
