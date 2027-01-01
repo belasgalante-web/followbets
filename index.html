@@ -4373,6 +4373,8 @@
     .st-fut-ini{ display:inline-flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:700; color:var(--text-dim); }
     .st-fut-bandera{ width:16px; height:11px; object-fit:cover; border-radius:2px; flex:none; }
     .st-fut-nom{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .jug-fil{ margin-top:8px; }
+    .jug-fil-sep{ flex:none; width:1px; align-self:stretch; background:var(--bg-elev2); margin:0 2px; }
     .st-fut-refs{ margin-top:10px; font-size:11.5px; line-height:1.6; color:var(--text-dim); }
     .st-fut-refs b{ color:var(--text); font-weight:700; margin-right:4px; }
     .st-chip{ margin-left:6px; padding:1px 5px; border-radius:6px; background:var(--bg-elev3); color:var(--gold); font-size:9.5px; font-weight:800; vertical-align:middle; }
@@ -17935,19 +17937,31 @@
     }
     function jugLineasHtml(jugados, esArquero){
       if(!jugados.length) return "";
-      if(jugLin.id!==jugadorActual.id) jugLin={id:jugadorActual.id, mercado:esArquero?'ataj':(OCULTAR_TIROS_JUGADOR_FUTBOL?'arco':'rem'), linea:null};
+      if(jugLin.id!==jugadorActual.id) jugLin={id:jugadorActual.id, mercado:esArquero?'ataj':(OCULTAR_TIROS_JUGADOR_FUTBOL?'arco':'rem'), linea:null, liga:'todas', cond:'todos', cuantos:10};
       let mercados=dpJugMercadosDe({arquero:esArquero});
       let merc=mercados.find(m=>m[0]===jugLin.mercado)||mercados[0];
-      let ult=jugados.slice(0, DP_JUG_CUANTOS).reverse(); // viejo → nuevo
+      // Filtros (1/1/2027, Daniel): competición, local/visitante y últimos 10 o 20.
+      let ligas=[]; jugados.forEach(x=>{ let l=x.f.league; if(l && !ligas.some(y=>String(y.id)===String(l.id))) ligas.push({id:String(l.id), nombre:l.name}); });
+      if(jugLin.liga!=='todas' && !ligas.some(l=>l.id===jugLin.liga)) jugLin.liga='todas';
+      let filtrados=jugados.filter(x=>(jugLin.liga==='todas' || String(x.f.league&&x.f.league.id)===jugLin.liga)
+        && (jugLin.cond==='todos' || (jugLin.cond==='local')===(String(x.f.teams.home.id)===String(jugadorActual.equipoId))));
+      let chip=(k,v,t)=>`<button class="${jugLin[k]===v?"on":""}" onclick="jugLinFiltro('${k}','${v}')">${t}</button>`;
+      let filtrosHtml=`<div class="nba-jug-merc dp-jug-merc jug-fil">${chip('cuantos',10,'Últimos 10')}${chip('cuantos',20,'Últimos 20')}<span class="jug-fil-sep"></span>${chip('cond','todos','Todos')}${chip('cond','local','Local')}${chip('cond','visitante','Visitante')}</div>`
+        +(ligas.length>1?`<div class="nba-jug-merc dp-jug-merc jug-fil">${chip('liga','todas','Todas')}${ligas.map(l=>chip('liga',l.id,l.nombre)).join("")}</div>`:"");
+      let ult=filtrados.slice(0, jugLin.cuantos).reverse(); // viejo → nuevo
+      if(!ult.length) return `<p class="partidos-lista-titulo-eq">Líneas</p>
+        <div class="nba-jug-merc dp-jug-merc">${mercados.map(([k,t])=>`<button class="${k===merc[0]?"on":""}" onclick="jugLinMercado('${k}')">${t}</button>`).join("")}</div>${filtrosHtml}
+        <p class="partido-liga" style="text-align:center;padding:1.2em 0;">No jugó partidos con estos filtros.</p>`;
       let valores=ult.map(x=>Number(merc[2](x.s))||0);
       if(jugLin.linea===null) jugLin.linea=lnLineaAuto(valores);
       let items=ult.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.f.fixture.date), onclick:`abrirDesdeEquipo('${x.f.fixture.id}')`}));
-      return `<p class="partidos-lista-titulo-eq">Líneas · últimos ${ult.length}</p>
-        <div class="nba-jug-merc dp-jug-merc">${mercados.map(([k,t])=>`<button class="${k===merc[0]?"on":""}" onclick="jugLinMercado('${k}')">${t}</button>`).join("")}</div>
+      return `<p class="partidos-lista-titulo-eq">Líneas · ${ult.length} ${ult.length===1?"partido":"partidos"}</p>
+        <div class="nba-jug-merc dp-jug-merc">${mercados.map(([k,t])=>`<button class="${k===merc[0]?"on":""}" onclick="jugLinMercado('${k}')">${t}</button>`).join("")}</div>${filtrosHtml}
         <div class="ln-card">${nbaCabeceraLinea(jugLin.linea, valores.filter(v=>v>jugLin.linea).length, valores.length, 'jugLinPaso', 'por encima')}
         ${lnBarrasHtml(items, jugLin.linea, {alto:130})}</div>`;
     }
     function jugLinMercado(k){ jugLin.mercado=k; jugLin.linea=null; renderJugadorContenido(); }
+    function jugLinFiltro(k, v){ jugLin[k]=k==='cuantos'?Number(v):v; jugLin.linea=null; renderJugadorContenido(); }
     function jugLinPaso(d){ jugLin.linea=Math.max(0.5, jugLin.linea+d); renderJugadorContenido(); }
 
     function renderJugadorContenido(){
@@ -18014,8 +18028,7 @@
         </div>`;
       });
 
-      let html=`<p class="plantel-ventana-eq">Datos de los últimos ${equipoDatos.pasados.length} partidos del equipo</p>
-        <div class="resumen-jug-caja">
+      let html=`<div class="resumen-jug-caja">
           <div class="resumen-jug-fila">
             <div class="resumen-jug-item"><div class="resumen-jug-label">PJ</div><div class="resumen-jug-valor">${pj}</div></div>
             <div class="resumen-jug-item"><div class="resumen-jug-label">Tit.</div><div class="resumen-jug-valor">${titular}</div></div>
@@ -18025,21 +18038,7 @@
           </div>
         </div>
         ${jugLineasHtml(jugados, esArquero)}
-        <p class="partidos-lista-titulo-eq">Partido a partido</p>
-        <div class="${OCULTAR_TIROS_JUGADOR_FUTBOL?"pj-sin-tt":""}">
-        <div class="pj-header-jug"><span>Rival</span><span>Min</span><span>Gol</span><span>${esArquero?"Ata":"Ast"}</span>${OCULTAR_TIROS_JUGADOR_FUTBOL?"":"<span>Rem</span>"}<span>Arc</span><span>Flt</span><span>Trj</span></div>
-        ${filasHtml}
-        </div>
-        <p class="referencias-titulo-jug">Referencias</p>
-        <div class="referencias-lista-jug">
-          <p><b>Min</b> Minutos jugados</p>
-          <p><b>Gol</b> Goles convertidos</p>
-          <p><b>${esArquero?"Ata":"Ast"}</b> ${esArquero?"Atajadas":"Asistencias"}</p>
-          ${OCULTAR_TIROS_JUGADOR_FUTBOL?"":"<p><b>Rem</b> Remates</p>"}
-          <p><b>Arc</b> Remates al arco</p>
-          <p><b>Flt</b> Faltas cometidas</p>
-          <p><b>Trj</b> Tarjeta recibida en el partido (amarilla o roja)</p>
-        </div>`;
+        <p class="ln-nota">Datos de los últimos ${equipoDatos.pasados.length} partidos del equipo. Tocá una barra para ver el partido.</p>`;
       cont.innerHTML=html;
     }
 
