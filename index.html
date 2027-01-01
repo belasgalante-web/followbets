@@ -4374,6 +4374,8 @@
     .st-fut-bandera{ width:16px; height:11px; object-fit:cover; border-radius:2px; flex:none; }
     .st-fut-nom{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
     .jug-fil{ margin-top:8px; }
+    .ln-eje small.ln-min{ display:block; font-size:9.5px; font-weight:700; color:var(--text); margin-top:2px; }
+    .ln-eje small.ln-min.sup{ color:var(--text-dim); font-weight:600; }
     .jug-fil-sep{ flex:none; width:1px; align-self:stretch; background:var(--bg-elev2); margin:0 2px; }
     .st-fut-refs{ margin-top:10px; font-size:11.5px; line-height:1.6; color:var(--text-dim); }
     .st-fut-refs b{ color:var(--text); font-weight:700; margin-right:4px; }
@@ -11088,7 +11090,7 @@
         }
         return `<div class="ln-barra"${i.onclick?` onclick="${i.onclick}"`:""}>${pocos?`<b style="color:${i.partes?colorNum:"var(--text)"}">${lnFmt(i.valor)}</b>`:""}${cuerpo}</div>`;
       }).join("");
-      let eje=items.map(i=>`<span>${i.logo?`<img src="${i.logo}" alt="" class="ln-eje-escudo${i.marca?" "+i.marca:""}">`:`<em></em>`}${i.nombre?`<u>${i.nombre}</u>`:""}${pocos?`<small>${i.fecha}</small>`:""}</span>`).join("");
+      let eje=items.map(i=>`<span>${i.logo?`<img src="${i.logo}" alt="" class="ln-eje-escudo${i.marca?" "+i.marca:""}">`:`<em></em>`}${i.nombre?`<u>${i.nombre}</u>`:""}${pocos?`<small>${i.fecha}</small>`:""}${i.min!=null?`<small class="ln-min${i.sup?" sup":""}">${i.min}'</small>`:""}</span>`).join("");
       return `<div class="ln-grafico">
         <div class="ln-linea" style="top:${yLinea.toFixed(1)}px;"></div>
         <div class="ln-linea-tag" style="top:${yLinea.toFixed(1)}px;left:${lnPosEtiqueta(items, linea, maxV, alto, pocos, yLinea)}%;">+${lnFmt(linea)}</div>
@@ -17954,7 +17956,8 @@
         <p class="partido-liga" style="text-align:center;padding:1.2em 0;">No jugó partidos con estos filtros.</p>`;
       let valores=ult.map(x=>Number(merc[2](x.s))||0);
       if(jugLin.linea===null) jugLin.linea=lnLineaAuto(valores);
-      let items=ult.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.f.fixture.date), onclick:`abrirDesdeEquipo('${x.f.fixture.id}')`}));
+      // Minutos jugados bajo cada barra (Daniel, 1/1/2027): relativizan la cantidad de eventos; en gris si entró de suplente.
+      let items=ult.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.f.fixture.date), min:Number(x.s.games&&x.s.games.minutes)||0, sup:!!(x.s.games&&x.s.games.substitute), onclick:`abrirDesdeEquipo('${x.f.fixture.id}')`}));
       return `<p class="partidos-lista-titulo-eq">Líneas · ${ult.length} ${ult.length===1?"partido":"partidos"}</p>
         <div class="nba-jug-merc dp-jug-merc">${mercados.map(([k,t])=>`<button class="${k===merc[0]?"on":""}" onclick="jugLinMercado('${k}')">${t}</button>`).join("")}</div>${filtrosHtml}
         <div class="ln-card">${nbaCabeceraLinea(jugLin.linea, valores.filter(v=>v>jugLin.linea).length, valores.length, 'jugLinPaso', 'por encima')}
@@ -18038,7 +18041,7 @@
           </div>
         </div>
         ${jugLineasHtml(jugados, esArquero)}
-        <p class="ln-nota">Datos de los últimos ${equipoDatos.pasados.length} partidos del equipo. Tocá una barra para ver el partido.</p>`;
+        <p class="ln-nota">Solo partidos que jugó. Debajo de cada barra, los minutos que estuvo en cancha (en gris, si entró desde el banco). Datos de los últimos ${equipoDatos.pasados.length} partidos del equipo. Tocá una barra para ver el partido.</p>`;
       cont.innerHTML=html;
     }
 
