@@ -136,6 +136,15 @@ comportamiento de producción.
   &jug=espn arma goleadores, asistencias y amarillas con `fut_ranks` (misma forma de la API).
   CORTE hecho el 31/12/2026 (PR #58): las dos tareas de picks (:22 y :52) usan `team-squad&jug=espn` y ya no marcan
   "(a mano)" los Tiros totales.
+  Regla de 3 años (1/1/2027, Daniel): SOLO las filas por jugador (fut_jp, nba_jugador_partido, ncaa_jugador_partido)
+  se guardan 3 años; partidos y estadísticas de equipo quedan completos. RPC `jugadores_recortar(clave, max)`, que la
+  carga (`fut-jugadores-background`, paso 0b) llama una vez por mes (blob `recorte-mes`). Después de un borrado grande
+  hace falta compactar a mano (VACUUM FULL) para que baje el tamaño de la base.
+  Nacionalidad, bandera y edad (1/1/2027): `plantelEspn(liga, equipoEspn)` en `lib/fut-datos-comun.js` (roster de ESPN,
+  blob `plantel-espn:{liga}:{equipo}`, 7 días); match-detail (&jug=espn) los agrega a cada jugador (`player.flag`,
+  `nationality`, `age`) y `fichaApi` a la ficha. Estadísticas → Jugadores de fútbol rediseñada (`FUT_ST_CATS`: Ataque,
+  Atajadas, Disciplina; `dpStFutCabecera`, clases `st-fut*`). Ficha del jugador de fútbol = opción B del lienzo
+  (`jugLineasHtml`/`jugSublinea`, sin Rating ni dorsal).
 - Si Daniel pide el zip igual (respaldo), SIEMPRE se llama `followbets-netlify.zip`.
 - Respaldo de mis datos (29/12/2026, pedido de Daniel): en iPhone la app instalada guarda todo (apuestas, Bank, escaleras,
   favoritos, admin) en un espacio propio que se borra al quitarla de la pantalla de inicio, y el ícono solo se actualiza

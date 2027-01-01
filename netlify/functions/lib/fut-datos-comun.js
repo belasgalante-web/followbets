@@ -78,7 +78,7 @@ async function partidos(ids, fxPorId = {}) {
     // Cerrado en la base: se lee de ahí.
     if (p && p.cerrado) {
       resultados[id] = { players: E.aPlayersApi(p.jugadores, m.equipos, { terminado: true, localNombre: p.local_nombre, visitaNombre: p.visita_nombre, ...deFx }),
-        fuente: "base", completo: p.completo, estado: "FT", espn: p.espn };
+        fuente: "base", completo: p.completo, estado: "FT", espn: p.espn, liga: enlace.liga };
       return;
     }
     // En vivo o recién terminado: summary de ESPN.
@@ -91,11 +91,53 @@ async function partidos(ids, fxPorId = {}) {
     resultados[id] = {
       players: E.aPlayersApi(c.jugadores, m.equipos, { terminado: c.partido.terminado, minutoActual: F.minuto(reloj),
         localNombre: c.partido.local_nombre, visitaNombre: c.partido.visita_nombre, ...deFx }),
-      fuente: "espn", completo: c.partido.completo, estado: c.partido.estado, reloj: enJuego ? reloj : null, espn: enlace.espn
+      fuente: "espn", completo: c.partido.completo, estado: c.partido.estado, reloj: enJuego ? reloj : null, espn: enlace.espn, liga: enlace.liga
     };
     menorCache = Math.min(menorCache, enJuego ? 30 : c.partido.terminado ? 120 : 300);
   }));
   return { resultados, cache: menorCache };
+}
+
+// Nacionalidad, bandera y edad (1/1/2027, pedido de Daniel): salen del plantel de ESPN del equipo, guardado 7 días en
+// Blobs (plantel-espn:{liga}:{equipo}). Un jugador que ya no está en el plantel queda sin esos datos.
+const plantelesMem = new Map();
+async function plantelEspn(liga, equipo) {
+  const k = `plantel-espn:${liga}:${equipo}`;
+  const mem = plantelesMem.get(k);
+  if (mem && Date.now() - mem.t < 6 * 3600e3) return mem.j;
+  const store = getStore("fut-jugadores");
+  let g = await store.get(k, { type: "json" }).catch(() => null);
+  if (!g || Date.now() - g.t > 7 * 864e5) {
+    const r = await F.pedirEspn(`${F.ESPN_SITE}/${liga}/teams/${equipo}/roster`).catch(() => null);
+    const lista = (r && r.athletes) || [];
+    if (lista.length || !g) {
+      g = { t: Date.now(), j: {} };
+      lista.forEach(a => { if (a && a.id) g.j[a.id] = [a.citizenship || null, (a.flag && a.flag.href) || null, a.dateOfBirth ? String(a.dateOfBirth).slice(0, 10) : null]; });
+      await store.setJSON(k, g).catch(() => {});
+    }
+  }
+  plantelesMem.set(k, { t: Date.now(), j: g.j });
+  return g.j;
+}
+function edadDe(nac) {
+  if (!nac) return null;
+  const n = new Date(nac), h = new Date();
+  let e = h.getUTCFullYear() - n.getUTCFullYear();
+  if (h.getUTCMonth() < n.getUTCMonth() || (h.getUTCMonth() === n.getUTCMonth() && h.getUTCDate() < n.getUTCDate())) e--;
+  return e;
+}
+// Agrega nationality, flag, birth y age a cada jugador de un `players` de ESPN.
+async function agregarNacionalidad(players, liga) {
+  if (!liga) return;
+  await Promise.all((players || []).map(async g => {
+    if (!g.team || !g.team.espnId) return;
+    const mapa = await plantelEspn(liga, g.team.espnId).catch(() => ({}));
+    (g.players || []).forEach(p => {
+      const x = mapa[p.player.espnId];
+      if (!x) return;
+      p.player.nationality = x[0]; p.player.flag = x[1]; p.player.birth = x[2]; p.player.age = edadDe(x[2]);
+    });
+  }));
 }
 
 // Fotos: las de la API (plantel por id de equipo, 1 pedido guardado 30 días), emparejadas por nombre.
@@ -140,10 +182,12 @@ async function fichaApi(appId) {
   const ult = (r.partidos || [])[0];
   const eqApi = ult && m.equipos[ult.equipo_id] != null ? Number(m.equipos[ult.equipo_id]) : null;
   const eqNombre = ult ? (ult.local ? ult.local_nombre : ult.visita_nombre) : null;
+  let nac = null;
+  if (ult && ult.liga) { const mp = await plantelEspn(ult.liga, ult.equipo_id).catch(() => ({})); nac = mp[j.id] || null; }
   const partes = String(j.nombre || "").split(" ");
   return {
     player: { id: E.idApp(j.id), name: j.nombre, firstname: partes.length > 1 ? partes[0] : null, lastname: partes.length > 1 ? partes.slice(1).join(" ") : j.nombre,
-      age: null, nationality: null, photo: j.foto || null },
+      age: nac ? edadDe(nac[2]) : null, nationality: nac ? nac[0] : null, flag: nac ? nac[1] : null, birth: { date: nac ? nac[2] : null }, photo: j.foto || null },
     statistics: [{ team: { id: eqApi, name: eqNombre, logo: logoEquipo(eqApi), national: false }, league: { name: ult ? ult.liga : null },
       games: { position: POS_API[E.letraPuesto(j.posicion)] || null } }]
   };
@@ -176,7 +220,7 @@ async function buscarApi(q) {
 }
 
 // Reemplaza `players` de un mapa {fixtureId: {players, fixture}} por los de ESPN.
-async function reemplazarPlayers(resultados) {
+async function reemplazarPlayers(resultados, op = {}) {
   const ids = Object.keys(resultados).map(Number).filter(Boolean);
   if (!ids.length) return;
   const fx = {}; ids.forEach(id => { if (resultados[id].fixture) fx[id] = resultados[id].fixture; });
@@ -201,6 +245,7 @@ async function reemplazarPlayers(resultados) {
     if (resultados[id].fixture && typeof resultados[id].fixture === "object") resultados[id].fixture.players = players;
     resultados[id].jugadoresFuente = x.fuente;
     resultados[id].jugadoresCompleto = !!x.completo;
+    if (op.nacionalidad) await agregarNacionalidad(players, x.liga).catch(() => {});
   }
   if (fotosNuevas.length) await F.rpc("fut_fotos", { p_clave: process.env.PROBABLES_KEY, p_fotos: fotosNuevas.slice(0, 300) }).catch(() => {});
 }
@@ -240,4 +285,4 @@ async function traducirJugador(fixtureId, nombre, apiTeamId) {
   return m;
 }
 
-module.exports = { traducirJugador, mapa, enlazar, partidos, completarFotos, pedirApi, fichaApi, plantelApi, buscarApi, reemplazarPlayers };
+module.exports = { agregarNacionalidad, plantelEspn, traducirJugador, mapa, enlazar, partidos, completarFotos, pedirApi, fichaApi, plantelApi, buscarApi, reemplazarPlayers };

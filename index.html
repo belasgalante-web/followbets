@@ -4362,6 +4362,19 @@
     .st-cats button{ flex:none; padding:7px 13px; border-radius:999px; border:0; background:var(--bg-elev1); color:var(--text-dim); font:700 12.5px 'Inter',sans-serif; }
     .st-cats button.on{ background:#fff; color:var(--navy); }
     .st-planilla th:first-child{ max-width:150px; overflow:hidden; text-overflow:ellipsis; }
+    .st-fut-top{ display:flex; align-items:center; gap:10px; margin:10px 0 6px; }
+    .st-fut-top .st-fut-cats{ flex:1; min-width:0; margin:0; justify-content:flex-end; }
+    .st-fut{ table-layout:fixed; width:100%; }
+    .st-fut th:first-child{ width:auto; max-width:none; }
+    .st-fut thead th:not(:first-child), .st-fut td{ width:38px; text-align:center; }
+    .st-fut thead button{ text-align:center; }
+    .st-fut-jug{ display:flex; align-items:center; gap:6px; min-width:0; }
+    .st-fut-foto{ width:26px; height:26px; border-radius:50%; object-fit:cover; background:var(--bg-elev2); flex:none; }
+    .st-fut-ini{ display:inline-flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:700; color:var(--text-dim); }
+    .st-fut-bandera{ width:16px; height:11px; object-fit:cover; border-radius:2px; flex:none; }
+    .st-fut-nom{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .st-fut-refs{ margin-top:10px; font-size:11.5px; line-height:1.6; color:var(--text-dim); }
+    .st-fut-refs b{ color:var(--text); font-weight:700; margin-right:4px; }
     .st-chip{ margin-left:6px; padding:1px 5px; border-radius:6px; background:var(--bg-elev3); color:var(--gold); font-size:9.5px; font-weight:800; vertical-align:middle; }
     .st-arquero{ margin-top:14px; }
     .st-tarj{ display:inline-block; width:9px; height:12px; border-radius:2px; vertical-align:middle; }
@@ -9451,12 +9464,29 @@
     }
 
     // ---- Fútbol ----
+    // Rediseño 1/1/2027 (Daniel, boceto del lienzo): escudos alternados como en Líneas con los grupos a la derecha,
+    // foto y bandera a la izquierda del nombre, sin etiqueta de posición, columnas del mismo ancho, MIN en todos los
+    // grupos y referencias al pie (una por línea). Grupos: Ataque, Atajadas (solo arqueros) y Disciplina.
     const FUT_ST_CATS=[
-      {k:'ataque', t:'Ataque', cols:OCULTAR_TIROS_JUGADOR_FUTBOL?[["MIN","min"],["G","g"],["A","a"],["ARC","arc"]]:[["MIN","min"],["G","g"],["A","a"],["TIR","tir"],["ARC","arc"]], orden:OCULTAR_TIROS_JUGADOR_FUTBOL?'arc':'tir'},
-      {k:'pases', t:'Pases', cols:[["MIN","min"],["PASES","pas"],["CLAVE","pc"],["%","pct"]], orden:'pas'},
-      {k:'defensa', t:'Defensa', cols:[["QUITES","qui"],["INT","int"],["BLQ","blq"],["DUELOS","due"]], orden:'qui'},
-      {k:'disciplina', t:'Disciplina', cols:[["FC","fc"],["FR","fr"],["TA","ta"],["TR","tr"]], orden:'fc'}
+      {k:'ataque', t:'Ataque', cols:[["MIN","min"],["GOL","g"],["AST","a"],...(OCULTAR_TIROS_JUGADOR_FUTBOL?[]:[["REM","tir"]]),["ARC","arc"]], orden:OCULTAR_TIROS_JUGADOR_FUTBOL?'arc':'tir',
+        refs:[["MIN","Minutos jugados"],["GOL","Goles"],["AST","Asistencias"],...(OCULTAR_TIROS_JUGADOR_FUTBOL?[]:[["REM","Remates"]]),["ARC","Remates al arco"]]},
+      {k:'atajadas', t:'Atajadas', arqueros:true, cols:[["MIN","min"],["ATA","atj"],["GR","gr"]], orden:'atj',
+        refs:[["MIN","Minutos jugados"],["ATA","Atajadas"],["GR","Goles recibidos"]]},
+      {k:'disciplina', t:'Disciplina', cols:[["MIN","min"],["AMA","ta"],["ROJ","tr"],["FC","fc"],["FR","fr"]], orden:'fc',
+        refs:[["MIN","Minutos jugados"],["AMA","Tarjetas amarillas"],["ROJ","Tarjetas rojas"],["FC","Faltas cometidas"],["FR","Faltas recibidas"]]}
     ];
+    function dpStFutCabecera(fx){
+      let st=dpSt();
+      let escudo=l=>{ let t=fx.teams[l]; return `<button class="ln-eq-btn${st.equipo===l?" activo":""}" aria-label="Ver ${t.name}" onclick="dpStSet('equipo','${l}')">${t.logo?`<img src="${t.logo}" alt="">`:nombreCorto(t.name,t.id).slice(0,3)}</button>`; };
+      return `<div class="st-fut-top"><div class="ln-eq-switch" role="group" aria-label="Cambiar de equipo">${escudo('home')}${escudo('away')}</div>
+        <div class="st-cats st-fut-cats">${FUT_ST_CATS.map(c=>`<button class="${st.cat===c.k?"on":""}" onclick="dpStSet('cat','${c.k}')">${c.t}</button>`).join("")}</div></div>`;
+    }
+    function dpStFutNombre(j){
+      let p=j.player||{};
+      let foto=p.photo?`<img class="st-fut-foto" src="${p.photo}" alt="" loading="lazy">`:`<span class="st-fut-foto st-fut-ini">${String(p.name||"?").split(/\s+/).map(x=>x[0]).slice(0,2).join("")}</span>`;
+      let bandera=p.flag?`<img class="st-fut-bandera" src="${p.flag}" alt="${p.nationality||""}" title="${p.nationality||""}">`:"";
+      return `${foto}${bandera}<span class="st-fut-nom">${dpStNombreCorto(p.name)}</span>`;
+    }
     function dpRenderEstadisticas(){
       let fx=dpDatos.fixture, hayJug=(dpDatos.players||[]).some(e=>(e.players||[]).length);
       if(!hayJug) return dpRenderEstadisticasEquipos();
@@ -9466,24 +9496,25 @@
       let cat=FUT_ST_CATS.find(c=>c.k===st.cat);
       let equipo=fx.teams[st.equipo], vivo=!dpEsFinalizado(fx.fixture.status.short);
       let lado=(dpDatos.players||[]).find(e=>e.team && String(e.team.id)===String(equipo.id));
+      // En cancha: con jugadores de ESPN, el que tiene minuto de salida ya no está; con los de la API, los cambios de los eventos.
       let salieron=new Set((dpDatos.events||[]).filter(e=>e.type==='subst' && e.player).map(e=>String(e.player.id)));
       let num=v=>v===null||v===undefined?0:Number(v)||0;
-      let POS={D:'DEF', M:'MED', F:'DEL'};
       let jugaron=((lado&&lado.players)||[]).map(j=>({j, s:(j.statistics||[])[0]||{}})).filter(x=>x.s.games && num(x.s.games.minutes)>0);
-      let fila=x=>{ let s=x.s, g=s.games||{}, pt=num(s.passes&&s.passes.total), pa=num(s.passes&&s.passes.accuracy);
+      let fila=x=>{ let s=x.s, g=s.games||{};
         let n={min:num(g.minutes), g:num(s.goals&&s.goals.total), a:num(s.goals&&s.goals.assists), tir:num(s.shots&&s.shots.total), arc:num(s.shots&&s.shots.on),
-          pas:pt, pc:num(s.passes&&s.passes.key), pct:pt?Math.round(pa/pt*100):0, qui:num(s.tackles&&s.tackles.total), int:num(s.tackles&&s.tackles.interceptions),
-          blq:num(s.tackles&&s.tackles.blocks), due:num(s.duels&&s.duels.won), fc:num(s.fouls&&s.fouls.committed), fr:num(s.fouls&&s.fouls.drawn),
-          ta:num(s.cards&&s.cards.yellow), tr:num(s.cards&&s.cards.red), atj:num(s.goals&&s.goals.saves), gr:num(s.goals&&s.goals.conceded)};
-        let v={...n, min:`${n.min}'`, pct:pt?`${n.pct}%`:"—", due:`${n.due}/${num(s.duels&&s.duels.total)}`, ta:n.ta?`<span class="st-tarj am"></span>`:"—", tr:n.tr?`<span class="st-tarj ro"></span>`:"—"};
-        return {nombre:dpStNombreCorto(x.j.player.name), chip:POS[g.position]||null, punto:vivo && !salieron.has(String(x.j.player.id)),
-          onclick:`abrirPantallaJugador('${x.j.player.id}', ${fx.fixture.id})`, v, n}; };
-      let campo=jugaron.filter(x=>x.s.games.position!=='G').map(fila), arqueros=jugaron.filter(x=>x.s.games.position==='G').map(fila);
-      let html=dpStSegHtml()+dpStEquiposHtml(fx)+dpStCatsHtml(FUT_ST_CATS);
-      if(!campo.length && !arqueros.length) return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Todavía no hay estadísticas de jugadores.</p>`;
-      html+=dpStPlanillaHtml(cat.cols, campo, cat.orden);
-      if(arqueros.length) html+=`<table class="nba-planilla st-planilla st-arquero"><thead><tr><th>ARQUERO</th><th>ATAJ.</th><th>GR</th><th>PASES</th><th>%</th></tr></thead><tbody>${arqueros.map(f=>`<tr onclick="${f.onclick}"><th>${f.punto?`<i class="si"></i>`:""}${f.nombre}</th><td class="on">${f.n.atj}</td><td>${f.n.gr}</td><td>${f.n.pas}</td><td>${f.v.pct}</td></tr>`).join("")}</tbody></table>`;
-      html+=`<p class="ln-nota" style="margin-top:8px;">${vivo?`<i class="nba-punto"></i>En cancha · `:""}Tocá una columna para ordenar o un jugador para ver su ficha. ARC = tiros al arco, CLAVE = pases clave, BLQ = bloqueos, FC/FR = faltas cometidas/recibidas, GR = goles recibidos.</p>`;
+          fc:num(s.fouls&&s.fouls.committed), fr:num(s.fouls&&s.fouls.drawn), ta:num(s.cards&&s.cards.yellow), tr:num(s.cards&&s.cards.red),
+          atj:num(s.goals&&s.goals.saves), gr:num(s.goals&&s.goals.conceded)};
+        let v={...n, min:`${n.min}'`, ta:n.ta?`<span class="st-tarj am"></span>`:"—", tr:n.tr?`<span class="st-tarj ro"></span>`:"—"};
+        let espn=s.espn, fuera=espn ? espn.salio!=null : salieron.has(String(x.j.player.id));
+        return {nombre:dpStFutNombre(x.j), punto:vivo && !fuera, onclick:`abrirPantallaJugador('${x.j.player.id}', ${fx.fixture.id})`, v, n}; };
+      let filas=jugaron.filter(x=>cat.arqueros ? x.s.games.position==='G' : x.s.games.position!=='G').map(fila);
+      let html=dpStSegHtml()+dpStFutCabecera(fx);
+      if(!filas.length) return html+`<p class="partido-liga" style="text-align:center;padding:1.5em 0;">Todavía no hay estadísticas de jugadores.</p>`;
+      let o=st.orden||cat.orden;
+      filas.sort((a,b)=>(b.n[o]||0)-(a.n[o]||0));
+      html+=`<table class="nba-planilla st-planilla st-fut"><thead><tr><th>JUGADOR</th>${cat.cols.map(([t,k])=>`<th><button class="${o===k?"on":""}" onclick="dpStSet('orden','${k}')">${t}</button></th>`).join("")}</tr></thead>
+        <tbody>${filas.map(f=>`<tr onclick="${f.onclick}"><th><span class="st-fut-jug">${f.punto?`<i class="si"></i>`:""}${f.nombre}</span></th>${cat.cols.map(([t,k])=>`<td class="${o===k?"on":""}">${f.v[k]??0}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      html+=`<div class="st-fut-refs">${vivo?`<div><i class="nba-punto"></i>En cancha</div>`:""}${cat.refs.map(([k,t])=>`<div><b>${k}</b> ${t}</div>`).join("")}</div>`;
       return html;
     }
 
@@ -11191,12 +11222,12 @@
     const DP_JUG_MERCADOS=[
       ["goles","Goles",s=>s.goals&&s.goals.total],
       ["asist","Asist.",s=>s.goals&&s.goals.assists],
-      ["ataj","Atajadas",s=>s.goals&&s.goals.saves],
       ["tarj","Tarjetas",s=>((s.cards&&Number(s.cards.yellow))||0)+((s.cards&&Number(s.cards.red))||0)],
       ...(OCULTAR_TIROS_JUGADOR_FUTBOL?[]:[["rem","Remates",s=>s.shots&&s.shots.total]]),
       ["arco","Al arco",s=>s.shots&&s.shots.on],
       ["frec","Faltas rec.",s=>s.fouls&&s.fouls.drawn],
-      ["fcom","Faltas com.",s=>s.fouls&&s.fouls.committed]
+      ["fcom","Faltas com.",s=>s.fouls&&s.fouls.committed],
+      ["ataj","Atajadas",s=>s.goals&&s.goals.saves]
     ];
     const DP_JUG_CUANTOS=10;
     let dpJug={equipo:"home", id:{home:null, away:null}, mercado:"goles", linea:null};
@@ -11250,7 +11281,7 @@
       // el primero que sí va, sin pisar la elección: al volver a otro jugador sigue la de antes
       let merc=mercados.find(m=>m[0]===dpJug.mercado)||mercados[0];
       let html=`<div class="nba-jug-top">${sw}<div class="nba-jug-tira" id="nbaJugTira">${plantel.map(x=>`<button class="${x===j?"on":""}" onclick="dpJugElegir(${x.id})">${nbaFoto(x)}<span>${nbaApellido(x.nombre)}</span></button>`).join("")}</div></div>
-        <div class="nba-jug-merc dp-jug-merc" id="dpJugMerc">${mercados.map(([k,t])=>`<button class="${k===dpJug.mercado?"on":""}" onclick="dpJugMercado('${k}')">${t}</button>`).join("")}</div>`.replace(`class="" onclick="dpJugMercado('${merc[0]}')"`,`class="on" onclick="dpJugMercado('${merc[0]}')"`);
+        <div class="nba-jug-merc dp-jug-merc" id="dpJugMerc">${DP_JUG_MERCADOS.filter(m=>mercados.includes(m) || plantel.some(x=>dpJugMercadosDe(x).includes(m))).map(([k,t])=>`<button class="${k===dpJug.mercado?"on":""}" onclick="dpJugMercado('${k}')">${t}</button>`).join("")}</div>`.replace(`class="" onclick="dpJugMercado('${merc[0]}')"`,`class="on" onclick="dpJugMercado('${merc[0]}')"`);
       let valores=j.partidos.map(p=>Number(merc[2](p.s))||0);
       if(dpJug.linea===null) dpJug.linea=lnLineaAuto(valores);
       let items=j.partidos.map((p,i)=>({valor:valores[i], logo:p.rival.logo, fecha:lnFechaCorta(p.fecha), onclick:`abrirDetallePartido('${p.fid}', true)`}));
@@ -11284,7 +11315,18 @@
       if(!(dpLineas2Datos[l] && (dpLineas2Datos[l].cargado || dpLineas2Datos[l].cargando))) dpCargarLineas2(l);
     }
     function dpJugElegir(id){ dpJug.id[dpJug.equipo]=id; dpJug.linea=null; dpJugRepintar(true); }
-    function dpJugMercado(k){ dpJug.mercado=k; dpJug.linea=null; dpJugRepintar(true); }
+    // Todos los mercados están siempre en la fila (Daniel, 1/1/2027): si el elegido no va para el jugador actual
+    // (Atajadas con uno de campo, o Goles con el arquero), se salta al primero de la tira para el que sí va.
+    function dpJugMercado(k){
+      dpJug.mercado=k; dpJug.linea=null;
+      let datos=dpLineas2Datos[dpJug.equipo], plantel=(datos && datos._plantelJug)||[];
+      let j=plantel.find(x=>String(x.id)===String(dpJug.id[dpJug.equipo]))||plantel[0];
+      if(j && !dpJugMercadosDe(j).some(m=>m[0]===k)){
+        let otro=plantel.find(x=>dpJugMercadosDe(x).some(m=>m[0]===k));
+        if(otro){ dpJug.id[dpJug.equipo]=otro.id; dpJugRepintar(false); if(k==='ataj'){ let t=document.getElementById("nbaJugTira"); if(t) t.scrollLeft=t.scrollWidth; } return; }
+      }
+      dpJugRepintar(true);
+    }
     function dpJugPaso(d){ dpJug.linea=Math.max(0.5, dpJug.linea+d); dpJugRepintar(true); }
     function dpJugLinea(l){ dpJug.linea=Number(l); dpJugRepintar(true); }
 
@@ -16842,21 +16884,17 @@
     // casilla = lo que hizo ese jugador en ese partido en el mercado elegido: verde si pasó la línea,
     // rojo si no, número gris si jugó menos minutos que el filtro (no cuenta), "–" si no jugó.
     // Datos: los mismos que ya trae cargarPlantelEquipo (stats-multi → fx.players de cada partido).
+    // Mercados (1/1/2027, Daniel): los mismos y en el mismo orden que la solapa Jugadores de la ficha del partido
+    // (DP_JUG_MERCADOS). Tarjetas = amarillas + rojas, como allá.
     const PL_MERCADOS=[
-      ...(OCULTAR_TIROS_JUGADOR_FUTBOL?[]:[{id:'tiros', nombre:'Tiros totales', linea:1.5, v:s=>s.shots&&s.shots.total}]),
-      {id:'arco', nombre:'Tiros al arco', linea:0.5, v:s=>s.shots&&s.shots.on},
-      {id:'frec', nombre:'Faltas recibidas', linea:1.5, v:s=>s.fouls&&s.fouls.drawn},
-      {id:'fcom', nombre:'Faltas cometidas', linea:0.5, v:s=>s.fouls&&s.fouls.committed},
-      {id:'amar', nombre:'Tarjetas amarillas', linea:0.5, v:s=>s.cards&&s.cards.yellow},
       {id:'goles', nombre:'Goles', linea:0.5, v:s=>s.goals&&s.goals.total},
       {id:'asist', nombre:'Asistencias', linea:0.5, v:s=>s.goals&&s.goals.assists},
-      {id:'ataj', nombre:'Atajadas', linea:2.5, v:s=>s.goals&&s.goals.saves, soloArqueros:true},
-      {id:'entr', nombre:'Entradas', linea:1.5, v:s=>s.tackles&&s.tackles.total},
-      {id:'inter', nombre:'Intercepciones', linea:0.5, v:s=>s.tackles&&s.tackles.interceptions},
-      {id:'clave', nombre:'Pases clave', linea:0.5, v:s=>s.passes&&s.passes.key},
-      {id:'gamb', nombre:'Gambetas exitosas', linea:0.5, v:s=>s.dribbles&&s.dribbles.success},
-      {id:'duel', nombre:'Duelos ganados', linea:3.5, v:s=>s.duels&&s.duels.won},
-      {id:'offs', nombre:'Offsides', linea:0.5, v:s=>s.offsides}
+      {id:'amar', nombre:'Tarjetas', linea:0.5, v:s=>((s.cards&&Number(s.cards.yellow))||0)+((s.cards&&Number(s.cards.red))||0)},
+      ...(OCULTAR_TIROS_JUGADOR_FUTBOL?[]:[{id:'tiros', nombre:'Remates', linea:1.5, v:s=>s.shots&&s.shots.total}]),
+      {id:'arco', nombre:'Al arco', linea:0.5, v:s=>s.shots&&s.shots.on},
+      {id:'frec', nombre:'Faltas recibidas', linea:1.5, v:s=>s.fouls&&s.fouls.drawn},
+      {id:'fcom', nombre:'Faltas cometidas', linea:0.5, v:s=>s.fouls&&s.fouls.committed},
+      {id:'ataj', nombre:'Atajadas', linea:2.5, v:s=>s.goals&&s.goals.saves, soloArqueros:true}
     ];
     // Americano (21/12): mismos mercados que valoresPartidoNFL() en football.js. "paso" = de a
     // cuánto mueven − y + (yardas de a 5/10).
@@ -16883,7 +16921,7 @@
     ];
     function plEsNBA(){ return !!(equipoActual && equipoActual._deporte==='basquet'); }
     function plLista(){ return plEsNBA()?PL_MERCADOS_NBA:plEsNFL()?PL_MERCADOS_NFL:PL_MERCADOS; }
-    function plMerc(){ let L=plLista(); return L.find(m=>m.id===plMercado)||(plEsNFL()?L.find(m=>m.id==='recyds'):L[0]); }
+    function plMerc(){ let L=plLista(); return L.find(m=>m.id===plMercado)||(plEsNFL()?L.find(m=>m.id==='recyds'):(L.find(m=>m.id==='tiros')||L[0])); }
     function plSet(clave, valor){
       if(clave==='mercado'){ plMercado=valor; plLinea=null; }
       else if(clave==='titular') plTitular=(valor==='1');
@@ -17491,6 +17529,7 @@
           nombre:(p.firstname && p.lastname) ? `${p.firstname} ${p.lastname}`.trim() : (p.name || "").trim(),
           foto:p.photo,
           pais:p.nationality,
+          bandera:p.flag||null,
           edad:p.age,
           equipo:equipoDesdeContexto?equipoDesdeContexto.nombre:(statTemp.team?statTemp.team.name:null),
           equipoEscudo:equipoDesdeContexto?equipoDesdeContexto.escudo:(statTemp.team?statTemp.team.logo:null),
@@ -17777,8 +17816,8 @@
             ${j.foto?`<img class="jugador-foto" src="${j.foto}" alt="">`:""}
             <div>
               <div class="jugador-nombre">${j.nombre}</div>
-              <div class="jugador-linea">${banderaPais(j.pais)?`<img class="jugador-bandera" src="${banderaPais(j.pais)}" alt="">`:""}<span>${traducirPais(j.pais)||""}${j.edad?` · ${j.edad} años`:""}</span></div>
               ${j.equipo?`<div class="jugador-linea">${j.equipoEscudo?(j.equipoEsSeleccion?`<img class="jugador-escudo-mini" src="${j.equipoEscudo}" alt="">`:`<img class="jugador-escudo-mini" src="${j.equipoEscudo}" alt="" onclick="cerrarPantallaJugador(); abrirPantallaEquipo('${j.equipoId}')">`):""}<span>${j.equipoEsSeleccion?`Selección de ${j.equipo}`:j.equipo}${j.posicion?` · ${j.posicion}`:""}</span></div>`:""}
+              ${(j.pais||j.edad)?`<div class="jugador-linea">${(j.bandera||banderaPais(j.pais))?`<img class="jugador-bandera" src="${j.bandera||banderaPais(j.pais)}" alt="">`:""}<span>${traducirPais(j.pais)||""}${j.edad?`${j.pais?" · ":""}${j.edad} años`:""}</span></div>`:""}
             </div>
           </div>
         </div>`;
@@ -17880,6 +17919,37 @@
       return entro ? 'suplente' : null;
     }
 
+    // ---- Ficha del jugador de fútbol, opción B del lienzo (1/1/2027, Daniel) ----
+    // Bajo el nombre: equipo y posición; abajo bandera, país y edad (de ESPN). Números sin Rating (ESPN no lo da),
+    // gráfico de líneas de los últimos 10 que jugó con selector de mercado (los mismos de la solapa Jugadores) y la
+    // tabla partido a partido con fecha, condición y resultado.
+    let jugLin={id:null, mercado:null, linea:null};
+    function jugSublinea(f, esLocal){
+      let gl=f.goals&&f.goals.home, gv=f.goals&&f.goals.away;
+      let res="";
+      if(gl!==null && gl!==undefined && gv!==null && gv!==undefined){
+        let a=esLocal?gl:gv, b=esLocal?gv:gl, t=a>b?"G":(a<b?"P":"E");
+        res=` · <b style="color:${t==="G"?"var(--green)":(t==="P"?"var(--red)":"var(--text-dim)")}">${t} ${a}-${b}</b>`;
+      }
+      return `<div style="font-size:11px;color:var(--text-dim);margin-top:1px;white-space:nowrap;">${lnFechaCorta(f.fixture.date)} · ${esLocal?"Local":"Visitante"}${res}</div>`;
+    }
+    function jugLineasHtml(jugados, esArquero){
+      if(!jugados.length) return "";
+      if(jugLin.id!==jugadorActual.id) jugLin={id:jugadorActual.id, mercado:esArquero?'ataj':(OCULTAR_TIROS_JUGADOR_FUTBOL?'arco':'rem'), linea:null};
+      let mercados=dpJugMercadosDe({arquero:esArquero});
+      let merc=mercados.find(m=>m[0]===jugLin.mercado)||mercados[0];
+      let ult=jugados.slice(0, DP_JUG_CUANTOS).reverse(); // viejo → nuevo
+      let valores=ult.map(x=>Number(merc[2](x.s))||0);
+      if(jugLin.linea===null) jugLin.linea=lnLineaAuto(valores);
+      let items=ult.map((x,i)=>({valor:valores[i], logo:x.rival.logo, fecha:lnFechaCorta(x.f.fixture.date), onclick:`abrirDesdeEquipo('${x.f.fixture.id}')`}));
+      return `<p class="partidos-lista-titulo-eq">Líneas · últimos ${ult.length}</p>
+        <div class="nba-jug-merc dp-jug-merc">${mercados.map(([k,t])=>`<button class="${k===merc[0]?"on":""}" onclick="jugLinMercado('${k}')">${t}</button>`).join("")}</div>
+        <div class="ln-card">${nbaCabeceraLinea(jugLin.linea, valores.filter(v=>v>jugLin.linea).length, valores.length, 'jugLinPaso', 'por encima')}
+        ${lnBarrasHtml(items, jugLin.linea, {alto:130})}</div>`;
+    }
+    function jugLinMercado(k){ jugLin.mercado=k; jugLin.linea=null; renderJugadorContenido(); }
+    function jugLinPaso(d){ jugLin.linea=Math.max(0.5, jugLin.linea+d); renderJugadorContenido(); }
+
     function renderJugadorContenido(){
       let cont=document.getElementById("jugadorContenido");
 
@@ -17896,6 +17966,7 @@
       let esArquero=jugadorActual.posicion==='Arquero';
       let filasHtml="";
       let pj=0, titular=0, minTotal=0, goles=0, asist=0, ratingSuma=0, ratingCant=0;
+      let jugados=[]; // para el gráfico de líneas (opción B, 1/1/2027): más nuevo primero, como la tabla
 
       partidos.forEach(f=>{
         let datos=equipoDatos.statsPorFixture[f.fixture.id];
@@ -17918,6 +17989,7 @@
         }
 
         pj++;
+        jugados.push({f, rival, s});
         if(s.games.substitute===false) titular++;
         minTotal+=s.games.minutes||0;
         let g=(s.goals&&s.goals.total)||0; goles+=g;
@@ -17931,7 +18003,7 @@
         let tarjHtml = roja>0 ? '<span class="pj-tarjeta-jug roja"></span>' : (amarilla>0 ? '<span class="pj-tarjeta-jug amarilla"></span>' : "—");
 
         filasHtml+=`<div class="pj-fila-jug" onclick="abrirDesdeEquipo('${f.fixture.id}')">
-          <div class="pj-rival-wrap-jug">${rival.logo?`<img class="pj-escudo-jug" src="${rival.logo}" alt="">`:""}<div class="pj-rival-jug">${nombreCorto(rival.name, rival.id)}</div></div>
+          <div class="pj-rival-wrap-jug">${rival.logo?`<img class="pj-escudo-jug" src="${rival.logo}" alt="">`:""}<div style="min-width:0"><div class="pj-rival-jug">${nombreCorto(rival.name, rival.id)}</div>${jugSublinea(f, esLocal)}</div></div>
           <div class="pj-stat-valor-jug">${s.games.minutes}'</div>
           <div class="pj-stat-valor-jug gol">${g}</div>
           <div class="pj-stat-valor-jug asist">${a}</div>
@@ -17946,16 +18018,16 @@
         <div class="resumen-jug-caja">
           <div class="resumen-jug-fila">
             <div class="resumen-jug-item"><div class="resumen-jug-label">PJ</div><div class="resumen-jug-valor">${pj}</div></div>
-            <div class="resumen-jug-item"><div class="resumen-jug-label">Titular</div><div class="resumen-jug-valor">${titular}</div></div>
-            <div class="resumen-jug-item"><div class="resumen-jug-label">Min. prom.</div><div class="resumen-jug-valor">${pj?Math.round(minTotal/pj):0}'</div></div>
-            <div class="resumen-jug-item"><div class="resumen-jug-label">Goles</div><div class="resumen-jug-valor gol">${goles}</div></div>
-            <div class="resumen-jug-item"><div class="resumen-jug-label">${esArquero?"Atajadas":"Asist."}</div><div class="resumen-jug-valor" style="color:#3AA0FF;">${asist}</div></div>
-            <div class="resumen-jug-item"><div class="resumen-jug-label">Rating</div><div class="resumen-jug-valor" style="color:var(--gold);">${ratingCant?(ratingSuma/ratingCant).toFixed(1):"-"}</div></div>
+            <div class="resumen-jug-item"><div class="resumen-jug-label">Tit.</div><div class="resumen-jug-valor">${titular}</div></div>
+            <div class="resumen-jug-item"><div class="resumen-jug-label">Min</div><div class="resumen-jug-valor">${pj?Math.round(minTotal/pj):0}'</div></div>
+            <div class="resumen-jug-item"><div class="resumen-jug-label">Gol</div><div class="resumen-jug-valor gol">${goles}</div></div>
+            <div class="resumen-jug-item"><div class="resumen-jug-label">${esArquero?"Ata":"Ast"}</div><div class="resumen-jug-valor" style="color:#3AA0FF;">${asist}</div></div>
           </div>
         </div>
+        ${jugLineasHtml(jugados, esArquero)}
         <p class="partidos-lista-titulo-eq">Partido a partido</p>
         <div class="${OCULTAR_TIROS_JUGADOR_FUTBOL?"pj-sin-tt":""}">
-        <div class="pj-header-jug"><span>Rival</span><span>Min</span><span>Gol</span><span>${esArquero?"Ata":"Ast"}</span>${OCULTAR_TIROS_JUGADOR_FUTBOL?"":"<span>TT</span>"}<span>TA</span><span>Flt</span><span>Trj</span></div>
+        <div class="pj-header-jug"><span>Rival</span><span>Min</span><span>Gol</span><span>${esArquero?"Ata":"Ast"}</span>${OCULTAR_TIROS_JUGADOR_FUTBOL?"":"<span>Rem</span>"}<span>Arc</span><span>Flt</span><span>Trj</span></div>
         ${filasHtml}
         </div>
         <p class="referencias-titulo-jug">Referencias</p>
@@ -17963,8 +18035,8 @@
           <p><b>Min</b> Minutos jugados</p>
           <p><b>Gol</b> Goles convertidos</p>
           <p><b>${esArquero?"Ata":"Ast"}</b> ${esArquero?"Atajadas":"Asistencias"}</p>
-          ${OCULTAR_TIROS_JUGADOR_FUTBOL?"":"<p><b>TT</b> Tiros totales</p>"}
-          <p><b>TA</b> Tiros al arco</p>
+          ${OCULTAR_TIROS_JUGADOR_FUTBOL?"":"<p><b>Rem</b> Remates</p>"}
+          <p><b>Arc</b> Remates al arco</p>
           <p><b>Flt</b> Faltas cometidas</p>
           <p><b>Trj</b> Tarjeta recibida en el partido (amarilla o roja)</p>
         </div>`;
@@ -18427,7 +18499,6 @@
               </div>
             </div>`).join("")}
         </div>
-        <p class="partido-liga" style="margin:0.8em 0 0; font-size:0.78em;">Así te va a quedar el ícono de FollowBets en tu pantalla de inicio, como cualquier otra app instalada.</p>
         <div class="modal-botones"><button class="modal-confirmar" onclick="cerrarInstalarApp()">Entendido</button></div>
       `;
     }
