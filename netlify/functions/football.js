@@ -487,7 +487,7 @@ async function manejar(event) {
       let jugadoresFuente;
       if (item && params.jug === "espn") {
         const m = { [item.fixture.id]: { players: item.players, fixture: item } };
-        try { await FUT_ESPN.reemplazarPlayers(m); jugadoresFuente = m[item.fixture.id].jugadoresFuente; }
+        try { await FUT_ESPN.reemplazarPlayers(m, { nacionalidad: true }); jugadoresFuente = m[item.fixture.id].jugadoresFuente; }
         catch (e) { item.players = []; jugadoresFuente = "error"; }
       }
       return respond(200, {
