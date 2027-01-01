@@ -58,12 +58,12 @@ exports.handler = async function (event) {
       await store.set("ligas-guardadas", hoyTxt);
     }
     // 0b. Regla de 3 años (1/1/2027, Daniel): una vez por mes se borran las filas de jugador (fútbol, NBA y NCAA
-    // básquet) de más de 3 años, de a 20.000 por tabla y vuelta hasta que no quede nada o se acabe el tiempo.
+    // básquet) de más de 3 años, de a 3.000 por tabla y vuelta hasta que no quede nada o se acabe el tiempo.
     const mes = hoyTxt.slice(0, 7);
     if ((await store.get("recorte-mes", { type: "text" }).catch(() => null)) !== mes) {
       const rec = { futbol: 0, nba: 0, ncaa: 0 };
-      for (let i = 0; i < 30 && hayTiempo(); i++) {
-        const r = await F.rpc("jugadores_recortar", { p_clave: clave, p_max: 20000 });
+      for (let i = 0; i < 100 && hayTiempo(); i++) {
+        const r = await F.rpc("jugadores_recortar", { p_clave: clave, p_max: 3000 });
         if (!r) break;
         rec.futbol += r.futbol; rec.nba += r.nba; rec.ncaa += r.ncaa;
         if (!r.futbol && !r.nba && !r.ncaa) { await store.set("recorte-mes", mes); break; }
