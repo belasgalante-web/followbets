@@ -1663,6 +1663,8 @@
       font-weight:700; font-size:9px; color:var(--text-dim); flex-shrink:0;
     }
     .dp-nombre-jug{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .dp-form-foto{ width:24px; height:24px; border-radius:50%; object-fit:cover; background:var(--bg-elev2); flex:none; }
+    .dp-form-bandera{ width:15px; height:10px; object-fit:cover; border-radius:2px; flex:none; margin-left:-2px; }
     .dp-jugador-iconos{ display:flex; align-items:center; gap:3px; flex-shrink:0; }
     .dp-jug-icono{ display:flex; align-items:center; font-size:10px; }
     .dp-jug-icono svg{ width:11px; height:11px; vertical-align:middle; }
@@ -8637,6 +8639,15 @@
       renderPartidosDia();
     }
 
+    // ¿Hay algún partido del día marcado como favorito o de un equipo preferido? (mismo criterio que la vista Favs)
+    function hayFavoritosHoy(){
+      try{
+        let lista=listaPartidosCombinada();
+        if(!lista.length) return partidosFavoritos.size>0 || equiposPreferidos.size>0; // todavía no cargó: como antes
+        return lista.some(f=>partidosFavoritos.has(String(f.fixture.id)) ||
+          equiposPreferidos.has(f.teams.home.id) || equiposPreferidos.has(f.teams.away.id));
+      }catch(e){ return true; }
+    }
     function cambiarVistaPartidos(vista){
       vistaPartidos=vista;
       document.getElementById("navBtnFavoritos").classList.toggle("active", vista==='favoritos');
@@ -9569,8 +9580,22 @@
       return `${inicial}. ${apellido}`;
     }
 
+    // Foto y bandera de cada jugador de la lista (1/1/2027, Daniel). La foto, del plantel de la API (por id); la bandera,
+    // del jugador de ESPN del mismo equipo en este partido, buscado por nombre (ESPN trae la nacionalidad).
+    function dpFotoBanderaForm(teamId, p){
+      let fotos=dpFotosPlantel[teamId]&&dpFotosPlantel[teamId].fotos;
+      let foto=fotos&&p.id?fotos[p.id]:null;
+      let lado=(dpDatos.players||[]).find(g=>g.team && String(g.team.id)===String(teamId));
+      let lista=((lado&&lado.players)||[]).filter(j=>j.player).map(j=>({id:j.player.id, nombre:j.player.name, foto:j.player.photo, flag:j.player.flag, pais:j.player.nationality}));
+      let m=lista.length?futBuscarJugadorPorNombre(p.name, lista):null;
+      if(!foto && m) foto=m.foto;
+      let fotoHtml=foto?`<img class="dp-form-foto" src="${foto}" alt="" loading="lazy">`:`<span class="dp-form-foto"></span>`;
+      let banderaHtml=m&&m.flag?`<img class="dp-form-bandera" src="${m.flag}" alt="${m.pais||""}" title="${m.pais||""}">`:"";
+      return fotoHtml+banderaHtml;
+    }
     function dpListaJugadores(lineup, rellenoSuplentes){
       if(!lineup || !lineup.startXI) return "";
+      let tid=lineup.team&&lineup.team.id;
       try{
         let titulares=lineup.startXI.map(p=>p.player).filter(p=>p).sort((a,b)=>dpOrdenPosicion(a.pos)-dpOrdenPosicion(b.pos));
         let suplentes=(lineup.substitutes||[]).map(p=>p.player).filter(p=>p).sort((a,b)=>(a.number||99)-(b.number||99));
@@ -9578,7 +9603,7 @@
         let html=titulares.map(p=>`
           <div class="dp-jugador-fila">
             <span class="dp-num-jugador"${dpColorPosicion(p.pos)?` style="background:${dpColorPosicion(p.pos)};color:#181206;border-color:${dpColorPosicion(p.pos)};"`:""}>${p.number!==null&&p.number!==undefined?p.number:"-"}</span>
-            <span class="dp-nombre-jug">${dpNombreAbreviado(p.name)}</span>
+            ${dpFotoBanderaForm(tid, p)}<span class="dp-nombre-jug">${dpNombreAbreviado(p.name)}</span>
             ${dpIconosJugador(p.id)}
           </div>`).join("");
 
@@ -9587,7 +9612,7 @@
           html+=suplentes.map(p=>`
             <div class="dp-jugador-fila">
               <span class="dp-num-jugador">${p.number!==null&&p.number!==undefined?p.number:"-"}</span>
-              <span class="dp-nombre-jug">${dpNombreAbreviado(p.name)}</span>
+              ${dpFotoBanderaForm(tid, p)}<span class="dp-nombre-jug">${dpNombreAbreviado(p.name)}</span>
               ${dpIconosJugador(p.id)}
             </div>`).join("");
           let faltan=(rellenoSuplentes||0)-suplentes.length;
@@ -9928,10 +9953,9 @@
         // todavía (si la API ya confirmó la alineación) — solo para partidos YA
         // TERMINADOS se sigue usando la lista plana de siempre.
         let mostrarCancha=esEnVivo || estadoPartido==='NS';
-        if(mostrarCancha){
-          dpCargarFotosPlantel(fx.teams.home.id);
-          dpCargarFotosPlantel(fx.teams.away.id);
-        }
+        // 1/1/2027 (Daniel): la lista de los terminados también lleva foto, así que las fotos se piden siempre.
+        dpCargarFotosPlantel(fx.teams.home.id);
+        dpCargarFotosPlantel(fx.teams.away.id);
         let fotosLocal=dpFotosPlantel[fx.teams.home.id]&&dpFotosPlantel[fx.teams.home.id].fotos;
         let fotosVisita=dpFotosPlantel[fx.teams.away.id]&&dpFotosPlantel[fx.teams.away.id].fotos;
         let puntosLocal=mostrarCancha?dpDibujarCancha(lineupLocal, false, fotosLocal, fx.teams.home.id):"";
@@ -24188,7 +24212,8 @@
 
       if(!mercados.length){
         cambiarTab("partidos");
-        cambiarVistaPartidos("favoritos");
+        // 1/1/2027 (Daniel): sin apuestas y sin favoritos hoy, Games abre en Todos.
+        cambiarVistaPartidos(hayFavoritosHoy()?"favoritos":"todos");
       } else if(intervaloPartidosDia){
         // la precarga dejó un sondeo corriendo para Partidos, pero el usuario se queda en Apuestas: lo cortamos
         clearInterval(intervaloPartidosDia);
