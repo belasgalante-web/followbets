@@ -1614,6 +1614,7 @@
       display:flex; align-items:center; justify-content:center; border:1.5px solid #0F2818;
     }
     .dp-pitch-jugador.dp-pitch-visitante .dp-pitch-num-chip{ background:var(--blue); color:#0A1622; }
+    .dp-pitch-bandera{ position:absolute; bottom:-2px; right:-6px; width:15px; height:10px; object-fit:cover; border-radius:2px; border:1px solid #0F2818; }
     .dp-pitch-capitan{
       position:absolute; top:-4px; right:-4px; width:12px; height:12px; border-radius:50%;
       background:var(--gold); color:#181206; font-size:8px; font-weight:800; line-height:1;
@@ -9582,6 +9583,12 @@
 
     // Foto y bandera de cada jugador de la lista (1/1/2027, Daniel). La foto, del plantel de la API (por id); la bandera,
     // del jugador de ESPN del mismo equipo en este partido, buscado por nombre (ESPN trae la nacionalidad).
+    // Jugador de ESPN del mismo equipo en este partido, buscado por nombre (trae foto, bandera y nacionalidad).
+    function dpJugadorEspnDe(teamId, nombre){
+      let lado=(dpDatos.players||[]).find(g=>g.team && String(g.team.id)===String(teamId));
+      let lista=((lado&&lado.players)||[]).filter(j=>j.player).map(j=>({id:j.player.id, nombre:j.player.name, foto:j.player.photo, flag:j.player.flag, pais:j.player.nationality}));
+      return lista.length?futBuscarJugadorPorNombre(nombre, lista):null;
+    }
     // Sin dorsales (Daniel, 1/1/2027): el color de la posición, que llevaba el número, pasa al borde de la foto.
     function dpFotoBanderaForm(teamId, p, colorPos){
       let fotos=dpFotosPlantel[teamId]&&dpFotosPlantel[teamId].fotos;
@@ -9722,12 +9729,16 @@
           let capitan = j.captain===true;
           let foto = fotos && j.id ? fotos[j.id] : null;
           let numeroTexto = j.number!==null&&j.number!==undefined?j.number:"-";
+          // Bandera del país abajo a la derecha de la foto (2/1/2027, Daniel), en el lugar del dorsal.
+          let espn=dpJugadorEspnDe(teamId, j.name);
+          if(!foto && espn && espn.foto) foto=espn.foto;
+          let chip=espn && espn.flag ? `<img class="dp-pitch-bandera" src="${espn.flag}" alt="${espn.pais||""}">` : `<div class="dp-pitch-num-chip">${numeroTexto}</div>`;
           let ev=dpEventosJugadorEstructurado(j.id);
           let badgeTarjeta=(ev.amarilla||ev.roja)?`<div class="dp-pitch-badge dp-pitch-badge-tarjeta"><span class="${ev.roja?"dp-tarjeta-ro":"dp-tarjeta-am"}"></span></div>`:"";
           let badgeGol=ev.goles>0?`<div class="dp-pitch-badge dp-pitch-badge-gol">${ev.esEnContra?ICONO_GOL_EN_CONTRA:ICONO_GOL}${ev.goles>1?`<span class="dp-pitch-badge-num">${ev.goles}</span>`:""}</div>`:"";
           let badgeCambio=ev.entrante?`<div class="dp-pitch-badge dp-pitch-badge-cambio">${ICONO_CAMBIO}</div>`:"";
           puntos+=`<div class="dp-pitch-jugador${esVisitante?" dp-pitch-visitante":""}" style="left:${(xFrac*100).toFixed(1)}%;top:${(yFrac*100).toFixed(1)}%;" onclick="abrirPantallaJugador('${j.id}', ${dpDatos.fixture.id})">            ${foto
-              ? `<div class="dp-pitch-foto-wrap">${badgeTarjeta}${badgeGol}${badgeCambio}<img class="dp-pitch-foto" src="${foto}" alt="" onerror="this.parentElement.outerHTML='<div class=&quot;dp-pitch-dot&quot;>${numeroTexto}</div>'"><div class="dp-pitch-num-chip">${numeroTexto}</div>${capitan?'<div class="dp-pitch-capitan">C</div>':""}</div>`
+              ? `<div class="dp-pitch-foto-wrap">${badgeTarjeta}${badgeGol}${badgeCambio}<img class="dp-pitch-foto" src="${foto}" alt="" onerror="this.parentElement.outerHTML='<div class=&quot;dp-pitch-dot&quot;>${numeroTexto}</div>'">${chip}${capitan?'<div class="dp-pitch-capitan">C</div>':""}</div>`
               : `<div class="dp-pitch-dot">${badgeTarjeta}${badgeGol}${badgeCambio}${numeroTexto}${capitan?'<div class="dp-pitch-capitan">C</div>':""}</div>`
             }
             <div class="dp-pitch-nom">${dpApellidoSolo(j.name)}</div>
@@ -9952,7 +9963,9 @@
         // La cancha con formación real se muestra en vivo Y en partidos no arrancados
         // todavía (si la API ya confirmó la alineación) — solo para partidos YA
         // TERMINADOS se sigue usando la lista plana de siempre.
-        let mostrarCancha=esEnVivo || estadoPartido==='NS';
+        // 2/1/2027 (Daniel): los terminados también usan la cancha del vivo (con la bandera de cada jugador); la lista
+        // queda de respaldo para las ligas que no traen la ubicación de cada jugador.
+        let mostrarCancha=true;
         // 1/1/2027 (Daniel): la lista de los terminados también lleva foto, así que las fotos se piden siempre.
         dpCargarFotosPlantel(fx.teams.home.id);
         dpCargarFotosPlantel(fx.teams.away.id);
