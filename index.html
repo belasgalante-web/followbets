@@ -3973,6 +3973,8 @@
       display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:800; font-size:14px; color:#2A1C00; box-sizing:border-box; }
     span.pz-avatar{ background:var(--gold); }
     .pz-avatar.visita{ border-color:var(--blue); } span.pz-avatar.visita{ background:var(--blue); color:#06203F; }
+    .pz-avatar-wrap{ position:relative; flex:none; display:inline-flex; }
+    .pz-bandera{ position:absolute; bottom:-1px; right:-4px; width:15px; height:10px; object-fit:cover; border-radius:2px; border:1px solid var(--bg); }
     .pz-banco{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
     .pz-banco-item{ display:flex; align-items:center; gap:10px; background:var(--bg-elev1); border-radius:14px; padding:9px 10px; min-width:0; cursor:pointer; }
     .pz-banco-num{ width:32px; height:32px; border-radius:50%; flex:none; border:1.5px solid #3A4B66; color:#C5D0DF; font-family:var(--font-display);
@@ -9850,15 +9852,19 @@
       let idsEntrantes=new Set(cambios.map(e=>e.assist&&e.assist.id).filter(Boolean));
       let subs=(lineup&&lineup.substitutes||[]).map(x=>x.player).filter(Boolean);
       let numDe=(id)=>{ let x=subs.find(p=>p.id===id); return x&&x.number!==null&&x.number!==undefined?x.number:"-"; };
-      let avatar=(id)=>{
+      // Foto + bandera del país abajo a la derecha (2/1/2027, Daniel), también para los que ingresaron y el banco.
+      let avatar=(id, nombre)=>{
         let url=fotos&&id?fotos[id]:null;
-        return url?`<img class="pz-avatar${esVis?" visita":""}" src="${url}" alt="" onerror="this.outerHTML='<span class=&quot;pz-avatar${esVis?" visita":""}&quot;>${numDe(id)}</span>'">`
+        let espn=nombre?dpJugadorEspnDe(team.id, nombre):null;
+        if(!url && espn && espn.foto) url=espn.foto;
+        let img=url?`<img class="pz-avatar${esVis?" visita":""}" src="${url}" alt="" onerror="this.outerHTML='<span class=&quot;pz-avatar${esVis?" visita":""}&quot;>${numDe(id)}</span>'">`
                   :`<span class="pz-avatar${esVis?" visita":""}">${numDe(id)}</span>`;
+        return `<span class="pz-avatar-wrap">${img}${espn&&espn.flag?`<img class="pz-bandera" src="${espn.flag}" alt="${espn.pais||""}">`:""}</span>`;
       };
       let ingresaron=cambios.map(e=>{
         let entra=e.assist, sale=e.player;
         return `<div class="pz-entro"${entra&&entra.id?` onclick="abrirPantallaJugador('${entra.id}', ${dpDatos.fixture.id})"`:""}>
-          ${avatar(entra&&entra.id)}
+          ${avatar(entra&&entra.id, entra&&entra.name)}
           <div class="pz-entro-txt"><div class="pz-entro-nom">${entra&&entra.name?dpNombreInicialApellido(entra.name):"—"}</div><div class="pz-entro-sale">Salió ${sale&&sale.name?dpNombreInicialApellido(sale.name):"—"}</div></div>
           <span class="pz-entro-min">▲ ${e.time&&e.time.elapsed!==undefined?e.time.elapsed:"?"}'</span>
         </div>`;
@@ -9866,8 +9872,8 @@
       let POS={G:"POR",D:"DEF",M:"MED",F:"DEL"};
       let banco=subs.filter(p=>!idsEntrantes.has(p.id)).sort((a,b)=>(a.number||99)-(b.number||99)).map(p=>
         `<div class="pz-banco-item" onclick="abrirPantallaJugador('${p.id}', ${dpDatos.fixture.id})">
-          <span class="pz-banco-num">${p.number!==null&&p.number!==undefined?p.number:"-"}</span>
-          <span class="pz-banco-nom">${dpNombreAbreviado(p.name)}${POS[p.pos]?`<span class="pz-banco-pos">${POS[p.pos]}</span>`:""}</span>
+          ${avatar(p.id, p.name)}
+          <span class="pz-banco-nom">${dpNombreAbreviado(p.name)}</span>
         </div>`).join("");
 
       return `<div class="pz-selector">${boton("home",fx.teams.home)}${boton("away",fx.teams.away)}</div>
