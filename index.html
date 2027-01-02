@@ -8637,6 +8637,15 @@
       renderPartidosDia();
     }
 
+    // ¿Hay algún partido del día marcado como favorito o de un equipo preferido? (mismo criterio que la vista Favs)
+    function hayFavoritosHoy(){
+      try{
+        let lista=listaPartidosCombinada();
+        if(!lista.length) return partidosFavoritos.size>0 || equiposPreferidos.size>0; // todavía no cargó: como antes
+        return lista.some(f=>partidosFavoritos.has(String(f.fixture.id)) ||
+          equiposPreferidos.has(f.teams.home.id) || equiposPreferidos.has(f.teams.away.id));
+      }catch(e){ return true; }
+    }
     function cambiarVistaPartidos(vista){
       vistaPartidos=vista;
       document.getElementById("navBtnFavoritos").classList.toggle("active", vista==='favoritos');
@@ -24188,7 +24197,8 @@
 
       if(!mercados.length){
         cambiarTab("partidos");
-        cambiarVistaPartidos("favoritos");
+        // 1/1/2027 (Daniel): sin apuestas y sin favoritos hoy, Games abre en Todos.
+        cambiarVistaPartidos(hayFavoritosHoy()?"favoritos":"todos");
       } else if(intervaloPartidosDia){
         // la precarga dejó un sondeo corriendo para Partidos, pero el usuario se queda en Apuestas: lo cortamos
         clearInterval(intervaloPartidosDia);
