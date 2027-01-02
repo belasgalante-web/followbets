@@ -102,7 +102,7 @@ async function partidos(ids, fxPorId = {}) {
 // Blobs (plantel-espn:{liga}:{equipo}). Un jugador que ya no está en el plantel queda sin esos datos.
 const plantelesMem = new Map();
 async function plantelEspn(liga, equipo) {
-  const k = `plantel-espn:${liga}:${equipo}`;
+  const k = `plantel-espn2:${liga}:${equipo}`;
   const mem = plantelesMem.get(k);
   if (mem && Date.now() - mem.t < 6 * 3600e3) return mem.j;
   const store = getStore("fut-jugadores");
@@ -112,7 +112,7 @@ async function plantelEspn(liga, equipo) {
     const lista = (r && r.athletes) || [];
     if (lista.length || !g) {
       g = { t: Date.now(), j: {} };
-      lista.forEach(a => { if (a && a.id) g.j[a.id] = [a.citizenship || null, (a.flag && a.flag.href) || null, a.dateOfBirth ? String(a.dateOfBirth).slice(0, 10) : null]; });
+      lista.forEach(a => { if (a && a.id) g.j[a.id] = [a.citizenship || null, (a.flag && a.flag.href) || null, a.dateOfBirth ? String(a.dateOfBirth).slice(0, 10) : null, a.displayName || a.fullName || null]; });
       await store.setJSON(k, g).catch(() => {});
     }
   }
@@ -245,7 +245,14 @@ async function reemplazarPlayers(resultados, op = {}) {
     if (resultados[id].fixture && typeof resultados[id].fixture === "object") resultados[id].fixture.players = players;
     resultados[id].jugadoresFuente = x.fuente;
     resultados[id].jugadoresCompleto = !!x.completo;
-    if (op.nacionalidad) await agregarNacionalidad(players, x.liga).catch(() => {});
+    if (op.nacionalidad) {
+      await agregarNacionalidad(players, x.liga).catch(() => {});
+      // Plantel completo de cada equipo (nombre, país, bandera): para los suplentes que no entraron, que no vienen en players.
+      resultados[id].plantelesEspn = await Promise.all(players.filter(g => g.team && g.team.espnId).map(async g => {
+        const mp = await plantelEspn(x.liga, g.team.espnId).catch(() => ({}));
+        return { team: g.team.id, jugadores: Object.values(mp).filter(v => v[3] && v[1]).map(v => ({ nombre: v[3], pais: v[0], flag: v[1] })) };
+      })).catch(() => []);
+    }
   }
   if (fotosNuevas.length) await F.rpc("fut_fotos", { p_clave: process.env.PROBABLES_KEY, p_fotos: fotosNuevas.slice(0, 300) }).catch(() => {});
 }

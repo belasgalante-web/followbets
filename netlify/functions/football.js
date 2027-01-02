@@ -484,14 +484,14 @@ async function manejar(event) {
       if (erroresAPI.length) return respond(200, { detalle: null, erroresAPI });
 
       const item = (data.response || [])[0] || null;
-      let jugadoresFuente;
+      let jugadoresFuente, plantelesEspn;
       if (item && params.jug === "espn") {
         const m = { [item.fixture.id]: { players: item.players, fixture: item } };
-        try { await FUT_ESPN.reemplazarPlayers(m, { nacionalidad: true }); jugadoresFuente = m[item.fixture.id].jugadoresFuente; }
+        try { await FUT_ESPN.reemplazarPlayers(m, { nacionalidad: true }); jugadoresFuente = m[item.fixture.id].jugadoresFuente; plantelesEspn = m[item.fixture.id].plantelesEspn; }
         catch (e) { item.players = []; jugadoresFuente = "error"; }
       }
       return respond(200, {
-        jugadoresFuente,
+        jugadoresFuente, plantelesEspn,
         detalle: item ? {
           fixture: item,
           events: item.events || [],
